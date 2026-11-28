@@ -527,6 +527,123 @@ input[type=range]:focus-visible{outline:none;}
   .toolbar-toggle,.toolbar-toggle:hover{background:rgb(16,9,5)}
 }
 </style>
+<script id="qa-ux-gesture">
+/* QA-UX · gesture guard — keep this block identical in all three pages.
+   One rule everywhere: a finger that is scrolling must never activate anything. */
+(function(){
+'use strict';
+if(window.QAGesture) return;
+var SLOP = 10,         /* px a finger may wobble and still count as a tap */
+    SETTLE_MS = 90,    /* a touch this soon after a scroll event is "stopping the scroll" */
+    HOLD_MS = 380, REPEAT_MS = 70;
+var scrolledAt = new WeakMap(), gesture = null, slide = null;
+
+function dist(a, e){ return Math.hypot(e.clientX - a.x, e.clientY - a.y); }
+function isScrolling(el){
+  for(; el && el.nodeType === 1; el = el.parentNode){
+    var t = scrolledAt.get(el);
+    if(t !== undefined && performance.now() - t < SETTLE_MS) return true;
+  }
+  return false;
+}
+function isTap(){ return !!gesture && !gesture.moved && !gesture.stopping; }
+
+addEventListener('scroll', function(e){
+  var t = e.target === document ? document.documentElement : e.target;
+  if(t && t.nodeType === 1) scrolledAt.set(t, performance.now());
+}, {capture:true, passive:true});
+
+/* ---- sliders: browsers set a range value the instant a finger lands on it, even when the
+   finger is only passing by to scroll. Hold the value back until the intent is clear:
+   sideways drag or clean tap = apply; vertical drag or browser scroll = discard. ---- */
+function emit(el, type){ el.dispatchEvent(new Event(type, {bubbles:true})); }
+function accept(isRelease){
+  var s = slide;
+  s.state = 'accepted';
+  if(s.pending === null) return;
+  s.el.value = s.pending; emit(s.el, 'input');
+  if(isRelease) emit(s.el, 'change');
+}
+function reject(){ slide.state = 'rejected'; slide.el.value = slide.from; }
+function filterRange(e){
+  if(!slide || e.target !== slide.el || slide.state === 'accepted') return;
+  if(slide.state === 'undecided' && e.type === 'input') slide.pending = slide.el.value;
+  slide.el.value = slide.from;
+  e.stopImmediatePropagation();
+}
+
+addEventListener('pointerdown', function(e){
+  if(!e.isPrimary){ if(gesture) gesture.moved = true; return; }   /* pinch is never a tap */
+  var touch = e.pointerType !== 'mouse', t = e.target;
+  gesture = {id:e.pointerId, x:e.clientX, y:e.clientY, moved:false, consumed:false, stopping: touch && isScrolling(t)};
+  slide = touch && t && t.matches && t.matches('input[type=range]')
+    ? {el:t, id:e.pointerId, x:e.clientX, y:e.clientY, from:t.value, pending:null, state:'undecided'} : null;
+  if(slide && gesture.stopping) reject();
+}, true);
+addEventListener('pointermove', function(e){
+  if(gesture && e.pointerId === gesture.id && !gesture.moved && dist(gesture, e) > SLOP) gesture.moved = true;
+  if(slide && slide.state === 'undecided' && e.pointerId === slide.id && dist(slide, e) >= SLOP * .8){
+    if(Math.abs(e.clientX - slide.x) > Math.abs(e.clientY - slide.y)) accept(false); else reject();
+  }
+}, true);
+addEventListener('pointerup', function(e){
+  if(slide && e.pointerId === slide.id && slide.state === 'undecided') accept(true);
+}, true);
+addEventListener('pointercancel', function(e){            /* the browser took over: it is a scroll */
+  if(gesture && e.pointerId === gesture.id) gesture.moved = true;
+  if(slide && e.pointerId === slide.id && slide.state === 'undecided') reject();
+}, true);
+['touchend','touchcancel'].forEach(function(type){
+  addEventListener(type, function(){
+    var done = slide;
+    setTimeout(function(){ if(slide === done) slide = null; }, 0);   /* after trailing change events */
+  }, {capture:true, passive:true});
+});
+addEventListener('keydown', function(){ slide = null; }, true);
+addEventListener('input', filterRange, true);
+addEventListener('change', filterRange, true);
+
+/* A click that ends a drag, a scroll, or a scroll-stopping touch is accidental. Keyboard and
+   programmatic clicks (detail 0) are never touched. */
+addEventListener('click', function(e){
+  var g = gesture;
+  if(e.detail === 0 || !g) return;
+  gesture = null;
+  var raw = e.target && e.target.closest && e.target.closest('input[type=range],canvas');
+  if(!g.consumed && (raw || (!g.moved && !g.stopping))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+
+/* Press-and-hold stepper. Mouse acts on press; touch acts on release (or after a still hold). */
+function bindStep(button, fn){
+  var delay = 0, repeat = 0, press = null;
+  function stop(){ clearTimeout(delay); clearInterval(repeat); delay = repeat = 0; press = null; }
+  function startRepeat(){ repeat = setInterval(fn, REPEAT_MS); }
+  button.addEventListener('pointerdown', function(e){
+    if(e.button > 0) return;
+    stop();
+    press = {x:e.clientX, y:e.clientY, touch:e.pointerType !== 'mouse', fired:false};
+    if(!press.touch){ press.fired = true; fn(); delay = setTimeout(startRepeat, HOLD_MS); return; }
+    delay = setTimeout(function(){
+      if(!isTap()){ stop(); return; }
+      press.fired = true; fn(); startRepeat();
+    }, HOLD_MS);
+  });
+  button.addEventListener('pointermove', function(e){ if(press && press.touch && dist(press, e) > SLOP) stop(); });
+  button.addEventListener('pointerup', function(){ if(press && !press.fired && isTap()) fn(); stop(); });
+  ['pointercancel','pointerleave','blur'].forEach(function(t){ button.addEventListener(t, stop); });
+  button.addEventListener('click', function(e){ if(e.detail === 0) fn(); });
+  button.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+
+window.QAGesture = Object.freeze({
+  isTap: isTap,
+  /* swallow the click that the current touch is about to produce */
+  consumeClick: function(){ if(gesture) gesture.consumed = true; },
+  bindStep: bindStep
+});
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -553,10 +670,10 @@ input[type=range]:focus-visible{outline:none;}
 <div id="loading-overlay"><div class="load-ring"></div><div class="lt">Loading Nucleus Explorer…</div></div>
 
 <nav>
-  <a class="brand" href="index.html" aria-label="Quantum Atom 2.0 home"><span class="brand-dot" id="brand-dot"></span>NUCLEUS EXPLORER <span class="ver-pill">1.0</span></a>
+  <a class="brand" href="index.html" aria-label="Quantum Atom 2.0 home"><span class="brand-dot" id="brand-dot"></span>NUCLEUS EXPLORER <span class="ver-pill">2.0</span></a>
   <div class="nav-right">
     <a class="nav-home" href="index.html">HOME</a>
-    <a class="nav-link-btn nav-cta" id="btn-atom" href="simulation.html#el=H" aria-label="Atom Explorer"><span class="lbl">ATOM EXPLORER</span><span class="lbl-s">ATOM</span> <span class="arr">↗</span></a>
+    <a class="nav-link-btn nav-cta" id="btn-atom" href="simulation.html#el=H" aria-label="Atom Explorer"><span class="lbl">ATOM EXPLORER</span><span class="lbl-s">ATOM</span> <span class="arr">▸</span></a>
   </div>
 </nav>
 
@@ -1288,7 +1405,8 @@ const isMobile = () => window.matchMedia('(max-width:900px)').matches;
 function updateViewShift(){
   const p = document.getElementById('left-panel');
   const tbS=document.getElementById('toolbar'); const sh=(p && !p.classList.contains('collapsed')) ? p : ((tbS && !tbS.classList.contains('collapsed')) ? tbS : null);
-  shiftTarget = (isMobile() && sh) ? sh.getBoundingClientRect().height/2 : 0;
+  const drawer = window.matchMedia('(max-height:520px)').matches;
+  shiftTarget = (isMobile() && sh && !drawer) ? sh.getBoundingClientRect().height/2 : 0;
 }
 function applyViewShift(){
   if(Math.abs(shiftCur) < 0.5){ if(camera.view && camera.view.enabled) camera.clearViewOffset(); }
@@ -1636,6 +1754,7 @@ function selectElement(Z){
   const sym = ELEMENT_BY_Z[Z].symbol;                     // keep URL + Atom link in sync
   const al = document.getElementById('btn-atom'); if(al) al.href = 'simulation.html#el='+sym;
   try{ history.replaceState(null,'','#el='+sym); }catch(e){ /* sandboxed preview blocks URL updates */ }
+  document.title = ELEMENT_BY_Z[Z].name+' ('+sym+') — Nucleus Explorer · Quantum Atom 2.0';
 }
 function ensureTileVisible(t){                   // keep the active tile inside the scrolling grid
   const sc = t.closest('.tile-scroll'); if(!sc || t.classList.contains('hidden')) return;
@@ -1737,17 +1856,10 @@ $('panel-toggle').addEventListener('click', ()=>setPanelCollapsed(!$('left-panel
 function paintRange(el){ const lo=parseFloat(el.min), hi=parseFloat(el.max); el.style.setProperty('--p', Math.max(0,Math.min(100,(parseFloat(el.value)-lo)/(hi-lo)*100))+'%'); }
 function fmtX(v){ return (v>=1000 ? (v/1000).toFixed(1)+'k' : v>=100 ? v.toFixed(0) : v>=10 ? v.toFixed(1) : v.toFixed(2)) + '×'; }
 /** − / + buttons: press-and-hold auto-repeats; keyboard activation (click with detail 0) fires once */
-function bindStep(id, fn){
-  const b=$(id); let delay=0, iv=0;
-  const stop=()=>{ clearTimeout(delay); clearInterval(iv); delay=iv=0; };
-  b.addEventListener('pointerdown', e=>{ if(e.button>0) return; stop(); fn(); delay=setTimeout(()=>{ iv=setInterval(fn,70); },380); });
-  ['pointerup','pointerleave','pointercancel','blur'].forEach(ev=>b.addEventListener(ev, stop));
-  b.addEventListener('click', e=>{ if(e.detail===0) fn(); });
-  b.addEventListener('contextmenu', e=>e.preventDefault());
-}
+function bindStep(id, fn){ QAGesture.bindStep($(id), fn); }
 function bindReset(id, fn){ $(id).addEventListener('click', fn); }
 // fade the (mobile) settings sheet while a slider is held, so the model behind it is visible
-[ 'dens','jit','dyn','zoom' ].forEach(id=>$(id).addEventListener('pointerdown', ()=>$('ctrl-body').classList.add('adjusting')));
+[ 'dens','jit','dyn','zoom' ].forEach(id=>{ let held=false; const el=$(id); el.addEventListener('pointerdown', ()=>{ held=true; }); ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev, ()=>{ held=false; })); el.addEventListener('input', ()=>{ if(held && !QAGesture.isTap()) $('ctrl-body').classList.add('adjusting'); }); });
 ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev, ()=>$('ctrl-body').classList.remove('adjusting')));
 
 // ---------- cloud density: logarithmic 0.1× … 20× ----------
@@ -2297,36 +2409,6 @@ canvas.addEventListener('wheel', hideHint, {once:true, passive:true});
   sync();
 })();
 </script>
-<script>
-/* Smart panels (phones): tapping the 3D view tucks away any open sheet so the model gets the whole screen.
-   Only a real TAP counts (small movement, short press, one finger) so rotating / pinching with Tools open
-   never closes it mid-adjustment. Uses the existing toggle buttons, so ARIA state and layout stay in sync. */
-(function(){
-  var $=function(i){return document.getElementById(i);}, mq=matchMedia('(max-width:900px)');
-  var st=$('stage'), tb=$('toolbar'), lp=$('left-panel'), tt=$('toolbar-toggle'), pt=$('panel-toggle');
-  if(!st||!tb||!lp||!tt||!pt) return;
-  var down=null, pointers=0, multi=false;
-  var open=function(e){return !e.classList.contains('collapsed');};
-  st.addEventListener('pointerdown',function(e){
-    pointers++; if(pointers>1) multi=true;
-    down={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
-  },{passive:true});
-  st.addEventListener('pointermove',function(e){
-    if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>12) down.moved=true;
-  },{passive:true});
-  function end(e,cancelled){
-    pointers=Math.max(0,pointers-1);
-    if(pointers>0||!down) return;
-    var tap=!cancelled && !multi && !down.moved && performance.now()-down.t<500;
-    down=null; multi=false;
-    if(!tap||!mq.matches) return;
-    if(open(tb)) tt.click();
-    if(open(lp)) pt.click();
-  }
-  st.addEventListener('pointerup',function(e){end(e,false);},{passive:true});
-  st.addEventListener('pointercancel',function(e){end(e,true);},{passive:true});
-})();
-</script>
 <style id="smart-ui-css">
 /* scroll-safe touch behaviour */
 html,body{overscroll-behavior:none;}
@@ -2356,36 +2438,34 @@ if(!lp||!tb||!pt||!tt)return;
 var isCol=function(e){return e.classList.contains('collapsed');};
 var closeLP=function(){if(!isCol(lp))pt.click();};
 var closeTB=function(){if(!isCol(tb))tt.click();};
-var MOVE=8,TAP_MS=450,STAGES={stage:1,deep:1,'photon-stage':1};
-var active={},nActive=0,down=null,lastMoved=false;
+var mqPhone=matchMedia('(max-width:900px)');
+var MOVE=10,TAP_MS=450,STAGES={stage:1,deep:1,'photon-stage':1};
+var active={},nActive=0,down=null;
 
 document.addEventListener('pointerdown',function(e){
   if(!active[e.pointerId]){active[e.pointerId]=1;nActive++;}
-  if(nActive>1){down=null;lastMoved=true;return;}      /* multi-touch (pinch) is never a tap */
-  lastMoved=false;
-  down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
+  if(nActive>1){down=null;return;}      /* multi-touch (pinch) is never a tap */
+  down={x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId};
 },true);
 document.addEventListener('pointermove',function(e){
-  if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>MOVE){lastMoved=true;down=null;}
+  if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>MOVE)down=null;
 },true);
 function release(e){if(active[e.pointerId]){delete active[e.pointerId];nActive=Math.max(0,nActive-1);}}
-document.addEventListener('pointercancel',function(e){release(e);down=null;lastMoved=true;},true); /* browser took over = scroll */
+document.addEventListener('pointercancel',function(e){release(e);down=null;},true); /* browser took over = scroll */
 document.addEventListener('pointerup',function(e){
   release(e);
   var d=down;down=null;
   if(!d||e.pointerId!==d.id||nActive)return;
-  if(performance.now()-d.t>TAP_MS)return;               /* long press / hold is not a tap */
+  if(e.timeStamp-d.t>TAP_MS)return;               /* long press / hold is not a tap */
   if(!e.target||!STAGES[e.target.id])return;            /* only a tap on the scene itself */
+  var ctrl=$('ctrl'),ctrlOpen=!!ctrl&&!ctrl.classList.contains('collapsed');
+  var dismissing=!isCol(lp)||!isCol(tb)||(ctrlOpen&&mqPhone.matches);
+  if(ctrlOpen)$('ctrl-toggle').click();
   closeLP();closeTB();
+  var s=$('search');if(s&&document.activeElement===s)s.blur();
+  if(dismissing&&mqPhone.matches&&window.QAGesture)QAGesture.consumeClick();
 },true);
 
-/* A click that follows a drag or scroll gesture is accidental: swallow it. Keyboard and
-   programmatic clicks (detail 0) and slider/canvas interactions are never touched. */
-document.addEventListener('click',function(e){
-  if(!lastMoved||e.detail===0)return;
-  var t=e.target;if(t&&t.closest&&t.closest('input[type=range],canvas'))return;
-  e.preventDefault();e.stopImmediatePropagation();lastMoved=false;
-},true);
 
 /* Small laptops: only one side panel open at a time. */
 var mqLap=matchMedia('(min-width:901px) and (max-width:1279px)');
@@ -2435,6 +2515,44 @@ document.addEventListener('keydown',function(e){
 }
 @media(min-width:901px) and (max-width:1279px){
   .tbtn .tl{font-size:.78rem;letter-spacing:.07em;}
+}
+</style>
+<style id="qa-ux-css">
+/* QA-UX · shared brand rules — keep identical in all three pages. */
+:root{--vlo:rgba(255,255,255,.5);}                       /* faintest text still passes 4.5:1 */
+.brand{min-height:32px;}
+button,a,summary,input,[role=button]{-webkit-tap-highlight-color:transparent;}
+:where(button,a,summary,input,[tabindex]):focus-visible{outline:2px solid var(--cx3);outline-offset:2px;}
+@media(pointer:coarse){
+  .brand{min-height:44px;}
+  input[type=range]{touch-action:pan-y;}
+}
+/* QA-UX · tool pages (Atom Simulator and Nucleus Explorer). */
+.brand{display:flex;align-items:center;}
+@media(max-width:900px){body:not(.panel-collapsed) #hint,body:not(.toolbar-collapsed) #hint{visibility:hidden;}}
+#stage,#deep,#photon-stage{transition:transform .32s cubic-bezier(.4,0,.2,1);}
+@media(max-width:900px) and (min-height:521px){
+  /* sheet open: keep only the scale value, pinned clear of the model */
+  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:12px;bottom:auto;}
+  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
+  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
+}
+/* Landscape phones: sheets become a right-hand drawer, so the model stays visible beside it. */
+@media(max-width:900px) and (max-height:520px){
+  body{--drawer-w:min(400px,52vw);}
+  #left-panel,#toolbar{left:auto;right:0;top:0;bottom:var(--dock-h);width:var(--drawer-w);height:auto;max-height:none;border-radius:18px 0 0 18px;border-right:none;}
+  #left-panel.collapsed,#toolbar.collapsed{transform:translateX(105%);}
+  #left-panel::before{display:none;}
+  .ptabs{padding-top:0;}
+  .toolbar-toggle{border-radius:18px 0 0 0;min-height:46px;}
+  #toolbar{grid-auto-rows:max-content;}                  /* cards keep their full height in the short drawer */
+  /* centre the model in the space the drawer leaves free */
+  body:not(.panel-collapsed) :is(#stage,#deep,#photon-stage),
+  body:not(.toolbar-collapsed) :is(#stage,#deep,#photon-stage){transform:translateX(calc(var(--drawer-w) / -2));}
+  body:not(.panel-collapsed) #hud,body:not(.toolbar-collapsed) #hud{bottom:calc(var(--dock-h) + 8px);right:calc(var(--drawer-w) + 8px);}
+  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:8px;bottom:auto;left:8px;right:calc(var(--drawer-w) + 8px);width:auto;transform:none;}
+  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
+  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
 }
 </style>
 </body></html>

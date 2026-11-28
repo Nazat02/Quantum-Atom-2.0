@@ -451,6 +451,123 @@ table.tbl{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;f
 .faq details[open] summary::after{transform:rotate(45deg);}
 .faq details p{padding:0 20px 18px;font-size:.68rem;line-height:1.9;color:var(--mid);}
 </style>
+<script id="qa-ux-gesture">
+/* QA-UX · gesture guard — keep this block identical in all three pages.
+   One rule everywhere: a finger that is scrolling must never activate anything. */
+(function(){
+'use strict';
+if(window.QAGesture) return;
+var SLOP = 10,         /* px a finger may wobble and still count as a tap */
+    SETTLE_MS = 90,    /* a touch this soon after a scroll event is "stopping the scroll" */
+    HOLD_MS = 380, REPEAT_MS = 70;
+var scrolledAt = new WeakMap(), gesture = null, slide = null;
+
+function dist(a, e){ return Math.hypot(e.clientX - a.x, e.clientY - a.y); }
+function isScrolling(el){
+  for(; el && el.nodeType === 1; el = el.parentNode){
+    var t = scrolledAt.get(el);
+    if(t !== undefined && performance.now() - t < SETTLE_MS) return true;
+  }
+  return false;
+}
+function isTap(){ return !!gesture && !gesture.moved && !gesture.stopping; }
+
+addEventListener('scroll', function(e){
+  var t = e.target === document ? document.documentElement : e.target;
+  if(t && t.nodeType === 1) scrolledAt.set(t, performance.now());
+}, {capture:true, passive:true});
+
+/* ---- sliders: browsers set a range value the instant a finger lands on it, even when the
+   finger is only passing by to scroll. Hold the value back until the intent is clear:
+   sideways drag or clean tap = apply; vertical drag or browser scroll = discard. ---- */
+function emit(el, type){ el.dispatchEvent(new Event(type, {bubbles:true})); }
+function accept(isRelease){
+  var s = slide;
+  s.state = 'accepted';
+  if(s.pending === null) return;
+  s.el.value = s.pending; emit(s.el, 'input');
+  if(isRelease) emit(s.el, 'change');
+}
+function reject(){ slide.state = 'rejected'; slide.el.value = slide.from; }
+function filterRange(e){
+  if(!slide || e.target !== slide.el || slide.state === 'accepted') return;
+  if(slide.state === 'undecided' && e.type === 'input') slide.pending = slide.el.value;
+  slide.el.value = slide.from;
+  e.stopImmediatePropagation();
+}
+
+addEventListener('pointerdown', function(e){
+  if(!e.isPrimary){ if(gesture) gesture.moved = true; return; }   /* pinch is never a tap */
+  var touch = e.pointerType !== 'mouse', t = e.target;
+  gesture = {id:e.pointerId, x:e.clientX, y:e.clientY, moved:false, consumed:false, stopping: touch && isScrolling(t)};
+  slide = touch && t && t.matches && t.matches('input[type=range]')
+    ? {el:t, id:e.pointerId, x:e.clientX, y:e.clientY, from:t.value, pending:null, state:'undecided'} : null;
+  if(slide && gesture.stopping) reject();
+}, true);
+addEventListener('pointermove', function(e){
+  if(gesture && e.pointerId === gesture.id && !gesture.moved && dist(gesture, e) > SLOP) gesture.moved = true;
+  if(slide && slide.state === 'undecided' && e.pointerId === slide.id && dist(slide, e) >= SLOP * .8){
+    if(Math.abs(e.clientX - slide.x) > Math.abs(e.clientY - slide.y)) accept(false); else reject();
+  }
+}, true);
+addEventListener('pointerup', function(e){
+  if(slide && e.pointerId === slide.id && slide.state === 'undecided') accept(true);
+}, true);
+addEventListener('pointercancel', function(e){            /* the browser took over: it is a scroll */
+  if(gesture && e.pointerId === gesture.id) gesture.moved = true;
+  if(slide && e.pointerId === slide.id && slide.state === 'undecided') reject();
+}, true);
+['touchend','touchcancel'].forEach(function(type){
+  addEventListener(type, function(){
+    var done = slide;
+    setTimeout(function(){ if(slide === done) slide = null; }, 0);   /* after trailing change events */
+  }, {capture:true, passive:true});
+});
+addEventListener('keydown', function(){ slide = null; }, true);
+addEventListener('input', filterRange, true);
+addEventListener('change', filterRange, true);
+
+/* A click that ends a drag, a scroll, or a scroll-stopping touch is accidental. Keyboard and
+   programmatic clicks (detail 0) are never touched. */
+addEventListener('click', function(e){
+  var g = gesture;
+  if(e.detail === 0 || !g) return;
+  gesture = null;
+  var raw = e.target && e.target.closest && e.target.closest('input[type=range],canvas');
+  if(!g.consumed && (raw || (!g.moved && !g.stopping))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+
+/* Press-and-hold stepper. Mouse acts on press; touch acts on release (or after a still hold). */
+function bindStep(button, fn){
+  var delay = 0, repeat = 0, press = null;
+  function stop(){ clearTimeout(delay); clearInterval(repeat); delay = repeat = 0; press = null; }
+  function startRepeat(){ repeat = setInterval(fn, REPEAT_MS); }
+  button.addEventListener('pointerdown', function(e){
+    if(e.button > 0) return;
+    stop();
+    press = {x:e.clientX, y:e.clientY, touch:e.pointerType !== 'mouse', fired:false};
+    if(!press.touch){ press.fired = true; fn(); delay = setTimeout(startRepeat, HOLD_MS); return; }
+    delay = setTimeout(function(){
+      if(!isTap()){ stop(); return; }
+      press.fired = true; fn(); startRepeat();
+    }, HOLD_MS);
+  });
+  button.addEventListener('pointermove', function(e){ if(press && press.touch && dist(press, e) > SLOP) stop(); });
+  button.addEventListener('pointerup', function(){ if(press && !press.fired && isTap()) fn(); stop(); });
+  ['pointercancel','pointerleave','blur'].forEach(function(t){ button.addEventListener(t, stop); });
+  button.addEventListener('click', function(e){ if(e.detail === 0) fn(); });
+  button.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+
+window.QAGesture = Object.freeze({
+  isTap: isTap,
+  /* swallow the click that the current touch is about to produce */
+  consumeClick: function(){ if(gesture) gesture.consumed = true; },
+  bindStep: bindStep
+});
+})();
+</script>
 </head>
 <body>
 
@@ -498,7 +615,7 @@ table.tbl{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;f
   <div class="hero-content">
     <div class="eyebrow"><span class="brand-dot"></span>VERSION 2.0 — TRUE ORBITAL-SHAPED RENDERING</div>
     <h1>QUANTUM<br><span class="g">ATOM 2.0</span></h1>
-    <p class="hero-sub">Not a sphere with rings drawn on it — an actual probability cloud, sampled from the real orbital math. Drag to rotate, scroll to zoom, and switch orbitals below.</p>
+    <p class="hero-sub">Not a sphere with rings drawn on it — an actual probability cloud, sampled from the real orbital math. Drag to rotate it and switch orbitals below.</p>
     <div class="hero-actions">
       <a href="simulation.html" class="btn btn-p">LAUNCH SIMULATOR</a>
       <a href="#compare" class="btn btn-s">SEE THE PHYSICS ↓</a>
@@ -990,9 +1107,20 @@ function addDragRotate(canvas, target, opts){
   canvas.addEventListener('mousedown',e=>down(e.clientX,e.clientY));
   window.addEventListener('mousemove',e=>move(e.clientX,e.clientY));
   window.addEventListener('mouseup',up);
-  canvas.addEventListener('touchstart',e=>{const t=e.touches[0];down(t.clientX,t.clientY);},{passive:true});
-  canvas.addEventListener('touchmove',e=>{const t=e.touches[0];move(t.clientX,t.clientY);},{passive:true});
-  canvas.addEventListener('touchend',up);
+  let touch=null;                                   // {x,y,rotating}: undecided until the finger shows intent
+  canvas.addEventListener('touchstart',e=>{const t=e.touches[0];touch={x:t.clientX,y:t.clientY,rotating:null};},{passive:true});
+  canvas.addEventListener('touchmove',e=>{
+    if(!touch) return; const t=e.touches[0];
+    if(touch.rotating===null){
+      const dx=Math.abs(t.clientX-touch.x), dy=Math.abs(t.clientY-touch.y);
+      if(Math.max(dx,dy)<8) return;
+      touch.rotating = dx>dy; if(touch.rotating) down(t.clientX,t.clientY);
+    }
+    if(touch.rotating) move(t.clientX,t.clientY);
+  },{passive:true});
+  const endTouch=()=>{touch=null;up();};
+  canvas.addEventListener('touchend',endTouch);
+  canvas.addEventListener('touchcancel',endTouch);
   return {rot, auto:opts.auto!==false, autoSpeed:opts.autoSpeed||0.06,
     apply(dt){
       if(!dragging && this.auto) rot.y += dt*this.autoSpeed;
@@ -1146,10 +1274,8 @@ function makeCloudPoints(type, n, size, color, boost){
 
   const drag = addDragRotate(canvas, group, {auto:true, autoSpeed:0.08});
 
-  window.addEventListener('wheel', e=>{
-    if(canvas.getBoundingClientRect().top > window.innerHeight || canvas.getBoundingClientRect().bottom < 0) return;
-  },{passive:true});
   canvas.addEventListener('wheel', e=>{
+    if(!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     zoom = Math.max(0.5, Math.min(1.7, zoom + e.deltaY*0.0007));
     camZ = baseZ*zoom;
@@ -1707,6 +1833,61 @@ const ART = {
     },{rootMargin:'-35% 0px -55% 0px'});
     ids.forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
   }
+})();
+</script>
+<style id="qa-ux-css">
+/* QA-UX · shared brand rules — keep identical in all three pages. */
+:root{--vlo:rgba(255,255,255,.5);}                       /* faintest text still passes 4.5:1 */
+.brand{min-height:32px;}
+button,a,summary,input,[role=button]{-webkit-tap-highlight-color:transparent;}
+:where(button,a,summary,input,[tabindex]):focus-visible{outline:2px solid var(--cx3);outline-offset:2px;}
+@media(pointer:coarse){
+  .brand{min-height:44px;}
+  input[type=range]{touch-action:pan-y;}
+}
+/* QA-UX · landing page. */
+:root{--lo:rgba(255,255,255,.62);}                       /* same secondary-text token as the tools */
+#hero-canvas,#bohr-canvas,#cloud-canvas{touch-action:pan-y;}
+@media(max-width:560px){.hero-actions{flex-direction:column;align-items:stretch;max-width:280px;margin-left:auto;margin-right:auto;} .hero-actions .btn{justify-content:center;}}
+/* sliders: same control as the simulator */
+.vctl input[type=range]{-webkit-appearance:none;appearance:none;height:32px;background:transparent;touch-action:pan-y;cursor:pointer;}
+.vctl input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.16);}
+.vctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;border:3px solid #fff;background:var(--cx);box-shadow:0 0 10px var(--cx-40);}
+.vctl input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.16);}
+.vctl input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:3px solid #fff;background:var(--cx);}
+/* quote dots: 9px mark, comfortable hit area */
+.q-dots{gap:0;flex-wrap:wrap;}
+.q-dot,.q-dot.on{width:24px;height:44px;border:0;border-radius:6px;background:transparent;box-shadow:none;display:grid;place-items:center;}
+.q-dot::before{content:'';width:9px;height:9px;border-radius:50%;border:1px solid var(--cx-40);transition:background .2s,box-shadow .2s;}
+.q-dot.on::before{background:var(--cx);border-color:var(--cx2);box-shadow:0 0 10px var(--cx);}
+/* fade the edge of anything that scrolls sideways, so cut-off content reads as "more this way" */
+[data-fade=r]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);}
+[data-fade=l]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px);}
+[data-fade=lr]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 40px),transparent);}
+.nav-links a,footer a{display:inline-flex;align-items:center;min-height:32px;}
+@media(pointer:coarse){
+  .orb-chip,.nav-cta{min-height:44px;display:inline-flex;align-items:center;justify-content:center;}
+  .orb-chip{min-width:48px;border-radius:999px;}
+  #orb-picker,.orb-picker{flex-wrap:nowrap;gap:6px;padding:8px 12px;max-width:100%;}
+  .nav-links a,footer a{min-height:44px;}
+}
+</style>
+<script id="qa-ux-scrollers">
+/* QA-UX · edge fades for sideways-scrolling regions */
+(function(){
+  var ro = 'ResizeObserver' in window ? new ResizeObserver(function(es){ es.forEach(function(e){ update(e.target.closest('[data-scroller]')); }); }) : null;
+  function update(el){
+    if(!el) return;
+    var max = el.scrollWidth - el.clientWidth, x = el.scrollLeft, over = max > 2;
+    el.dataset.fade = over ? (x > 2 ? 'l' : '') + (x < max - 2 ? 'r' : '') : '';
+    if(over) el.tabIndex = 0; else el.removeAttribute('tabindex');      /* keyboard users can scroll it */
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.pt-scroll,.tbl-wrap,.ruler-wrap,.model-tabs'), function(el){
+    el.setAttribute('data-scroller', '');
+    el.addEventListener('scroll', function(){ update(el); }, {passive:true});
+    if(ro){ ro.observe(el); Array.prototype.forEach.call(el.children, function(c){ ro.observe(c); }); }
+    update(el);
+  });
 })();
 </script>
 </body>

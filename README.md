@@ -432,6 +432,13 @@ The older **Classic Edition** is hosted separately at <https://nazat02.github.io
 
 **State and URLs.** Selection lives in a small state object. A wrapper around `selectElement` keeps the tile in view, updates `document.title`, writes the URL hash with `history.replaceState`, saves to `localStorage`, and refreshes the Nucleus Explorer link.
 
+**Touch and UI rules.** Each page carries a `qa-ux-gesture` script (identical in all three) and a `qa-ux-css` block.
+
+- A finger that is scrolling never activates anything: slider values, clicks and steppers apply only on a clean tap or a deliberate sideways drag.
+- New press-and-hold buttons use `QAGesture.bindStep`; never act on `pointerdown` for touch.
+- On the landing page, vertical swipes over 3D scenes scroll the page, and wheel zoom on the hero needs Ctrl or Cmd.
+- On landscape phones, the tool-page sheets become a right-hand drawer.
+
 **Robustness details.**
 
 - All `localStorage` and `history.replaceState` calls are wrapped in `try/catch` for sandboxed and private contexts.
