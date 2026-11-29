@@ -12,6 +12,16 @@
 document.documentElement.setAttribute('data-theme',t);
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='glass'?'#000000':'#050302');})();
 </script>
+<meta name="color-scheme" content="dark">
+<style id="qa-boot">
+/* First-paint guard: the canvas behind the page is the theme's own black from the very first frame,
+   so there is no white or brown flash while the rest loads, and page-to-page navigation cross-fades. */
+html{background:#050302;color-scheme:dark;}
+html[data-theme="glass"]{background:#000;}
+@view-transition{navigation:auto;}
+::view-transition-group(root){animation-duration:.2s;}
+@media(prefers-reduced-motion:reduce){::view-transition-group(root){animation-duration:.01s;}}
+</style>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚛️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,11 +80,17 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 #hud .sym{font-family:var(--display);font-weight:700;font-size:2.4rem;letter-spacing:.04em;text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}
 #hud .nm{font-size:.62rem;letter-spacing:.28em;color:var(--mid);text-transform:uppercase;margin-top:2px;text-shadow:0 2px 10px rgba(0,0,0,.9);}
 
-#loading-overlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s ease;}
+#loading-overlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s ease;}
 #loading-overlay.hide{opacity:0;pointer-events:none;}
-.load-ring{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,85,0,.15);border-top-color:var(--cx);animation:qa2spin 0.9s linear infinite;}
+/* Minimal loader: no logo, just a calm status line and a hairline progress track. Solid fills only. */
+.ld-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;animation:ldIn .6s ease both;}
+#loading-overlay .lt{font-family:var(--display);font-weight:600;letter-spacing:.18em;font-size:.78rem;color:var(--mid);text-transform:uppercase;text-align:center;}
+.ld-bar{width:168px;height:2px;border-radius:2px;background:var(--glass-border);overflow:hidden;}
+.ld-bar i{display:block;width:38%;height:100%;border-radius:2px;background:var(--cx);box-shadow:0 0 10px var(--cx);animation:ldSlide 1.3s cubic-bezier(.65,0,.35,1) infinite;}
+@keyframes ldIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@keyframes ldSlide{from{transform:translateX(-100%);}to{transform:translateX(265%);}}
+@media(prefers-reduced-motion:reduce){.ld-wrap{animation:none;}.ld-bar i{animation:none;width:100%;opacity:.5;}}
 @keyframes qa2spin{to{transform:rotate(360deg);}}
-#loading-overlay .lt{font-family:var(--display);font-weight:700;letter-spacing:.2em;font-size:.7rem;color:var(--mid);text-transform:uppercase;}
 
 #hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:15;max-width:calc(100% - 24px);text-align:center;font-size:.62rem;letter-spacing:.1em;color:var(--lo);background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);border-radius:20px;padding:7px 16px;pointer-events:none;transition:opacity 1s ease;line-height:1.5;}
 @media(min-width:901px){#hint{max-width:calc(100% - 640px);}}
@@ -650,6 +666,303 @@ window.QAGesture = Object.freeze({
 });
 })();
 </script>
+<style>
+/* ===== Nuclear Atlas (Data panel) ===== */
+#atlas{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.at-card{padding:12px;border-radius:var(--r-card,13px);border:1px solid var(--g-line-soft,rgba(255,255,255,.08));background:var(--g-well,rgba(0,0,0,.26));box-shadow:inset 0 2px 10px rgba(0,0,0,.25)}
+.at-card .dsect{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:var(--display);font-weight:700;font-size:.66rem;letter-spacing:.24em}
+.at-card .dsect::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--cx);box-shadow:0 0 8px var(--cx)}
+.at-card .dsect::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--cx-40),transparent)}
+.at-card svg{display:block;width:100%;height:auto;overflow:visible}
+.at-card .dgrid{margin-bottom:0}
+.at-chips{display:flex;flex-wrap:wrap;gap:6px}
+.at-chip{min-height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--g-line,rgba(255,255,255,.13));background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--mid);font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.08em;cursor:pointer;transition:all .18s}
+.at-chip:hover{border-color:var(--cx-40);color:#fff}
+.at-chip.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--cx),var(--cx2));box-shadow:0 3px 12px var(--cx-40)}
+.at-read{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 6px;min-height:1.6rem;font-size:.66rem;color:var(--lo)}
+.at-read b{font-family:var(--display);font-size:1.05rem;color:var(--cx3);letter-spacing:.03em}
+.at-sub{margin-top:6px;font-size:.58rem;letter-spacing:.04em;color:var(--lo);line-height:1.5}
+.at-t{font:500 6px var(--mono);fill:rgba(255,255,255,.5)}
+.at-c{cursor:pointer}.at-c:hover .at-d{stroke:#fff;stroke-width:1}
+.at-main{cursor:crosshair;touch-action:pan-y}
+.at-leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:.58rem;color:var(--lo)}
+.at-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.at-row{display:grid;grid-template-columns:78px 1fr 58px;gap:8px;align-items:center;margin-bottom:7px;font-size:.6rem;color:var(--mid)}
+.at-row .tr{position:relative;height:8px;border-radius:5px;background:rgba(255,255,255,.07)}
+.at-row .tr::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.3)}
+.at-row .bar{position:absolute;top:0;height:100%;border-radius:5px}
+.at-row span:last-child{text-align:right;font-family:var(--display);font-weight:700;color:#fff}
+.at-stack{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:4px 0 12px;background:rgba(255,255,255,.07)}
+.at-stack i{display:block;height:100%}
+</style>
+<style>
+/* ===== UI v3.1 — collision-free overlay layout =====
+   Zones: top-centre = hint · top-left of centre column = legend + focus card (one flex stack,
+   so they can never overlap each other) · bottom-centre = scale readout stacked ABOVE the element HUD. */
+#ovl{position:absolute;z-index:26;top:76px;left:calc(var(--inset-l) + 8px);width:min(250px,calc(100% - var(--inset-l) - var(--inset-r) - 16px));
+  max-height:max(110px,calc(100% - 76px - 270px));display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;
+  pointer-events:none;scrollbar-width:none;transition:left .32s cubic-bezier(.4,0,.2,1)}
+#ovl::-webkit-scrollbar{display:none}
+#ovl > *{pointer-events:auto}
+#ovl #quark-legend,#ovl #focus-panel{position:relative;inset:auto;top:auto;left:auto;right:auto;bottom:auto;width:100%;max-width:none;margin:0;flex-shrink:0;transform:none}
+#ovl #quark-legend:not(.show),#ovl #focus-panel:not(.show){position:absolute;visibility:hidden;pointer-events:none}
+#ovl #quark-legend .qrow,#ovl #focus-panel{line-height:1.6}
+#scale-hud{top:auto;bottom:122px;left:var(--inset-l);right:var(--inset-r);margin:0 auto;
+  width:min(560px,calc(100% - var(--inset-l) - var(--inset-r)))}
+#hud{padding:0 8px}
+@media(max-width:900px){
+  #ovl{top:68px;left:12px;width:min(210px,50%);max-height:max(110px,calc(100% - 68px - var(--dock-h) - var(--sheet-h) - 220px))}
+  #scale-hud{bottom:calc(var(--dock-h) + 106px);width:calc(100% - 24px)}
+  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{bottom:calc(var(--dock-h) + var(--sheet-h) + 106px)}
+}
+</style>
+<style id="smart-ui-css">
+/* scroll-safe touch behaviour */
+html,body{overscroll-behavior:none;}
+#stage,#deep,#photon-stage{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+#left-panel,#toolbar,#data-content,.panel-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:manipulation;}
+button,summary,.tbtn,.chip,.exchip,.dn-chip,.cbtn,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.tbtn,.chip,.exchip,.cbtn{-webkit-user-select:none;user-select:none;}
+input[type=range]{touch-action:pan-y;}
+/* small laptops: narrower panels so the scene keeps room and nothing overlaps */
+@media(min-width:901px) and (max-width:1279px){
+  body{--inset-l:320px;--inset-r:284px;}
+  body.panel-collapsed{--inset-l:60px;}
+  body.toolbar-collapsed{--inset-r:140px;}
+  #left-panel{width:288px;}
+  #toolbar{width:252px;}
+}
+/* short laptop screens: drop the decorative hint, keep room for the HUD */
+@media(min-width:901px) and (max-height:700px){#hint{display:none;}}
+</style>
+<style id="desktop-fit-css">
+/* Desktop/laptop fit pass (presentation only; no IDs, classes or JS changed) */
+/* Element symbols had no colour set and fell back to the browser's black button text on dark tiles */
+.etile .s{color:var(--hi,#fff);}
+.etile .z{color:rgba(255,255,255,.62);}
+/* Tool titles were truncated with an ellipsis ("VOLUMETRIC M…"); let them wrap cleanly instead */
+.tbtn .tl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2;}
+/* Control hint: balance the two lines so no orphaned "· ← → CYCLE" */
+#hint{text-wrap:balance;}
+/* Wide buttons never wrap mid-word or spill out of their cell */
+.cbtn.wide{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.clabel{gap:10px;}
+.clabel > span{min-width:0;overflow-wrap:anywhere;line-height:1.3;}
+.clabel > b{flex:none;white-space:nowrap;}
+/* Keep the last row of tiles/controls clear of the rounded panel edge */
+.tile-scroll{padding-bottom:24px;}
+#toolbar{scroll-padding-bottom:22px;}
+@media(min-width:901px) and (max-height:780px){
+  #toolbar{gap:5px;}
+  .tbtn{min-height:44px;padding-top:5px;padding-bottom:5px;}
+  .tg-h{margin-top:10px;}
+  #ctrl-body{padding:12px;}
+}
+@media(min-width:901px) and (max-width:1279px){
+  .tbtn .tl{font-size:.78rem;letter-spacing:.07em;}
+}
+</style>
+<style id="qa-ux-css">
+/* QA-UX · shared brand rules — keep identical in all three pages. */
+:root{--vlo:rgba(255,255,255,.5);}                       /* faintest text still passes 4.5:1 */
+.brand{min-height:32px;}
+button,a,summary,input,[role=button]{-webkit-tap-highlight-color:transparent;}
+:where(button,a,summary,input,[tabindex]):focus-visible{outline:2px solid var(--cx3);outline-offset:2px;}
+@media(pointer:coarse){
+  .brand{min-height:44px;}
+  input[type=range]{touch-action:pan-y;}
+}
+/* QA-UX · tool pages (Atom Simulator and Nucleus Explorer). */
+.brand{display:flex;align-items:center;}
+@media(max-width:900px){body:not(.panel-collapsed) #hint,body:not(.toolbar-collapsed) #hint{visibility:hidden;}}
+#stage,#deep,#photon-stage{transition:transform .32s cubic-bezier(.4,0,.2,1);}
+@media(max-width:900px) and (min-height:521px){
+  /* sheet open: keep only the scale value, pinned clear of the model */
+  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:12px;bottom:auto;}
+  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
+  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
+}
+/* Landscape phones: sheets become a right-hand drawer, so the model stays visible beside it. */
+@media(max-width:900px) and (max-height:520px){
+  body{--drawer-w:min(400px,52vw);}
+  #left-panel,#toolbar{left:auto;right:0;top:0;bottom:var(--dock-h);width:var(--drawer-w);height:auto;max-height:none;border-radius:18px 0 0 18px;border-right:none;}
+  #left-panel.collapsed,#toolbar.collapsed{transform:translateX(105%);}
+  #left-panel::before{display:none;}
+  .ptabs{padding-top:0;}
+  .toolbar-toggle{border-radius:18px 0 0 0;min-height:46px;}
+  #toolbar{grid-auto-rows:max-content;}                  /* cards keep their full height in the short drawer */
+  /* centre the model in the space the drawer leaves free */
+  body:not(.panel-collapsed) :is(#stage,#deep,#photon-stage),
+  body:not(.toolbar-collapsed) :is(#stage,#deep,#photon-stage){transform:translateX(calc(var(--drawer-w) / -2));}
+  body:not(.panel-collapsed) #hud,body:not(.toolbar-collapsed) #hud{bottom:calc(var(--dock-h) + 8px);right:calc(var(--drawer-w) + 8px);}
+  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:8px;bottom:auto;left:8px;right:calc(var(--drawer-w) + 8px);width:auto;transform:none;}
+  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
+  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
+}
+</style>
+<style id="qa-glass-theme">
+/* QA-GLASS · theme toggle + iOS-style deep-black glass theme (no gradients on surfaces).
+   Theme lives on <html data-theme="glass|ember">, saved under localStorage "qa-theme" (shared with the landing page
+   and the Atom Simulator). "ember" is the original look and is untouched. Everything below is scoped to glass,
+   except the toggle itself, which is styled for both. */
+
+/* ---- toggle (both themes) ---- */
+.theme-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 2px;background:none;border:0;cursor:pointer;color:var(--mid);font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;-webkit-tap-highlight-color:transparent;}
+.theme-toggle .sw{position:relative;flex:0 0 auto;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.36);transition:background .25s;}
+.theme-toggle .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+html[data-theme="glass"] .theme-toggle .sw{background:var(--cx-btn);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(20px);}
+.theme-toggle:active .sw::after{width:31px;}
+html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(16px);}
+@media(max-width:900px){.theme-toggle .tt-label{display:none;}}
+@media(max-width:430px){
+  .theme-toggle .sw{width:42px;height:26px;}
+  .theme-toggle .sw::after{width:22px;height:22px;}
+  html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(16px);}
+  .theme-toggle:active .sw::after{width:26px;}
+  html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(12px);}
+}
+@media(prefers-reduced-motion:reduce){.theme-toggle .sw,.theme-toggle .sw::after{transition:none;}}
+
+/* ---- glass tokens ---- */
+html[data-theme="glass"]{
+  color-scheme:dark;
+  font-size:112.5%;
+  --bg:#000;
+  --cx:#0a84ff;--cx2:#5aa9ff;--cx3:#b9dbff;--cx-btn:#0071e3;--cx-rgb:10,132,255;
+  --cx-40:rgba(10,132,255,.45);--cx-18:rgba(10,132,255,.22);--cx-08:rgba(10,132,255,.12);
+  --glow:0 0 22px rgba(10,132,255,.55);--glow-sm:0 0 12px rgba(10,132,255,.7);--glow-text:0 0 28px rgba(10,132,255,.6);
+  --hi:#fff;--mid:rgba(235,235,245,.82);--lo:rgba(235,235,245,.66);--vlo:rgba(235,235,245,.56);
+  --border:rgba(255,255,255,.10);
+  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  --mono:var(--sf);--display:var(--sf);
+  --glass-bg:rgba(120,120,128,.16);--glass-bg-hi:rgba(120,120,128,.26);
+  --glass-border:rgba(255,255,255,.12);
+  --glass-blur:blur(30px) saturate(180%);
+  --glass-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
+  /* the tool pages' "UI v3" surface tokens */
+  --g-surface:rgba(28,28,30,.62);--g-surface-solid:rgba(28,28,30,.94);--g-blur:blur(30px) saturate(180%);
+  --g-line:rgba(255,255,255,.12);--g-line-soft:rgba(255,255,255,.07);--g-well:rgba(0,0,0,.38);
+  --g-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
+}
+/* Antimatter keeps its own pink/violet accent inside Glass, so the two modes stay distinguishable. */
+html[data-theme="glass"].antimatter{
+  --cx:#ff2fa8;--cx2:#b45bff;--cx3:#9fd4ff;--cx-btn:#d6228f;--cx-rgb:255,47,168;
+  --cx-40:rgba(255,47,168,.45);--cx-18:rgba(255,47,168,.22);--cx-08:rgba(255,47,168,.12);
+  --glow:0 0 22px rgba(255,47,168,.5);--glow-sm:0 0 12px rgba(255,47,168,.65);--glow-text:0 0 28px rgba(255,47,168,.55);
+  --border:rgba(255,255,255,.10);
+}
+html[data-theme="glass"] body{background:#000;font-family:var(--sf);-webkit-font-smoothing:antialiased;}
+html[data-theme="glass"] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:2px;}
+html[data-theme="glass"] ::selection{background:var(--cx-40);}
+html[data-theme="glass"] :focus-visible{outline-color:var(--cx2);}
+
+/* ---- type: system font, sentence case, no wide tracking ---- */
+html[data-theme="glass"] body *:not(#qa-x){letter-spacing:0;text-transform:none;}
+html[data-theme="glass"] :where(.brand,.dtitle,#hud .sym,.sh-val){letter-spacing:-.01em;}
+html[data-theme="glass"] .brand{font-size:.95rem;font-weight:600;}
+html[data-theme="glass"] :where(.dstat b,.dstat span,.etile .z,.etile .s,.sh-val,#hud .sym,.at-t,.at-read b,.at-row span){font-variant-numeric:tabular-nums;}
+html[data-theme="glass"] #hud .sym{font-weight:700;text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}
+html[data-theme="glass"] #hud .nm{font-size:.7rem;font-weight:500;color:var(--mid);}
+html[data-theme="glass"] #hud.excited .sym{animation-name:qa-pulse-glass;}
+@keyframes qa-pulse-glass{0%,100%{text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}50%{text-shadow:0 0 52px var(--cx2),0 2px 14px rgba(0,0,0,.9);}}
+html[data-theme="glass"] #scale-hud .sh-val{font-weight:700;color:var(--cx2);text-shadow:0 0 18px var(--cx-40),0 2px 10px rgba(0,0,0,.9);}
+
+/* ---- nav ---- */
+html[data-theme="glass"] nav{background:rgba(28,28,30,.62);border-bottom:1px solid var(--glass-border);box-shadow:none;}
+html[data-theme="glass"] .brand-dot{box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .ver-pill{border-radius:999px;}
+html[data-theme="glass"] .nav-home{font-size:.78rem;}
+html[data-theme="glass"] .nav-link-btn{border-radius:999px;font-size:.74rem;font-weight:600;background:var(--glass-bg);border:1px solid var(--glass-border);color:var(--hi);}
+html[data-theme="glass"] .nav-link-btn:not(.nav-cta):hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}
+html[data-theme="glass"] .nav-link-btn.nav-cta{background:var(--cx-btn);border:0;color:#fff;box-shadow:var(--glow);}
+html[data-theme="glass"] .nav-link-btn.nav-cta:hover{transform:none;filter:brightness(1.1);box-shadow:0 0 30px rgba(var(--cx-rgb),.75);}
+html[data-theme="glass"] .nav-link-btn:active{transform:scale(.97);}
+
+/* ---- panels, sheets, dock ---- */
+html[data-theme="glass"] #left-panel,html[data-theme="glass"] #toolbar{background:rgba(28,28,30,.62);border-color:var(--glass-border);box-shadow:var(--glass-shadow);}
+html[data-theme="glass"] .toolbar-toggle,html[data-theme="glass"] .toolbar-toggle:hover{background:rgb(28,28,30);}
+html[data-theme="glass"] #toolbar.collapsed .toolbar-toggle{border-color:var(--glass-border);}
+html[data-theme="glass"] #toolbar::after{background:linear-gradient(transparent,rgba(28,28,30,.9));}
+html[data-theme="glass"] #dock{background:rgba(28,28,30,.82);border-top-color:var(--glass-border);box-shadow:none;}
+html[data-theme="glass"] #focus-panel,html[data-theme="glass"] #quark-legend,html[data-theme="glass"] #em-legend:not(.inline){background:rgba(28,28,30,.82);border-color:var(--glass-border);}
+html[data-theme="glass"] #toast{background:rgba(28,28,30,.92);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);}
+html[data-theme="glass"] #hint{background:rgba(28,28,30,.62);border-color:var(--glass-border);}
+html[data-theme="glass"] .panel-toggle{background:rgba(28,28,30,.82);border-color:var(--glass-border);}
+html[data-theme="glass"] .toolbar-toggle .ti{background:var(--cx-18);border-color:transparent;box-shadow:none;color:var(--cx2);}
+html[data-theme="glass"] .toolbar-toggle .tl{font-size:.95rem;font-weight:600;}
+html[data-theme="glass"] .badge{background:var(--cx-btn);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] #warp{background:radial-gradient(circle at 50% 50%,rgba(var(--cx-rgb),.28),#000 62%);}
+
+/* ---- tabs + mode chips ---- */
+html[data-theme="glass"] .ptab{font-size:.85rem;font-weight:600;}
+html[data-theme="glass"] .ptab.active::after{background:var(--cx);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .mode-switch{background:rgba(120,120,128,.24);border-color:transparent;border-radius:12px;}
+html[data-theme="glass"] .mchip{font-size:.8rem;font-weight:600;}
+html[data-theme="glass"] .mchip.active{background:var(--cx-btn);color:#fff;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] #search{background:rgba(120,120,128,.18);border-color:transparent;border-radius:12px;}
+html[data-theme="glass"] #search:focus{border-color:var(--cx);box-shadow:0 0 0 3px var(--cx-18);}
+
+/* ---- element tiles ---- */
+html[data-theme="glass"] .etile,html[data-theme="glass"] .mtile{border-radius:12px;background:rgba(120,120,128,.16);border-color:var(--glass-border);}
+html[data-theme="glass"] .etile::before{opacity:.22;}
+html[data-theme="glass"] .etile .s{font-weight:600;}
+html[data-theme="glass"] .etile.active,html[data-theme="glass"] .mtile.active{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow);}
+html[data-theme="glass"] .etile.active::before{opacity:0;}
+html[data-theme="glass"] .etile.active .z{color:rgba(255,255,255,.85);}
+
+/* ---- tool rows, switches, buttons ---- */
+html[data-theme="glass"] .tg-h{font-size:.74rem;font-weight:600;color:var(--cx2);}
+html[data-theme="glass"] .tg-h::after{background:var(--glass-border);}
+html[data-theme="glass"] .tbtn{background:var(--glass-bg);border-color:var(--glass-border);border-radius:16px;box-shadow:none;}
+html[data-theme="glass"] .tbtn .ti{background:rgba(120,120,128,.24);border-color:transparent;color:var(--cx2);}
+html[data-theme="glass"] .tbtn .tl{font-size:.92rem;font-weight:600;}
+html[data-theme="glass"] .tbtn .td{font-size:.72rem;}
+@media(hover:hover){html[data-theme="glass"] .tbtn:hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}}
+html[data-theme="glass"] .tbtn.on{background:var(--glass-bg-hi);border-color:var(--cx-40);box-shadow:none;}
+html[data-theme="glass"] .tbtn.on .ti,html[data-theme="glass"] .tbtn.hero .ti{background:var(--cx-btn);color:#fff;border-color:transparent;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .tbtn.hero{background:var(--cx-18);border-color:var(--cx-40);}
+html[data-theme="glass"] .tbtn .dot{background:rgba(120,120,128,.36);border:0;box-shadow:none;}
+html[data-theme="glass"] .tbtn.tg.on .dot{background:var(--cx-btn);border:0;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .cbtn,html[data-theme="glass"] .exchip,html[data-theme="glass"] .mini-btn{background:var(--glass-bg-hi);border:1px solid var(--glass-border);color:var(--hi);border-radius:12px;}
+html[data-theme="glass"] .cbtn.wide{font-size:.78rem;font-weight:600;}
+html[data-theme="glass"] .cbtn.on,html[data-theme="glass"] .exchip.on{background:var(--cx-btn);border-color:transparent;color:#fff;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .cbtn:hover{background:rgba(120,120,128,.36);border-color:var(--glass-border);}
+html[data-theme="glass"] .cbtn.on:hover{background:var(--cx-btn);}
+html[data-theme="glass"] #ctrl-body{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px;}
+html[data-theme="glass"] .clabel{font-size:.78rem;font-weight:600;color:var(--mid);}
+html[data-theme="glass"] :where(#dens-val,#jit-val,#dyn-val,#zoom-val){font-size:.78rem;color:var(--cx3);background:var(--cx-08);border-color:transparent;}
+html[data-theme="glass"] .cnote,html[data-theme="glass"] .tbtn .td{color:var(--lo);}
+
+/* ---- sliders: solid blue fill, white thumb ---- */
+html[data-theme="glass"] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cx-btn) var(--p,0%),rgba(120,120,128,.36) var(--p,0%));box-shadow:none;}
+html[data-theme="glass"] input[type=range]::-webkit-slider-thumb{background:#fff;border:0;width:24px;height:24px;margin-top:-9px;box-shadow:0 2px 6px rgba(0,0,0,.45);}
+html[data-theme="glass"] input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--cx-18),0 2px 6px rgba(0,0,0,.45);}
+html[data-theme="glass"] input[type=range]::-moz-range-track{background:rgba(120,120,128,.36);}
+html[data-theme="glass"] input[type=range]::-moz-range-progress{background:var(--cx-btn);}
+html[data-theme="glass"] input[type=range]::-moz-range-thumb{background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.45);}
+
+/* ---- data tab ---- */
+html[data-theme="glass"] .dstat,html[data-theme="glass"] .dconfig{background:rgba(120,120,128,.14);border-color:var(--glass-border);border-radius:14px;}
+html[data-theme="glass"] .dstat b{color:var(--cx2);font-weight:600;}
+html[data-theme="glass"] .dstat span{font-size:.68rem;}
+html[data-theme="glass"] .dsect{font-size:.74rem;font-weight:600;color:var(--cx2);}
+html[data-theme="glass"] .dnote{background:var(--cx-08);border-color:transparent;border-radius:14px;}
+html[data-theme="glass"] .dtitle{font-weight:700;}
+html[data-theme="glass"] .dsub{font-size:.76rem;}
+
+/* ---- nucleus explorer specifics ---- */
+:root{--pi-pn:#ff9a3c;--pi-np:#4fd8ff;--pi-zero:#ffe9a8;}
+html[data-theme="glass"]{--pi-pn:#5ad9ff;--pi-np:#9e8fff;--pi-zero:#e6f2ff;--pcol:#59c8ff;--ncol:#3d52ff;}
+html[data-theme="glass"].antimatter{--pcol:#ff2ec4;--ncol:#c724ff;}
+html[data-theme="glass"] .at-card{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px;box-shadow:none;}
+html[data-theme="glass"] .at-card .dsect{font-size:.74rem;font-weight:600;}
+html[data-theme="glass"] .at-card .dsect::before{box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .at-card .dsect::after{background:var(--glass-border);}
+html[data-theme="glass"] .at-chip{background:var(--glass-bg-hi);border-color:var(--glass-border);border-radius:999px;font-size:.74rem;font-weight:600;}
+html[data-theme="glass"] .at-chip.on{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .at-read b{color:var(--cx3);}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -673,7 +986,9 @@ window.QAGesture = Object.freeze({
 </defs></svg>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="loading-overlay"><div class="load-ring"></div><div class="lt">Loading Nucleus Explorer…</div></div>
+<div id="loading-overlay" role="status" aria-live="polite" aria-label="Loading nucleus explorer">
+  <div class="ld-wrap"><div class="lt">Loading nucleus explorer</div><div class="ld-bar" aria-hidden="true"><i></i></div></div>
+</div>
 
 <nav>
   <a class="brand" href="index.html" aria-label="Quantum Atom 2.0 home"><span class="brand-dot" id="brand-dot"></span>NUCLEUS EXPLORER <span class="ver-pill">2.0</span></a>
@@ -796,56 +1111,6 @@ window.QAGesture = Object.freeze({
   </div>
 </div>
 
-<style>
-/* ===== Nuclear Atlas (Data panel) ===== */
-#atlas{display:flex;flex-direction:column;gap:12px;margin-top:6px}
-.at-card{padding:12px;border-radius:var(--r-card,13px);border:1px solid var(--g-line-soft,rgba(255,255,255,.08));background:var(--g-well,rgba(0,0,0,.26));box-shadow:inset 0 2px 10px rgba(0,0,0,.25)}
-.at-card .dsect{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:var(--display);font-weight:700;font-size:.66rem;letter-spacing:.24em}
-.at-card .dsect::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--cx);box-shadow:0 0 8px var(--cx)}
-.at-card .dsect::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--cx-40),transparent)}
-.at-card svg{display:block;width:100%;height:auto;overflow:visible}
-.at-card .dgrid{margin-bottom:0}
-.at-chips{display:flex;flex-wrap:wrap;gap:6px}
-.at-chip{min-height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--g-line,rgba(255,255,255,.13));background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--mid);font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.08em;cursor:pointer;transition:all .18s}
-.at-chip:hover{border-color:var(--cx-40);color:#fff}
-.at-chip.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--cx),var(--cx2));box-shadow:0 3px 12px var(--cx-40)}
-.at-read{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 6px;min-height:1.6rem;font-size:.66rem;color:var(--lo)}
-.at-read b{font-family:var(--display);font-size:1.05rem;color:var(--cx3);letter-spacing:.03em}
-.at-sub{margin-top:6px;font-size:.58rem;letter-spacing:.04em;color:var(--lo);line-height:1.5}
-.at-t{font:500 6px var(--mono);fill:rgba(255,255,255,.5)}
-.at-c{cursor:pointer}.at-c:hover .at-d{stroke:#fff;stroke-width:1}
-.at-main{cursor:crosshair;touch-action:pan-y}
-.at-leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:.58rem;color:var(--lo)}
-.at-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.at-row{display:grid;grid-template-columns:78px 1fr 58px;gap:8px;align-items:center;margin-bottom:7px;font-size:.6rem;color:var(--mid)}
-.at-row .tr{position:relative;height:8px;border-radius:5px;background:rgba(255,255,255,.07)}
-.at-row .tr::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.3)}
-.at-row .bar{position:absolute;top:0;height:100%;border-radius:5px}
-.at-row span:last-child{text-align:right;font-family:var(--display);font-weight:700;color:#fff}
-.at-stack{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:4px 0 12px;background:rgba(255,255,255,.07)}
-.at-stack i{display:block;height:100%}
-</style>
-<style>
-/* ===== UI v3.1 — collision-free overlay layout =====
-   Zones: top-centre = hint · top-left of centre column = legend + focus card (one flex stack,
-   so they can never overlap each other) · bottom-centre = scale readout stacked ABOVE the element HUD. */
-#ovl{position:absolute;z-index:26;top:76px;left:calc(var(--inset-l) + 8px);width:min(250px,calc(100% - var(--inset-l) - var(--inset-r) - 16px));
-  max-height:max(110px,calc(100% - 76px - 270px));display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;
-  pointer-events:none;scrollbar-width:none;transition:left .32s cubic-bezier(.4,0,.2,1)}
-#ovl::-webkit-scrollbar{display:none}
-#ovl > *{pointer-events:auto}
-#ovl #quark-legend,#ovl #focus-panel{position:relative;inset:auto;top:auto;left:auto;right:auto;bottom:auto;width:100%;max-width:none;margin:0;flex-shrink:0;transform:none}
-#ovl #quark-legend:not(.show),#ovl #focus-panel:not(.show){position:absolute;visibility:hidden;pointer-events:none}
-#ovl #quark-legend .qrow,#ovl #focus-panel{line-height:1.6}
-#scale-hud{top:auto;bottom:122px;left:var(--inset-l);right:var(--inset-r);margin:0 auto;
-  width:min(560px,calc(100% - var(--inset-l) - var(--inset-r)))}
-#hud{padding:0 8px}
-@media(max-width:900px){
-  #ovl{top:68px;left:12px;width:min(210px,50%);max-height:max(110px,calc(100% - 68px - var(--dock-h) - var(--sheet-h) - 220px))}
-  #scale-hud{bottom:calc(var(--dock-h) + 106px);width:calc(100% - 24px)}
-  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{bottom:calc(var(--dock-h) + var(--sheet-h) + 106px)}
-}
-</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -2460,25 +2725,6 @@ canvas.addEventListener('wheel', hideHint, {once:true, passive:true});
   sync();
 })();
 </script>
-<style id="smart-ui-css">
-/* scroll-safe touch behaviour */
-html,body{overscroll-behavior:none;}
-#stage,#deep,#photon-stage{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
-#left-panel,#toolbar,#data-content,.panel-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:manipulation;}
-button,summary,.tbtn,.chip,.exchip,.dn-chip,.cbtn,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-.tbtn,.chip,.exchip,.cbtn{-webkit-user-select:none;user-select:none;}
-input[type=range]{touch-action:pan-y;}
-/* small laptops: narrower panels so the scene keeps room and nothing overlaps */
-@media(min-width:901px) and (max-width:1279px){
-  body{--inset-l:320px;--inset-r:284px;}
-  body.panel-collapsed{--inset-l:60px;}
-  body.toolbar-collapsed{--inset-r:140px;}
-  #left-panel{width:288px;}
-  #toolbar{width:252px;}
-}
-/* short laptop screens: drop the decorative hint, keep room for the HUD */
-@media(min-width:901px) and (max-height:700px){#hint{display:none;}}
-</style>
 <script id="smart-ui">
 /* Smart UI layer: tap-outside-to-collapse, one-panel-at-a-time on small laptops,
    scroll-safe taps, [ and ] shortcuts. Pure UI; touches no render or physics code. */
@@ -2541,235 +2787,6 @@ document.addEventListener('keydown',function(e){
 })();
 </script>
 
-<style id="desktop-fit-css">
-/* Desktop/laptop fit pass (presentation only; no IDs, classes or JS changed) */
-/* Element symbols had no colour set and fell back to the browser's black button text on dark tiles */
-.etile .s{color:var(--hi,#fff);}
-.etile .z{color:rgba(255,255,255,.62);}
-/* Tool titles were truncated with an ellipsis ("VOLUMETRIC M…"); let them wrap cleanly instead */
-.tbtn .tl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2;}
-/* Control hint: balance the two lines so no orphaned "· ← → CYCLE" */
-#hint{text-wrap:balance;}
-/* Wide buttons never wrap mid-word or spill out of their cell */
-.cbtn.wide{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.clabel{gap:10px;}
-.clabel > span{min-width:0;overflow-wrap:anywhere;line-height:1.3;}
-.clabel > b{flex:none;white-space:nowrap;}
-/* Keep the last row of tiles/controls clear of the rounded panel edge */
-.tile-scroll{padding-bottom:24px;}
-#toolbar{scroll-padding-bottom:22px;}
-@media(min-width:901px) and (max-height:780px){
-  #toolbar{gap:5px;}
-  .tbtn{min-height:44px;padding-top:5px;padding-bottom:5px;}
-  .tg-h{margin-top:10px;}
-  #ctrl-body{padding:12px;}
-}
-@media(min-width:901px) and (max-width:1279px){
-  .tbtn .tl{font-size:.78rem;letter-spacing:.07em;}
-}
-</style>
-<style id="qa-ux-css">
-/* QA-UX · shared brand rules — keep identical in all three pages. */
-:root{--vlo:rgba(255,255,255,.5);}                       /* faintest text still passes 4.5:1 */
-.brand{min-height:32px;}
-button,a,summary,input,[role=button]{-webkit-tap-highlight-color:transparent;}
-:where(button,a,summary,input,[tabindex]):focus-visible{outline:2px solid var(--cx3);outline-offset:2px;}
-@media(pointer:coarse){
-  .brand{min-height:44px;}
-  input[type=range]{touch-action:pan-y;}
-}
-/* QA-UX · tool pages (Atom Simulator and Nucleus Explorer). */
-.brand{display:flex;align-items:center;}
-@media(max-width:900px){body:not(.panel-collapsed) #hint,body:not(.toolbar-collapsed) #hint{visibility:hidden;}}
-#stage,#deep,#photon-stage{transition:transform .32s cubic-bezier(.4,0,.2,1);}
-@media(max-width:900px) and (min-height:521px){
-  /* sheet open: keep only the scale value, pinned clear of the model */
-  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:12px;bottom:auto;}
-  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
-  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
-}
-/* Landscape phones: sheets become a right-hand drawer, so the model stays visible beside it. */
-@media(max-width:900px) and (max-height:520px){
-  body{--drawer-w:min(400px,52vw);}
-  #left-panel,#toolbar{left:auto;right:0;top:0;bottom:var(--dock-h);width:var(--drawer-w);height:auto;max-height:none;border-radius:18px 0 0 18px;border-right:none;}
-  #left-panel.collapsed,#toolbar.collapsed{transform:translateX(105%);}
-  #left-panel::before{display:none;}
-  .ptabs{padding-top:0;}
-  .toolbar-toggle{border-radius:18px 0 0 0;min-height:46px;}
-  #toolbar{grid-auto-rows:max-content;}                  /* cards keep their full height in the short drawer */
-  /* centre the model in the space the drawer leaves free */
-  body:not(.panel-collapsed) :is(#stage,#deep,#photon-stage),
-  body:not(.toolbar-collapsed) :is(#stage,#deep,#photon-stage){transform:translateX(calc(var(--drawer-w) / -2));}
-  body:not(.panel-collapsed) #hud,body:not(.toolbar-collapsed) #hud{bottom:calc(var(--dock-h) + 8px);right:calc(var(--drawer-w) + 8px);}
-  body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{top:8px;bottom:auto;left:8px;right:calc(var(--drawer-w) + 8px);width:auto;transform:none;}
-  body:not(.panel-collapsed) #scale-hud :is(.sh-cap,.sh-ladder),
-  body:not(.toolbar-collapsed) #scale-hud :is(.sh-cap,.sh-ladder){display:none;}
-}
-</style>
-<style id="qa-glass-theme">
-/* QA-GLASS · theme toggle + iOS-style deep-black glass theme (no gradients on surfaces).
-   Theme lives on <html data-theme="glass|ember">, saved under localStorage "qa-theme" (shared with the landing page
-   and the Atom Simulator). "ember" is the original look and is untouched. Everything below is scoped to glass,
-   except the toggle itself, which is styled for both. */
-
-/* ---- toggle (both themes) ---- */
-.theme-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 2px;background:none;border:0;cursor:pointer;color:var(--mid);font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;-webkit-tap-highlight-color:transparent;}
-.theme-toggle .sw{position:relative;flex:0 0 auto;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.36);transition:background .25s;}
-.theme-toggle .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
-html[data-theme="glass"] .theme-toggle .sw{background:var(--cx-btn);box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(20px);}
-.theme-toggle:active .sw::after{width:31px;}
-html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(16px);}
-@media(max-width:900px){.theme-toggle .tt-label{display:none;}}
-@media(max-width:430px){
-  .theme-toggle .sw{width:42px;height:26px;}
-  .theme-toggle .sw::after{width:22px;height:22px;}
-  html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(16px);}
-  .theme-toggle:active .sw::after{width:26px;}
-  html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(12px);}
-}
-@media(prefers-reduced-motion:reduce){.theme-toggle .sw,.theme-toggle .sw::after{transition:none;}}
-
-/* ---- glass tokens ---- */
-html[data-theme="glass"]{
-  color-scheme:dark;
-  font-size:112.5%;
-  --bg:#000;
-  --cx:#0a84ff;--cx2:#5aa9ff;--cx3:#b9dbff;--cx-btn:#0071e3;--cx-rgb:10,132,255;
-  --cx-40:rgba(10,132,255,.45);--cx-18:rgba(10,132,255,.22);--cx-08:rgba(10,132,255,.12);
-  --glow:0 0 22px rgba(10,132,255,.55);--glow-sm:0 0 12px rgba(10,132,255,.7);--glow-text:0 0 28px rgba(10,132,255,.6);
-  --hi:#fff;--mid:rgba(235,235,245,.82);--lo:rgba(235,235,245,.66);--vlo:rgba(235,235,245,.56);
-  --border:rgba(255,255,255,.10);
-  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
-  --mono:var(--sf);--display:var(--sf);
-  --glass-bg:rgba(120,120,128,.16);--glass-bg-hi:rgba(120,120,128,.26);
-  --glass-border:rgba(255,255,255,.12);
-  --glass-blur:blur(30px) saturate(180%);
-  --glass-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
-  /* the tool pages' "UI v3" surface tokens */
-  --g-surface:rgba(28,28,30,.62);--g-surface-solid:rgba(28,28,30,.94);--g-blur:blur(30px) saturate(180%);
-  --g-line:rgba(255,255,255,.12);--g-line-soft:rgba(255,255,255,.07);--g-well:rgba(0,0,0,.38);
-  --g-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
-}
-/* Antimatter keeps its own pink/violet accent inside Glass, so the two modes stay distinguishable. */
-html[data-theme="glass"].antimatter{
-  --cx:#ff2fa8;--cx2:#b45bff;--cx3:#9fd4ff;--cx-btn:#d6228f;--cx-rgb:255,47,168;
-  --cx-40:rgba(255,47,168,.45);--cx-18:rgba(255,47,168,.22);--cx-08:rgba(255,47,168,.12);
-  --glow:0 0 22px rgba(255,47,168,.5);--glow-sm:0 0 12px rgba(255,47,168,.65);--glow-text:0 0 28px rgba(255,47,168,.55);
-  --border:rgba(255,255,255,.10);
-}
-html[data-theme="glass"] body{background:#000;font-family:var(--sf);-webkit-font-smoothing:antialiased;}
-html[data-theme="glass"] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:2px;}
-html[data-theme="glass"] ::selection{background:var(--cx-40);}
-html[data-theme="glass"] :focus-visible{outline-color:var(--cx2);}
-
-/* ---- type: system font, sentence case, no wide tracking ---- */
-html[data-theme="glass"] body *:not(#qa-x){letter-spacing:0;text-transform:none;}
-html[data-theme="glass"] :where(.brand,.dtitle,#hud .sym,.sh-val){letter-spacing:-.01em;}
-html[data-theme="glass"] .brand{font-size:.95rem;font-weight:600;}
-html[data-theme="glass"] :where(.dstat b,.dstat span,.etile .z,.etile .s,.sh-val,#hud .sym,.at-t,.at-read b,.at-row span){font-variant-numeric:tabular-nums;}
-html[data-theme="glass"] #hud .sym{font-weight:700;text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}
-html[data-theme="glass"] #hud .nm{font-size:.7rem;font-weight:500;color:var(--mid);}
-html[data-theme="glass"] #hud.excited .sym{animation-name:qa-pulse-glass;}
-@keyframes qa-pulse-glass{0%,100%{text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}50%{text-shadow:0 0 52px var(--cx2),0 2px 14px rgba(0,0,0,.9);}}
-html[data-theme="glass"] #scale-hud .sh-val{font-weight:700;color:var(--cx2);text-shadow:0 0 18px var(--cx-40),0 2px 10px rgba(0,0,0,.9);}
-html[data-theme="glass"] .load-ring{border-color:rgba(255,255,255,.12);border-top-color:var(--cx);}
-
-/* ---- nav ---- */
-html[data-theme="glass"] nav{background:rgba(28,28,30,.62);border-bottom:1px solid var(--glass-border);box-shadow:none;}
-html[data-theme="glass"] .brand-dot{box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .ver-pill{border-radius:999px;}
-html[data-theme="glass"] .nav-home{font-size:.78rem;}
-html[data-theme="glass"] .nav-link-btn{border-radius:999px;font-size:.74rem;font-weight:600;background:var(--glass-bg);border:1px solid var(--glass-border);color:var(--hi);}
-html[data-theme="glass"] .nav-link-btn:not(.nav-cta):hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}
-html[data-theme="glass"] .nav-link-btn.nav-cta{background:var(--cx-btn);border:0;color:#fff;box-shadow:var(--glow);}
-html[data-theme="glass"] .nav-link-btn.nav-cta:hover{transform:none;filter:brightness(1.1);box-shadow:0 0 30px rgba(var(--cx-rgb),.75);}
-html[data-theme="glass"] .nav-link-btn:active{transform:scale(.97);}
-
-/* ---- panels, sheets, dock ---- */
-html[data-theme="glass"] #left-panel,html[data-theme="glass"] #toolbar{background:rgba(28,28,30,.62);border-color:var(--glass-border);box-shadow:var(--glass-shadow);}
-html[data-theme="glass"] .toolbar-toggle,html[data-theme="glass"] .toolbar-toggle:hover{background:rgb(28,28,30);}
-html[data-theme="glass"] #toolbar.collapsed .toolbar-toggle{border-color:var(--glass-border);}
-html[data-theme="glass"] #toolbar::after{background:linear-gradient(transparent,rgba(28,28,30,.9));}
-html[data-theme="glass"] #dock{background:rgba(28,28,30,.82);border-top-color:var(--glass-border);box-shadow:none;}
-html[data-theme="glass"] #focus-panel,html[data-theme="glass"] #quark-legend,html[data-theme="glass"] #em-legend:not(.inline){background:rgba(28,28,30,.82);border-color:var(--glass-border);}
-html[data-theme="glass"] #toast{background:rgba(28,28,30,.92);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);}
-html[data-theme="glass"] #hint{background:rgba(28,28,30,.62);border-color:var(--glass-border);}
-html[data-theme="glass"] .panel-toggle{background:rgba(28,28,30,.82);border-color:var(--glass-border);}
-html[data-theme="glass"] .toolbar-toggle .ti{background:var(--cx-18);border-color:transparent;box-shadow:none;color:var(--cx2);}
-html[data-theme="glass"] .toolbar-toggle .tl{font-size:.95rem;font-weight:600;}
-html[data-theme="glass"] .badge{background:var(--cx-btn);box-shadow:var(--glow-sm);}
-html[data-theme="glass"] #warp{background:radial-gradient(circle at 50% 50%,rgba(var(--cx-rgb),.28),#000 62%);}
-
-/* ---- tabs + mode chips ---- */
-html[data-theme="glass"] .ptab{font-size:.85rem;font-weight:600;}
-html[data-theme="glass"] .ptab.active::after{background:var(--cx);box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .mode-switch{background:rgba(120,120,128,.24);border-color:transparent;border-radius:12px;}
-html[data-theme="glass"] .mchip{font-size:.8rem;font-weight:600;}
-html[data-theme="glass"] .mchip.active{background:var(--cx-btn);color:#fff;box-shadow:var(--glow-sm);}
-html[data-theme="glass"] #search{background:rgba(120,120,128,.18);border-color:transparent;border-radius:12px;}
-html[data-theme="glass"] #search:focus{border-color:var(--cx);box-shadow:0 0 0 3px var(--cx-18);}
-
-/* ---- element tiles ---- */
-html[data-theme="glass"] .etile,html[data-theme="glass"] .mtile{border-radius:12px;background:rgba(120,120,128,.16);border-color:var(--glass-border);}
-html[data-theme="glass"] .etile::before{opacity:.22;}
-html[data-theme="glass"] .etile .s{font-weight:600;}
-html[data-theme="glass"] .etile.active,html[data-theme="glass"] .mtile.active{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow);}
-html[data-theme="glass"] .etile.active::before{opacity:0;}
-html[data-theme="glass"] .etile.active .z{color:rgba(255,255,255,.85);}
-
-/* ---- tool rows, switches, buttons ---- */
-html[data-theme="glass"] .tg-h{font-size:.74rem;font-weight:600;color:var(--cx2);}
-html[data-theme="glass"] .tg-h::after{background:var(--glass-border);}
-html[data-theme="glass"] .tbtn{background:var(--glass-bg);border-color:var(--glass-border);border-radius:16px;box-shadow:none;}
-html[data-theme="glass"] .tbtn .ti{background:rgba(120,120,128,.24);border-color:transparent;color:var(--cx2);}
-html[data-theme="glass"] .tbtn .tl{font-size:.92rem;font-weight:600;}
-html[data-theme="glass"] .tbtn .td{font-size:.72rem;}
-@media(hover:hover){html[data-theme="glass"] .tbtn:hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}}
-html[data-theme="glass"] .tbtn.on{background:var(--glass-bg-hi);border-color:var(--cx-40);box-shadow:none;}
-html[data-theme="glass"] .tbtn.on .ti,html[data-theme="glass"] .tbtn.hero .ti{background:var(--cx-btn);color:#fff;border-color:transparent;box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .tbtn.hero{background:var(--cx-18);border-color:var(--cx-40);}
-html[data-theme="glass"] .tbtn .dot{background:rgba(120,120,128,.36);border:0;box-shadow:none;}
-html[data-theme="glass"] .tbtn.tg.on .dot{background:var(--cx-btn);border:0;box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .cbtn,html[data-theme="glass"] .exchip,html[data-theme="glass"] .mini-btn{background:var(--glass-bg-hi);border:1px solid var(--glass-border);color:var(--hi);border-radius:12px;}
-html[data-theme="glass"] .cbtn.wide{font-size:.78rem;font-weight:600;}
-html[data-theme="glass"] .cbtn.on,html[data-theme="glass"] .exchip.on{background:var(--cx-btn);border-color:transparent;color:#fff;box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .cbtn:hover{background:rgba(120,120,128,.36);border-color:var(--glass-border);}
-html[data-theme="glass"] .cbtn.on:hover{background:var(--cx-btn);}
-html[data-theme="glass"] #ctrl-body{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px;}
-html[data-theme="glass"] .clabel{font-size:.78rem;font-weight:600;color:var(--mid);}
-html[data-theme="glass"] :where(#dens-val,#jit-val,#dyn-val,#zoom-val){font-size:.78rem;color:var(--cx3);background:var(--cx-08);border-color:transparent;}
-html[data-theme="glass"] .cnote,html[data-theme="glass"] .tbtn .td{color:var(--lo);}
-
-/* ---- sliders: solid blue fill, white thumb ---- */
-html[data-theme="glass"] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cx-btn) var(--p,0%),rgba(120,120,128,.36) var(--p,0%));box-shadow:none;}
-html[data-theme="glass"] input[type=range]::-webkit-slider-thumb{background:#fff;border:0;width:24px;height:24px;margin-top:-9px;box-shadow:0 2px 6px rgba(0,0,0,.45);}
-html[data-theme="glass"] input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--cx-18),0 2px 6px rgba(0,0,0,.45);}
-html[data-theme="glass"] input[type=range]::-moz-range-track{background:rgba(120,120,128,.36);}
-html[data-theme="glass"] input[type=range]::-moz-range-progress{background:var(--cx-btn);}
-html[data-theme="glass"] input[type=range]::-moz-range-thumb{background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.45);}
-
-/* ---- data tab ---- */
-html[data-theme="glass"] .dstat,html[data-theme="glass"] .dconfig{background:rgba(120,120,128,.14);border-color:var(--glass-border);border-radius:14px;}
-html[data-theme="glass"] .dstat b{color:var(--cx2);font-weight:600;}
-html[data-theme="glass"] .dstat span{font-size:.68rem;}
-html[data-theme="glass"] .dsect{font-size:.74rem;font-weight:600;color:var(--cx2);}
-html[data-theme="glass"] .dnote{background:var(--cx-08);border-color:transparent;border-radius:14px;}
-html[data-theme="glass"] .dtitle{font-weight:700;}
-html[data-theme="glass"] .dsub{font-size:.76rem;}
-
-/* ---- nucleus explorer specifics ---- */
-:root{--pi-pn:#ff9a3c;--pi-np:#4fd8ff;--pi-zero:#ffe9a8;}
-html[data-theme="glass"]{--pi-pn:#5ad9ff;--pi-np:#9e8fff;--pi-zero:#e6f2ff;--pcol:#59c8ff;--ncol:#3d52ff;}
-html[data-theme="glass"].antimatter{--pcol:#ff2ec4;--ncol:#c724ff;}
-html[data-theme="glass"] .at-card{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px;box-shadow:none;}
-html[data-theme="glass"] .at-card .dsect{font-size:.74rem;font-weight:600;}
-html[data-theme="glass"] .at-card .dsect::before{box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .at-card .dsect::after{background:var(--glass-border);}
-html[data-theme="glass"] .at-chip{background:var(--glass-bg-hi);border-color:var(--glass-border);border-radius:999px;font-size:.74rem;font-weight:600;}
-html[data-theme="glass"] .at-chip.on{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .at-read b{color:var(--cx3);}
-</style>
 <script id="qa-theme-toggle">
 /* Theme toggle. The saved theme is already applied by #qa-theme-init, so this only wires the switch. */
 (function(){
