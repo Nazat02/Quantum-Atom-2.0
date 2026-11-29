@@ -14,6 +14,12 @@
 <meta name="copyright" content="© 2026 Md. Shaikhul Hadis Nazat. All rights reserved.">
 <meta name="description" content="Quantum Atom 2.0 Simulator: true orbital-shaped 3D rendering of elements.">
 <meta name="theme-color" content="#050302">
+<script id="qa-theme-init">
+/* Applies the saved theme before first paint, so the page never flashes the wrong one. */
+(function(){var t='glass';try{var s=localStorage.getItem('qa-theme');if(s==='glass'||s==='ember')t=s;}catch(e){}
+document.documentElement.setAttribute('data-theme',t);
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='glass'?'#000000':'#050302');})();
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚛️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -794,6 +800,7 @@ window.QAGesture = Object.freeze({
 <nav>
   <a class="brand" href="index.html" aria-label="Quantum Atom 2.0 home"><span class="brand-dot" id="brand-dot"></span>QUANTUM ATOM <span class="ver-pill" id="ver-pill">2.0</span></a>
   <div class="nav-right">
+    <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-checked="true" aria-label="Glass theme"><span class="tt-label">Glass</span><span class="sw" aria-hidden="true"></span></button>
     <a class="nav-home" href="index.html">HOME</a>
     <a class="nav-link-btn nav-cta" id="btn-nucleus" href="nucleus_explorer.html" aria-label="Nucleus Explorer"><span class="lbl">NUCLEUS EXPLORER</span><span class="lbl-s">NUCLEUS</span> <span class="arr">▸</span></a>
     <a class="nav-link-btn" href="https://nazat02.github.io/Quantum-Atom/index_dark.html" aria-label="Classic Edition"><span class="lbl">CLASSIC EDITION</span><span class="lbl-s">CLASSIC</span> <span class="arr">↗</span></a>
@@ -1557,10 +1564,27 @@ if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mo
 /* ---------- palette ---------- */
 const PALETTE = {
   matter:  { cx:0xff5500, cx2:0xff9944, cx3:0xffcf9e, hot:0xfff6dd, brand:'#ff5500', brand2:'#ff9944' },
-  antimatter: { cx:0xff2fa8, cx2:0xb45bff, cx3:0x9fd4ff, hot:0xf2e8ff, brand:'#ff2fa8', brand2:'#b45bff' }
+  antimatter: { cx:0xff2fa8, cx2:0xb45bff, cx3:0x9fd4ff, hot:0xf2e8ff, brand:'#ff2fa8', brand2:'#b45bff' },
+  glass:   { cx:0x0a84ff, cx2:0x5aa9ff, cx3:0xb9dbff, hot:0xeaf4ff, brand:'#0a84ff', brand2:'#5aa9ff' }
 };
 let ANTIMATTER = false;
-function pal(){ return ANTIMATTER ? PALETTE.antimatter : PALETTE.matter; }
+/* Page theme is <html data-theme="glass|ember">. Antimatter keeps its own pink/violet palette in either theme. */
+const isGlass = () => document.documentElement.getAttribute('data-theme') === 'glass';
+function pal(){ return ANTIMATTER ? PALETTE.antimatter : isGlass() ? PALETTE.glass : PALETTE.matter; }
+/* Scene colours that were literals (fog, lights, stars, excited-state highlight, nucleon tints), one row per theme. */
+const SCENE_PAL = {
+  ember: { fog:0x050302, ambient:0x442211, hemiSky:0xffcf9e, hemiGround:0x1a0800, key:0xffcf9e, fill:0xff6a2e, stars:0x552211, grid:0xff5500,
+           point:0xffaa55, rim:0xff6a2e, excSrc:0xff8a3d, bond:0xffcf9e, molCore:0xfff6dd },
+  glass: { fog:0x000000, ambient:0x0b1a3a, hemiSky:0xb9dbff, hemiGround:0x00081a, key:0xcfe4ff, fill:0x2f6bff, stars:0x2a4a8a, grid:0x0a84ff,
+           point:0x7ab6ff, rim:0x2f6bff, excSrc:0x7fe4ff, bond:0xb9dbff, molCore:0xeaf4ff }
+};
+const SP_ = () => SCENE_PAL[isGlass() ? 'glass' : 'ember'];
+/* Warm hue -> blue/cyan family (same lightness/saturation), for tables of warm literals such as element colours. */
+function glassTint(hex){
+  const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
+  if(hsl.s < 0.25 || hsl.h > 0.2) return hex;
+  return c.setHSL(0.66 - hsl.h*1.2, Math.min(1, hsl.s*0.95), hsl.l).getHex();
+}
 
 /* ---------- element database (Z 1-118) ---------- */
 // [Z, symbol, name, atomicMass, massNumber(most-abundant isotope), category]
@@ -2434,10 +2458,19 @@ function toAntiHex(hex){
 }
 const SUBSHELL_HEX_ANTI = {};
 for(const k in SUBSHELL_HEX_MATTER) SUBSHELL_HEX_ANTI[k] = toAntiHex(SUBSHELL_HEX_MATTER[k]);
+function toGlassHex(hex){
+  const [r,g,b]=hexToRgb01(hex);
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), l=(max+min)/2, d=max-min;
+  let h=0;
+  if(d!==0){ if(max===r) h=((g-b)/d)%6; else if(max===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0) h+=360; }
+  return hslToHex(190+(h/360)*75, 1.0, Math.min(0.58, Math.max(0.40,l)));   // 190 deg cyan .. 265 deg indigo; lightness capped so additive bloom stays blue, not white
+}
+const SUBSHELL_HEX_GLASS = {};
+for(const k in SUBSHELL_HEX_MATTER) SUBSHELL_HEX_GLASS[k] = toGlassHex(SUBSHELL_HEX_MATTER[k]);
 function subshellColor(n,l){
   const key = n+'_'+l;
-  const table = ANTIMATTER ? SUBSHELL_HEX_ANTI : SUBSHELL_HEX_MATTER;
-  const hex = table[key] || (ANTIMATTER ? '#c724ff' : '#ffcf9e');
+  const table = ANTIMATTER ? SUBSHELL_HEX_ANTI : isGlass() ? SUBSHELL_HEX_GLASS : SUBSHELL_HEX_MATTER;
+  const hex = table[key] || (ANTIMATTER ? '#c724ff' : isGlass() ? '#b9dbff' : '#ffcf9e');
   return parseInt(hex.slice(1),16);
 }
 // Real Image Mode — a single radius-dependent gradient (not per-subshell
@@ -2447,7 +2480,7 @@ function subshellColor(n,l){
 const REAL_MODE_MAX_R = Math.max(subshellOuterRadius(5,1), subshellOuterRadius(4,3), subshellOuterRadius(6,0)); // outermost (5p) extent, sets the gradient's far end
 function realModeColor(n,l){
   const t = Math.min(subshellOuterRadius(n,l)/REAL_MODE_MAX_R, 1);
-  const rgb = ANTIMATTER ? [0.10-t*0.05, 0.55-t*0.20, 1.0-t*0.15] : [0.95-t*0.15, 0.20-t*0.12, 0.02];
+  const rgb = ANTIMATTER ? [0.10-t*0.05, 0.55-t*0.20, 1.0-t*0.15] : isGlass() ? [0.55-t*0.45, 0.80-t*0.50, 1.0] : [0.95-t*0.15, 0.20-t*0.12, 0.02];
   const toByte = v=>Math.max(0,Math.min(255,Math.round(v*255)));
   return (toByte(rgb[0])<<16) | (toByte(rgb[1])<<8) | toByte(rgb[2]);
 }
@@ -2474,13 +2507,14 @@ const _COOL_SET = [0x00ffff, 0x0066ff, 0x8a2be2, 0x00ffb3, 0xff00ff, 0x00b8ff, 0
 function warmColor(idx){ const set = ANTIMATTER ? _COOL_SET : _WARM_SET; return set[((idx%set.length)+set.length)%set.length]; }
 const _EMBER = [0xffcf9e, 0xff9944, 0xff5500, 0xd13a00].map(h=>new THREE.Color(h));        // --cx3 → --cx2 → --cx → deep
 const _EMBER_ANTI = [0x9fd4ff, 0xb45bff, 0xff2fa8, 0xc21a80].map(h=>new THREE.Color(h));   // anti3 → anti2 → anti1 → deep
+const _EMBER_GLASS = [0xb9dbff, 0x5aa9ff, 0x0a84ff, 0x0a3fd8].map(h=>new THREE.Color(h));  // ice → sky → azure → deep blue
 function rainbowRGB(t, type){                 // t in [0,1] → rgb (warm: t = orbital index)
   if(type==='ember'){                          // t: 0 at the nucleus → 1 at the outer edge
-    const tt = Math.max(0, Math.min(1, t)), C = ANTIMATTER ? _EMBER_ANTI : _EMBER;
+    const tt = Math.max(0, Math.min(1, t)), C = ANTIMATTER ? _EMBER_ANTI : isGlass() ? _EMBER_GLASS : _EMBER;
     const x = tt*(C.length-1), i = Math.min(C.length-2, Math.floor(x));
     return _rbTmp.copy(C[i]).lerp(C[i+1], x-i);
   }
-  if(type==='brand' || type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : 0xff5a1f);   // same orange as the landing page cloud (CX_GLOW)
+  if(type==='brand' || type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : isGlass() ? 0x1f7bff : 0xff5a1f);   // same orange as the landing page cloud (CX_GLOW)
   if(type==='red') return _rbTmp.set(ANTIMATTER ? 0x00c8ff : 0xff0000);   // one flat colour for every orbital
   if(type!=='warm') t = Math.max(0, Math.min(1, t));
   if(type==='warm') return _rbTmp.copy(warmColor(Math.round(t)));   // t is the orbital index here
@@ -2770,6 +2804,7 @@ function buildNucleus(protons, neutrons, goldCore){
   const scale = nucRadius*1.8;
   const haloColors = ANTIMATTER
     ? [0xb400ff, p.hot, 0xff2fa8, 0xb45bff]
+    : isGlass() ? [0x0a5cff, p.hot, 0x7ab6ff, 0x0a3fd8]
     : gold ? [0xffb000, 0xfff4a8, 0xffd21a, 0xff9500]
     : [0xff4400, p.hot, 0xffaa55, 0xff3300];
   const layers = [
@@ -2791,8 +2826,8 @@ function buildNucleus(protons, neutrons, goldCore){
   // Nucleon colors — lifted directly from the classic simulator's nucleus
   // palette: vivid red protons / blue neutrons (matter), pink/violet
   // (antimatter), rather than a warm-monochrome pair.
-  const protonColor = ANTIMATTER ? 0xff2ec4 : gold ? 0xffa000 : 0xff2200;
-  const neutronColor = ANTIMATTER ? 0xc724ff : gold ? 0xffe14d : 0x2255ff;
+  const protonColor = ANTIMATTER ? 0xff2ec4 : isGlass() ? (gold ? 0xbfe6ff : 0x59c8ff) : gold ? 0xffa000 : 0xff2200;
+  const neutronColor = ANTIMATTER ? 0xc724ff : isGlass() ? (gold ? 0x6aa8ff : 0x3d52ff) : gold ? 0xffe14d : 0x2255ff;
   const protonMat = new THREE.MeshStandardMaterial({color:protonColor, emissive:protonColor, emissiveIntensity:0.7, roughness:0.35, metalness:0.1});
   const neutronMat = new THREE.MeshStandardMaterial({color:neutronColor, emissive:neutronColor, emissiveIntensity:0.55, roughness:0.4, metalness:0.05});
   // Physically-derived layout: fm → scene scale keeps nucleon size / nuclear radius exact (0.85 fm vs 1.2·A^(1/3) fm)
@@ -2813,16 +2848,16 @@ function buildNucleus(protons, neutrons, goldCore){
   protonMesh.instanceMatrix.needsUpdate = true; neutronMesh.instanceMatrix.needsUpdate = true;
   g.add(protonMesh, neutronMesh);
 
-  const light = new THREE.PointLight(0xffaa55, 2.2, scale*8);
+  const light = new THREE.PointLight(SP_().point, 2.2, scale*8);
   g.add(light);
-  const rim = new THREE.PointLight(ANTIMATTER ? 0x9fd4ff : 0xff6a2e, 1.1, scale*10);
+  const rim = new THREE.PointLight(ANTIMATTER ? 0x9fd4ff : SP_().rim, 1.1, scale*10);
   rim.position.set(scale*2, scale*1.4, -scale*2);
   g.add(rim);
   return g;
 }
 
 /* placeholder — atom/molecule assembly, UI wiring and modes continue in part 2 */
-window.__QA2 = { ELEMENTS, ELEMENT_BY_Z, computeConfig: QALicense.guard(computeConfig), configString, pal, PALETTE, SUBSHELL_CAP,
+window.__QA2 = { ELEMENTS, ELEMENT_BY_Z, computeConfig: QALicense.guard(computeConfig), configString, pal, PALETTE, isGlass, SP_, glassTint, SUBSHELL_CAP,
   makeGlowTexture, GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE,
   clock, renderLoop, addDragRotate,
   subshellLayers, subshellRadiusScale, subshellOuterRadius, orbitalDefs, hundOccupancy, sampleSubshellPoints: QALicense.guard(sampleSubshellPoints), sampleVolumePoints, buildSubshellMesh, fresnelMaterial, hardApply, HARD_THEMES,
@@ -2838,7 +2873,7 @@ window.__QA2 = { ELEMENTS, ELEMENT_BY_Z, computeConfig: QALicense.guard(computeC
 (function(){
 "use strict";
 const QA2 = window.__QA2;
-const { ELEMENTS, ELEMENT_BY_Z, computeConfig, configString, PALETTE,
+const { ELEMENTS, ELEMENT_BY_Z, computeConfig, configString, PALETTE, isGlass, SP_, glassTint,
   GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE,
   clock, renderLoop, addDragRotate,
   subshellLayers, subshellOuterRadius, orbitalDefs, hundOccupancy, sampleSubshellPoints, sampleVolumePoints, buildSubshellMesh, fresnelMaterial,
@@ -3211,7 +3246,17 @@ const SC=500, spos=new Float32Array(SC*3);
 for(let i=0;i<SC;i++){const r=40+Math.random()*70,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
   spos[i*3]=r*Math.sin(ph)*Math.cos(th);spos[i*3+1]=r*Math.sin(ph)*Math.sin(th);spos[i*3+2]=r*Math.cos(ph);}
 starGeo.setAttribute('position',new THREE.BufferAttribute(spos,3));
-scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x552211,size:1.1,map:GLOW_TEX,alphaMap:GLOW_TEX,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending})));
+const starMat = new THREE.PointsMaterial({color:0x552211,size:1.1,map:GLOW_TEX,alphaMap:GLOW_TEX,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending});
+scene.add(new THREE.Points(starGeo, starMat));
+/* Re-colours the static scene for the active theme (fog, lights, stars, cartesian grid). Atom geometry is rebuilt by render(). */
+function applySceneTheme(){
+  const T = SP_();
+  scene.fog.color.setHex(T.fog);
+  ambient.color.setHex(T.ambient); hemi.color.setHex(T.hemiSky); hemi.groundColor.setHex(T.hemiGround);
+  keyLight.color.setHex(T.key); fillLight.color.setHex(T.fill); starMat.color.setHex(T.stars);
+  try{ GRID_LAYERS.forEach(L=>L.mat.uniforms.uCol.value.setHex(T.grid)); }catch(e){}   // first call runs before the grid exists; layers read the theme when created
+}
+applySceneTheme();
 
 const mainGroup = new THREE.Group();
 scene.add(mainGroup);
@@ -3226,7 +3271,7 @@ const GRID_LAYERS = [];
         FS = 'varying float vR;\nuniform float uOp;\nuniform vec3 uCol;\nvoid main(){ float f = 1.0 - smoothstep(0.30, 1.0, vR); gl_FragColor = vec4(uCol, uOp*f*f); }';
   for(let k=-6;k<=2;k++){
     const cell = Math.pow(10,k), size = DIV*cell, layer = new THREE.Group();
-    const mat = new THREE.ShaderMaterial({ uniforms:{ uHalf:{value:size*0.5*1.7}, uOp:{value:0}, uCol:{value:new THREE.Color(0xff5500)} },
+    const mat = new THREE.ShaderMaterial({ uniforms:{ uHalf:{value:size*0.5*1.7}, uOp:{value:0}, uCol:{value:new THREE.Color(SP_().grid)} },
       vertexShader:VS, fragmentShader:FS, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending });
     ['xy','xz','yz'].forEach(plane=>{
       const g = new THREE.GridHelper(size, DIV, 0xff5500, 0xff5500), m = new THREE.LineSegments(g.geometry, mat);
@@ -3495,7 +3540,7 @@ function buildNucleusGroup(Z, N, mode, density){
 
   // halo — same layered-sprite technique as the atom page's nucleus, recoloured per matter/antimatter
   const scale = nucRadius*1.9;
-  const haloColors = QA2.ANTIMATTER ? [0xb400ff, 0xff6ad5, 0xff2fa8, 0xb45bff] : [0xff4400, 0xffaa55, 0xffcf9e, 0xff3300];
+  const haloColors = QA2.ANTIMATTER ? [0xb400ff, 0xff6ad5, 0xff2fa8, 0xb45bff] : isGlass() ? [0x0a5cff, 0x7ab6ff, 0xb9dbff, 0x0a3fd8] : [0xff4400, 0xffaa55, 0xffcf9e, 0xff3300];
   [ {tex:GLOW_TEX_HAZE, opacity:.42, mul:2.3}, {tex:GLOW_TEX_CORE, opacity:1, mul:0.16},
     {tex:GLOW_TEX, opacity:1, mul:0.42}, {tex:GLOW_TEX_SOFT, opacity:.75, mul:1.5} ].forEach((cfg,idx)=>{
     const spr = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({ map:cfg.tex, color:haloColors[idx], transparent:true, opacity:cfg.opacity, blending:THREE.AdditiveBlending, depthWrite:false }), true));
@@ -3534,9 +3579,9 @@ function buildNucleusGroup(Z, N, mode, density){
   const matB = addPoints(qPts.b, QCOL.b, quarkSize, 0, GLOW_TEX);
   const matGluon = addLines(gluon, QA2.ANTIMATTER?0xe6c8ff:0xffe8c8, 0);
 
-  const light = new THREE.PointLight(0xffaa55, 2.0, scale*9);
+  const light = new THREE.PointLight(SP_().point, 2.0, scale*9);
   g.add(light);
-  const rim = new THREE.PointLight(QA2.ANTIMATTER ? 0x9fd4ff : 0xff6a2e, 1.0, scale*11);
+  const rim = new THREE.PointLight(QA2.ANTIMATTER ? 0x9fd4ff : SP_().rim, 1.0, scale*11);
   rim.position.set(scale*2, scale*1.3, -scale*2);
   g.add(rim);
 
@@ -3732,11 +3777,11 @@ function buildAtom(Z){
     let color = state.realImage ? realModeColor(s.n, s.l) : subshellColor(s.n, s.l);
     if(useRainbow) color = rainbowShellColor(state.rainbow==='radial' || state.rainbow==='angular' || state.rainbow==='ember' ? Math.min(1, Math.log(1+subshellOuterRadius(s.n,s.l)/A_SCALE)/Math.log(1+extent/A_SCALE)) : shellT(s), state.rainbow);   // meshes / fallback
     if(useRainbow && state.rainbow==='warm') color = rainbowShellColor(wi, 'warm');
-    if(isExcitedSource) color = 0xff8a3d;   // amber: the orbital the electron is leaving
+    if(isExcitedSource) color = SP_().excSrc;   // amber: the orbital the electron is leaving
     if(isExcitedTarget) color = 0xffffff;   // white: the orbital the electron arrives in
     const orb = orbitalDefs(s.l)[oi];
     if(state.hard){
-      const hi = isExcitedSource ? 0xff8a3d : isExcitedTarget ? 0xffffff : null;
+      const hi = isExcitedSource ? SP_().excSrc : isExcitedTarget ? 0xffffff : null;
       g.add(tagShell(buildSubshellMesh(s.n, s.l, color, orb, 'hard', { shellK: subshellOuterRadius(s.n,s.l)/extent, hi, pal: shellOrder.findIndex(x=>x.n===s.n&&x.l===s.l) }), s.n));
       return;
     }
@@ -3776,7 +3821,7 @@ function buildAtom(Z){
     g.add(tagShell(new THREE.Points(geo, jitterPatch(hazeMat, zoomExp)), s.n));
     // inner bright layer — tighter, higher-contrast sprite for crisp detail
     const coreMat = new THREE.PointsMaterial({
-      color: (highlighted||vc) ? (isExcitedSource?0xff8a3d:0xffffff) : color, vertexColors:vc, size: baseSize*0.5*sizeMul, map:GLOW_TEX,
+      color: (highlighted||vc) ? (isExcitedSource?SP_().excSrc:0xffffff) : color, vertexColors:vc, size: baseSize*0.5*sizeMul, map:GLOW_TEX,
       transparent:true, opacity: Math.min(1,(highlighted?0.95:0.62)*opK*opMul), depthWrite:false, sizeAttenuation:true,
       blending:THREE.AdditiveBlending
     });
@@ -3792,8 +3837,8 @@ function buildAtom(Z){
 function atomVisual(symbol){
   const style = MOL_STYLE[symbol] || {color:0xffcf9e, r:0.45};
   const g = new THREE.Group();
-  const color = QA2.ANTIMATTER ? PALETTE.antimatter.cx2 : style.color;
-  const core = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX_CORE, color:0xfff6dd, transparent:true, opacity:1, blending:THREE.AdditiveBlending, depthWrite:false}), false));
+  const color = QA2.ANTIMATTER ? PALETTE.antimatter.cx2 : isGlass() ? glassTint(style.color) : style.color;
+  const core = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX_CORE, color:SP_().molCore, transparent:true, opacity:1, blending:THREE.AdditiveBlending, depthWrite:false}), false));
   core.scale.set(style.r*0.9, style.r*0.9, 1);
   const glow = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX, color, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, depthWrite:false}), false));
   glow.scale.set(style.r*2.6, style.r*2.6, 1);
@@ -3816,7 +3861,7 @@ function bondMesh(from, to, color){
 function buildMolecule(mol){
   const g = new THREE.Group();
   const centerVis = atomVisual(mol.c);
-  const bondColor = QA2.ANTIMATTER ? PALETTE.antimatter.cx3 : 0xffcf9e;
+  const bondColor = QA2.ANTIMATTER ? PALETTE.antimatter.cx3 : SP_().bond;
   const positions = [ {pos:new THREE.Vector3(0,0,0), node:centerVis.group} ];
   const bondMeshes = [];
   const ligandSlots = [];
@@ -4103,7 +4148,7 @@ function build4D(Z){
     if(cont && meshMode) trail = res.group;                                      // meshes share geometry between slices: no second build needed
   } finally { state.density = sd; }
   const base = res.group, extent = JIT.uExt.value, gap = extent*1.35*FOURD.gapK, half = (FD_N-1)/2*gap, span = (FD_N-1)*gap;
-  const tint = QA2.ANTIMATTER ? 0x9fd4ff : 0xffcf9e;
+  const tint = QA2.ANTIMATTER ? 0x9fd4ff : SP_().bond;
   const root = new THREE.Group();
   FOURD.slices = []; FOURD.span = span; FOURD.half = half;
   const livePts = () => base.children.filter(fdIsShell).map(fdShellRec);
@@ -4522,14 +4567,19 @@ function updateDataPanel(){
    ===================================================================== */
 const elementGrid = document.getElementById('element-grid');
 const moleculeList = document.getElementById('molecule-list');
-const CAT_COLOR = { nonmetal:'#ff9944', noble:'#ffcf9e', alkali:'#ff5500', alkaline:'#ff7a2e',
-  metalloid:'#ffbb55', halogen:'#ffdd66', posttransition:'#ff8844', transition:'#ff6622', lanthanide:'#ffaa33', actinide:'#ff7a66' };
+const CAT_SETS = {
+  ember: { nonmetal:'#ff9944', noble:'#ffcf9e', alkali:'#ff5500', alkaline:'#ff7a2e',
+           metalloid:'#ffbb55', halogen:'#ffdd66', posttransition:'#ff8844', transition:'#ff6622', lanthanide:'#ffaa33', actinide:'#ff7a66' },
+  glass: { nonmetal:'#5aa9ff', noble:'#b9dbff', alkali:'#0a84ff', alkaline:'#4a63ff', metalloid:'#64d2ff',
+           halogen:'#40c8e0', posttransition:'#6e8bff', transition:'#2a6bff', lanthanide:'#8e9bff', actinide:'#a58bff' }
+};
+const CAT_COLOR = Object.assign({}, CAT_SETS[isGlass() ? 'glass' : 'ember']);   // mutated in place on theme change
 
 ELEMENTS.forEach(el=>{
   const tile = document.createElement('div');
   tile.className = 'etile';
   tile.style.setProperty('--catcol', CAT_COLOR[el.category]||'#ff5500');
-  tile.dataset.z = el.Z;
+  tile.dataset.z = el.Z; tile._cat = el.category;
   tile.innerHTML = `<span class="z">${el.Z}</span><span class="s">${el.symbol}</span>`;
   tile.title = el.name;
   tile.addEventListener('click', ()=>selectElement(el.Z));
@@ -4675,6 +4725,13 @@ function relabelAnti(on){   // static UI strings that mention electrons
   if(a) a.textContent=p+' jumps orbitals';
   if(h) h.textContent='Orbital the '+p.toLowerCase()+' lands in';
 }
+/* Theme switch: static scene, category tints and the atom itself (render() rebuilds everything colour-driven). */
+window.addEventListener('qa-themechange', ()=>{
+  applySceneTheme();
+  Object.assign(CAT_COLOR, CAT_SETS[isGlass() ? 'glass' : 'ember']);
+  document.querySelectorAll('.etile').forEach(t=>{ if(t._cat) t.style.setProperty('--catcol', CAT_COLOR[t._cat] || ''); });
+  render();
+});
 toggleBtn('btn-antimatter', on=>{
   relabelAnti(on);
   state.antimatter = on;
@@ -5426,7 +5483,15 @@ function DeepDive(canvas, opt){
   function sprite(r,g,b){ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     const gr = x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,`rgba(255,255,255,1)`); gr.addColorStop(.18,`rgba(${r},${g},${b},.95)`); gr.addColorStop(.5,`rgba(${r},${g},${b},.25)`); gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
     x.fillStyle = gr; x.fillRect(0,0,64,64); return c; }
-  const SP = { fire:sprite(255,120,30), pale:sprite(255,207,158), deep:sprite(255,70,0), aFire:sprite(255,47,168), aPale:sprite(159,212,255), aDeep:sprite(180,91,255) };
+  const SP = { fire:sprite(255,120,30), pale:sprite(255,207,158), deep:sprite(255,70,0), aFire:sprite(255,47,168), aPale:sprite(159,212,255), aDeep:sprite(180,91,255),
+    gFire:sprite(10,132,255), gPale:sprite(185,219,255), gDeep:sprite(35,85,255) };
+  /* One palette per (theme x matter/antimatter). The "ember" values are the original literals. */
+  function ddPal(anti){
+    const g = document.documentElement.getAttribute('data-theme') === 'glass', bg = g ? '#000' : '#050302', vg0 = g ? '0,0,0' : '5,3,2';
+    if(anti) return { bg, vg0, vg2:'90,20,80', vg3:'90,20,80', grid:'255,47,168', arc:'255,47,168', foam:'255,207,240', sA:SP.aFire, sB:SP.aPale, sC:SP.aDeep, sph:SPH.a };
+    if(g)    return { bg, vg0, vg2:'8,50,140', vg3:'8,55,150', grid:'10,132,255', arc:'90,169,255', foam:'185,219,255', sA:SP.gFire, sB:SP.gPale, sC:SP.gDeep, sph:SPH.g };
+    return { bg, vg0, vg2:'110,30,0', vg3:'120,32,0', grid:'255,120,30', arc:'255,153,68', foam:'255,207,158', sA:SP.fire, sB:SP.pale, sC:SP.deep, sph:SPH.m };
+  }
   // seeded pair fields (layers for the endless-zoom effect)
   const NL = 4, NP = 54, layers = [];
   for(let l=0;l<NL;l++){ const r = rng(101+l*37), a = [];
@@ -5439,15 +5504,15 @@ function DeepDive(canvas, opt){
 
   function draw2D(L, t){
     const dpr = canvas._dpr || 1, W = canvas.width, H = canvas.height; if(!W || !H) return;
-    const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.5;
+    const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.5, dd = ddPal(anti);
     const depth = clamp((L0 - L)/(L0 - L_PLANCK), 0, 1);           // 0 at the edge of the 3D view → 1 at the Planck length
     const violence = sstep(-19, -34, L);                               // how wildly the vacuum churns
     const foamK = sstep(-31.5, -34.6, L);                              // spacetime foam takes over near the Planck length
     const cx = W/2, cy = H/2, S = Math.min(W,H);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#050302'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
     const vg = ctx.createRadialGradient(cx,cy,S*.05,cx,cy,Math.max(W,H)*.7);
-    vg.addColorStop(0, anti ? `rgba(90,20,80,${.22+.25*violence})` : `rgba(110,30,0,${.22+.25*violence})`); vg.addColorStop(1,'rgba(5,3,2,0)');
+    vg.addColorStop(0, `rgba(${dd.vg2},${.22+.25*violence})`); vg.addColorStop(1,`rgba(${dd.vg0},0)`);
     ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
     ctx.globalCompositeOperation = 'lighter';
 
@@ -5457,7 +5522,7 @@ function DeepDive(canvas, opt){
       const gA = .075 + .20*foamK + .05*violence, exps = [], fl = Math.floor(L);
       for(let e=fl-1; e<=fl+1; e++) if(e > L_PLANCK + 0.05) exps.push(e);
       exps.push(L_PLANCK);
-      const gr = ctx.createRadialGradient(cx,cy,S*.12,cx,cy,S*.95), rgb = anti ? '255,47,168' : '255,120,30';
+      const gr = ctx.createRadialGradient(cx,cy,S*.12,cx,cy,S*.95), rgb = dd.grid;
       gr.addColorStop(0,'rgba('+rgb+',1)'); gr.addColorStop(1,'rgba('+rgb+',0)');
       ctx.strokeStyle = gr; ctx.lineJoin = 'round';
       let domE = null, domW = 0;
@@ -5488,7 +5553,7 @@ function DeepDive(canvas, opt){
     // --- virtual particle–antiparticle pairs (endless-zoom layers)
     const phase = (L0 - L) * 0.22;                                    // one layer cycle every ~4.5 decades
     const speed = 1 + 5.5*violence;                                     // shorter-lived, faster flicker as ΔE grows (ΔE·Δt ≥ ħ/2)
-    const sA = anti ? SP.aFire : SP.fire, sB = anti ? SP.aPale : SP.pale, sC = anti ? SP.aDeep : SP.deep;
+    const sA = dd.sA, sB = dd.sB, sC = dd.sC;
     for(let l=0;l<NL;l++){
       const ph = frac(phase + l/NL), sc = Math.pow(4.2, ph) * 0.42, al = Math.sin(Math.PI*ph);
       if(al < .02) continue; const field = layers[l];
@@ -5497,7 +5562,7 @@ function DeepDive(canvas, opt){
         const bx = cx + p.x*S*sc*1.6, by = cy + p.y*S*sc*1.6, dx = Math.cos(p.dir)*d, dy = Math.sin(p.dir)*d;
         const size = (p.sz*.03*S)*sc*(.5+.5*life)*(1 + .5*violence);
         const flash = u > .93 ? (u-.93)/.07 : 0;
-        if(depth < .35){ ctx.globalAlpha = al*.22*(1-depth*2)*life; ctx.strokeStyle = anti ? 'rgba(255,47,168,1)' : 'rgba(255,153,68,1)'; ctx.beginPath();
+        if(depth < .35){ ctx.globalAlpha = al*.22*(1-depth*2)*life; ctx.strokeStyle = `rgba(${dd.arc},1)`; ctx.beginPath();
           for(let s=0;s<=8;s++){ const f = s/8, w = Math.sin(f*9+t*6+i)*size*.16; const x = bx+dx*(2*f-1)+w*Math.cos(p.dir+1.57), y = by+dy*(2*f-1)+w*Math.sin(p.dir+1.57); s?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); }
         ctx.globalAlpha = al*(.35+.65*life);
         const sp1 = p.k? sA : sC, sp2 = sB;
@@ -5511,7 +5576,7 @@ function DeepDive(canvas, opt){
       for(let i=0;i<FN;i++){ const b = foam[i], pul = .35 + .65*Math.abs(Math.sin(t*b.w + b.ph));
         const x = cx + (b.x + Math.sin(t*.7*b.w + b.d)*.06*foamK)*S, y = cy + (b.y + Math.cos(t*.6*b.w + b.ph)*.06*foamK)*S, r = b.R*S*pul*(.6 + .9*foamK);
         ctx.globalAlpha = foamK*.5*pul; ctx.drawImage(i%3? sC : sA, x-r*1.6, y-r*1.6, r*3.2, r*3.2);
-        ctx.globalAlpha = foamK*.6; ctx.lineWidth = Math.max(1,dpr); ctx.strokeStyle = anti ? 'rgba(255,207,240,1)' : 'rgba(255,207,158,1)'; ctx.beginPath(); ctx.arc(x,y,r*.55,0,6.283); ctx.stroke();
+        ctx.globalAlpha = foamK*.6; ctx.lineWidth = Math.max(1,dpr); ctx.strokeStyle = `rgba(${dd.foam},1)`; ctx.beginPath(); ctx.arc(x,y,r*.55,0,6.283); ctx.stroke();
         const j = foam[(i*7+3)%FN], jx = cx + j.x*S, jy = cy + j.y*S, dd = Math.hypot(jx-x, jy-y);
         if(dd < S*.2){ ctx.globalAlpha = foamK*.32*(1-dd/(S*.2)); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+jx)/2 + Math.sin(t*3+i)*S*.02, (y+jy)/2 + Math.cos(t*2.6+i)*S*.02, jx, jy); ctx.stroke(); } }
     }
@@ -5524,7 +5589,7 @@ function DeepDive(canvas, opt){
   function sphereSprite(hr,hg,hb, er,eg,eb){ const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
     const gr = x.createRadialGradient(36,32,2,48,48,46); gr.addColorStop(0,`rgba(${hr},${hg},${hb},1)`); gr.addColorStop(.22,`rgba(${er},${eg},${eb},.9)`); gr.addColorStop(.7,`rgba(${er>>1},${eg>>2},${eb>>1},.35)`); gr.addColorStop(1,`rgba(${er>>1},${eg>>2},${eb>>1},0)`);
     x.fillStyle = gr; x.fillRect(0,0,96,96); return c; }
-  const SPH = { m:sphereSprite(255,240,210,255,110,25), a:sphereSprite(240,225,255,255,60,170) };
+  const SPH = { m:sphereSprite(255,240,210,255,110,25), a:sphereSprite(240,225,255,255,60,170), g:sphereSprite(225,240,255,40,110,255) };
   const P3 = [], F3 = [];
   { const r = rng(4242);
     for(let i=0;i<300;i++){ const a = r()*6.283, b = Math.acos(2*r()-1);
@@ -5549,14 +5614,14 @@ function DeepDive(canvas, opt){
 
   function draw3D(L, t){
     const dpr = canvas._dpr || 1, W = canvas.width, H = canvas.height; if(!W || !H) return;
-    const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.6;
+    const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.6, dd = ddPal(anti);
     const depth = clamp((L0 - L)/(L0 - L_PLANCK), 0, 1), violence = sstep(-19, -34, L), foamK = sstep(-31.5, -34.6, L);
     const cx = W/2, cy = H/2, S = Math.min(W,H), f = S*0.95;
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t; yaw += dt*0.035;
     cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
-    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#050302'; ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
     const vg = ctx.createRadialGradient(cx,cy,S*.04,cx,cy,Math.max(W,H)*.75);
-    vg.addColorStop(0, anti ? `rgba(90,20,80,${.25+.25*violence})` : `rgba(120,32,0,${.25+.25*violence})`); vg.addColorStop(1,'rgba(5,3,2,0)');
+    vg.addColorStop(0, `rgba(${dd.vg3},${.25+.25*violence})`); vg.addColorStop(1,`rgba(${dd.vg0},0)`);
     ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
     ctx.globalCompositeOperation = 'lighter';
     const ph = (L0 - L)*0.3;                            // zoom phase (cycles); shrinking the view = magnifying the vacuum about the centre
@@ -5570,7 +5635,7 @@ function DeepDive(canvas, opt){
        is the Planck cell itself (1.6e-35 m). Positional fuzz is a fraction l_P/cell of a cell, so ordinary cells
        stay perfectly straight and only cells near the Planck length wobble. */
     const N1 = LN+1, VW = 3.4, gA = .075 + .20*foamK + .05*violence, HALF = LN/2;
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = anti ? 'rgb(255,47,168)' : 'rgb(255,120,30)';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = `rgb(${dd.grid})`;
     const exps = [], fl = Math.floor(L);
     for(let e=fl-1; e<=fl+1; e++) if(e > L_PLANCK + 0.05) exps.push(e);
     exps.push(L_PLANCK);
@@ -5615,7 +5680,7 @@ function DeepDive(canvas, opt){
     }
 
     // --- virtual particle–antiparticle pairs, flying past in true perspective
-    const speed = 1 + 5.5*violence, sA = anti ? SP.aFire : SP.fire, sB = anti ? SP.aPale : SP.pale, sC = anti ? SP.aDeep : SP.deep;
+    const speed = 1 + 5.5*violence, sA = dd.sA, sB = dd.sB, sC = dd.sC;
     const o1 = {x:0,y:0,z:0,k:0}, o2 = {x:0,y:0,z:0,k:0};
     for(let i=0;i<P3.length;i++){ const p = P3[i];
       const u = frac(p.zb + ph), sc = scaleOf(u), fade = wrapFade(u); if(fade < .015) continue;
@@ -5624,7 +5689,7 @@ function DeepDive(canvas, opt){
       proj(bx + p.dx*d, by + p.dy*d, bz + p.dz*d, o1, f); proj(bx - p.dx*d, by - p.dy*d, bz - p.dz*d, o2, f);
       if(!o1.k || !o2.k) continue;
       const fg = fogA(o1.z)*nearA(o1.z)*fade, size = p.sz*.055*sc*.6*(.5+.5*life)*(1+.5*violence);
-      if(depth < .35 && life > .05){ ctx.globalAlpha = fg*.3*(1-depth*2.4)*life; ctx.strokeStyle = anti ? 'rgb(255,47,168)' : 'rgb(255,153,68)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx+o1.x,cy+o1.y);
+      if(depth < .35 && life > .05){ ctx.globalAlpha = fg*.3*(1-depth*2.4)*life; ctx.strokeStyle = `rgb(${dd.arc})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx+o1.x,cy+o1.y);
         const mx = (o1.x+o2.x)/2 + Math.sin(t*6+i)*size*o1.k*.25, my = (o1.y+o2.y)/2 + Math.cos(t*5+i)*size*o1.k*.25; ctx.quadraticCurveTo(cx+mx,cy+my,cx+o2.x,cy+o2.y); ctx.stroke(); }
       const r1 = size*o1.k, r2 = size*o2.k; ctx.globalAlpha = fg*(.35+.65*life);
       ctx.drawImage(p.k? sA : sC, cx+o1.x-r1, cy+o1.y-r1, r1*2, r1*2); ctx.drawImage(sB, cx+o2.x-r2, cy+o2.y-r2, r2*2, r2*2);
@@ -5638,8 +5703,8 @@ function DeepDive(canvas, opt){
         proj((b.x*.7 + Math.sin(t*.7*b.w + b.d)*.18*foamK)*sc, (b.y*.7 + Math.cos(t*.6*b.w + b.ph)*.18*foamK)*sc, ZC + ((frac(b.zb*5.17 + b.w)-.5)*2.4 + Math.sin(t*.5*b.w + b.d)*.2*foamK)*sc, _p, f);
         if(!_p.k){ pj[i] = null; continue; }
         const fg = fogA(_p.z)*nearA(_p.z)*wrapFade(u), r = b.R*sc*.6*pul*(.6+.9*foamK)*_p.k; pj[i] = {x:cx+_p.x, y:cy+_p.y, z:_p.z, r, fg};
-        ctx.globalAlpha = foamK*.75*fg*pul; ctx.drawImage(anti? SPH.a : SPH.m, cx+_p.x-r*1.5, cy+_p.y-r*1.5, r*3, r*3);
-        ctx.globalAlpha = foamK*.55*fg; ctx.lineWidth = lw; ctx.strokeStyle = anti ? 'rgb(255,207,240)' : 'rgb(255,207,158)'; ctx.beginPath(); ctx.arc(cx+_p.x, cy+_p.y, r*.62, 0, 6.283); ctx.stroke(); }
+        ctx.globalAlpha = foamK*.75*fg*pul; ctx.drawImage(dd.sph, cx+_p.x-r*1.5, cy+_p.y-r*1.5, r*3, r*3);
+        ctx.globalAlpha = foamK*.55*fg; ctx.lineWidth = lw; ctx.strokeStyle = `rgb(${dd.foam})`; ctx.beginPath(); ctx.arc(cx+_p.x, cy+_p.y, r*.62, 0, 6.283); ctx.stroke(); }
       for(let i=0;i<F3.length;i++){ const A = pj[i], B = pj[F3[i].j]; if(!A || !B) continue; const dd = Math.hypot(A.x-B.x, A.y-B.y), lim = S*.22*Math.min(A.r,B.r)/(S*.05);
         if(dd < Math.min(S*.3, lim + A.r + B.r)){ ctx.globalAlpha = foamK*.35*Math.min(A.fg,B.fg)*(1 - dd/Math.min(S*.3, lim + A.r + B.r)); ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.quadraticCurveTo((A.x+B.x)/2 + Math.sin(t*3+i)*S*.02, (A.y+B.y)/2 + Math.cos(t*2.6+i)*S*.02, B.x, B.y); ctx.stroke(); } }
     }
@@ -8282,5 +8347,221 @@ body.mph #hud .sym{font-family:'STIX Two Math','Cambria Math','Times New Roman',
   body:not(.toolbar-collapsed) :is(#stage,#deep,#photon-stage){transform:translateY(calc(var(--sheet-h) / -2));}
 }
 </style>
+<style id="qa-glass-theme">
+/* QA-GLASS · theme toggle + iOS-style deep-black glass theme (see nucleus_explorer.html / index.html).
+   Theme lives on <html data-theme="glass|ember">, saved under localStorage "qa-theme". "ember" is the original look and is untouched. */
+
+/* ---- toggle (both themes) ---- */
+.theme-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 2px;background:none;border:0;cursor:pointer;color:var(--mid);font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;-webkit-tap-highlight-color:transparent;}
+.theme-toggle .sw{position:relative;flex:0 0 auto;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.36);transition:background .25s;}
+.theme-toggle .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+html[data-theme="glass"] .theme-toggle .sw{background:var(--cx-btn);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(20px);}
+.theme-toggle:active .sw::after{width:31px;}
+html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(16px);}
+@media(max-width:900px){.theme-toggle .tt-label{display:none;}}
+@media(max-width:430px){
+  .theme-toggle .sw{width:42px;height:26px;}
+  .theme-toggle .sw::after{width:22px;height:22px;}
+  html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(16px);}
+  .theme-toggle:active .sw::after{width:26px;}
+  html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(12px);}
+}
+@media(prefers-reduced-motion:reduce){.theme-toggle .sw,.theme-toggle .sw::after{transition:none;}}
+
+/* ---- glass tokens ---- */
+html[data-theme="glass"]{
+  color-scheme:dark;
+  font-size:112.5%;
+  --bg:#000;
+  --cx:#0a84ff;--cx2:#5aa9ff;--cx3:#b9dbff;--cx-btn:#0071e3;--cx-rgb:10,132,255;
+  --cx-40:rgba(10,132,255,.45);--cx-18:rgba(10,132,255,.22);--cx-08:rgba(10,132,255,.12);
+  --glow:0 0 22px rgba(10,132,255,.55);--glow-sm:0 0 12px rgba(10,132,255,.7);--glow-text:0 0 28px rgba(10,132,255,.6);
+  --hi:#fff;--mid:rgba(235,235,245,.82);--lo:rgba(235,235,245,.66);--vlo:rgba(235,235,245,.56);
+  --border:rgba(255,255,255,.10);
+  --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  --mono:var(--sf);--display:var(--sf);
+  --glass-bg:rgba(120,120,128,.16);--glass-bg-hi:rgba(120,120,128,.26);
+  --glass-border:rgba(255,255,255,.12);
+  --glass-blur:blur(30px) saturate(180%);
+  --glass-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
+  /* the tool pages' "UI v3" surface tokens */
+  --g-surface:rgba(28,28,30,.62);--g-surface-solid:rgba(28,28,30,.94);--g-blur:blur(30px) saturate(180%);
+  --g-line:rgba(255,255,255,.12);--g-line-soft:rgba(255,255,255,.07);--g-well:rgba(0,0,0,.38);
+  --g-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
+}
+/* Antimatter keeps its own pink/violet accent inside Glass, so the two modes stay distinguishable. */
+html[data-theme="glass"].antimatter{
+  --cx:#ff2fa8;--cx2:#b45bff;--cx3:#9fd4ff;--cx-btn:#d6228f;--cx-rgb:255,47,168;
+  --cx-40:rgba(255,47,168,.45);--cx-18:rgba(255,47,168,.22);--cx-08:rgba(255,47,168,.12);
+  --glow:0 0 22px rgba(255,47,168,.5);--glow-sm:0 0 12px rgba(255,47,168,.65);--glow-text:0 0 28px rgba(255,47,168,.55);
+  --border:rgba(255,255,255,.10);
+}
+html[data-theme="glass"] body{background:#000;font-family:var(--sf);-webkit-font-smoothing:antialiased;}
+html[data-theme="glass"] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:2px;}
+html[data-theme="glass"] ::selection{background:var(--cx-40);}
+html[data-theme="glass"] :focus-visible{outline-color:var(--cx2);}
+
+/* ---- type: system font, sentence case, no wide tracking ---- */
+html[data-theme="glass"] body *:not(#qa-x){letter-spacing:0;text-transform:none;}
+html[data-theme="glass"] :where(.brand,.dtitle,#hud .sym,.sh-val){letter-spacing:-.01em;}
+html[data-theme="glass"] .brand{font-size:.95rem;font-weight:600;}
+html[data-theme="glass"] :where(.dstat b,.dstat span,.etile .z,.etile .s,.sh-val,#hud .sym,.at-t,.at-read b,.at-row span){font-variant-numeric:tabular-nums;}
+html[data-theme="glass"] #hud .sym{font-weight:700;text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}
+html[data-theme="glass"] #hud .nm{font-size:.7rem;font-weight:500;color:var(--mid);}
+html[data-theme="glass"] #hud.excited .sym{animation-name:qa-pulse-glass;}
+@keyframes qa-pulse-glass{0%,100%{text-shadow:0 0 30px var(--cx-40),0 2px 14px rgba(0,0,0,.9);}50%{text-shadow:0 0 52px var(--cx2),0 2px 14px rgba(0,0,0,.9);}}
+html[data-theme="glass"] #scale-hud .sh-val{font-weight:700;color:var(--cx2);text-shadow:0 0 18px var(--cx-40),0 2px 10px rgba(0,0,0,.9);}
+html[data-theme="glass"] .load-ring{border-color:rgba(255,255,255,.12);border-top-color:var(--cx);}
+
+/* ---- nav ---- */
+html[data-theme="glass"] nav{background:rgba(28,28,30,.62);border-bottom:1px solid var(--glass-border);box-shadow:none;}
+html[data-theme="glass"] .brand-dot{box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .ver-pill{border-radius:999px;}
+html[data-theme="glass"] .nav-home{font-size:.78rem;}
+html[data-theme="glass"] .nav-link-btn{border-radius:999px;font-size:.74rem;font-weight:600;background:var(--glass-bg);border:1px solid var(--glass-border);color:var(--hi);}
+html[data-theme="glass"] .nav-link-btn:not(.nav-cta):hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}
+html[data-theme="glass"] .nav-link-btn.nav-cta{background:var(--cx-btn);border:0;color:#fff;box-shadow:var(--glow);}
+html[data-theme="glass"] .nav-link-btn.nav-cta:hover{transform:none;filter:brightness(1.1);box-shadow:0 0 30px rgba(var(--cx-rgb),.75);}
+html[data-theme="glass"] .nav-link-btn:active{transform:scale(.97);}
+
+/* ---- panels, sheets, dock ---- */
+html[data-theme="glass"] #left-panel,html[data-theme="glass"] #toolbar{background:rgba(28,28,30,.62);border-color:var(--glass-border);box-shadow:var(--glass-shadow);}
+html[data-theme="glass"] .toolbar-toggle,html[data-theme="glass"] .toolbar-toggle:hover{background:rgb(28,28,30);}
+html[data-theme="glass"] #toolbar.collapsed .toolbar-toggle{border-color:var(--glass-border);}
+html[data-theme="glass"] #toolbar::after{background:linear-gradient(transparent,rgba(28,28,30,.9));}
+html[data-theme="glass"] #dock{background:rgba(28,28,30,.82);border-top-color:var(--glass-border);box-shadow:none;}
+html[data-theme="glass"] #focus-panel,html[data-theme="glass"] #quark-legend,html[data-theme="glass"] #em-legend:not(.inline){background:rgba(28,28,30,.82);border-color:var(--glass-border);}
+html[data-theme="glass"] #toast{background:rgba(28,28,30,.92);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);}
+html[data-theme="glass"] #hint{background:rgba(28,28,30,.62);border-color:var(--glass-border);}
+html[data-theme="glass"] .panel-toggle{background:rgba(28,28,30,.82);border-color:var(--glass-border);}
+html[data-theme="glass"] .toolbar-toggle .ti{background:var(--cx-18);border-color:transparent;box-shadow:none;color:var(--cx2);}
+html[data-theme="glass"] .toolbar-toggle .tl{font-size:.95rem;font-weight:600;}
+html[data-theme="glass"] .badge{background:var(--cx-btn);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] #warp{background:radial-gradient(circle at 50% 50%,rgba(var(--cx-rgb),.28),#000 62%);}
+
+/* ---- tabs + mode chips ---- */
+html[data-theme="glass"] .ptab{font-size:.85rem;font-weight:600;}
+html[data-theme="glass"] .ptab.active::after{background:var(--cx);box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .mode-switch{background:rgba(120,120,128,.24);border-color:transparent;border-radius:12px;}
+html[data-theme="glass"] .mchip{font-size:.8rem;font-weight:600;}
+html[data-theme="glass"] .mchip.active{background:var(--cx-btn);color:#fff;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] #search{background:rgba(120,120,128,.18);border-color:transparent;border-radius:12px;}
+html[data-theme="glass"] #search:focus{border-color:var(--cx);box-shadow:0 0 0 3px var(--cx-18);}
+
+/* ---- element tiles ---- */
+html[data-theme="glass"] .etile,html[data-theme="glass"] .mtile{border-radius:12px;background:rgba(120,120,128,.16);border-color:var(--glass-border);}
+html[data-theme="glass"] .etile::before{opacity:.22;}
+html[data-theme="glass"] .etile .s{font-weight:600;}
+html[data-theme="glass"] .etile.active,html[data-theme="glass"] .mtile.active{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow);}
+html[data-theme="glass"] .etile.active::before{opacity:0;}
+html[data-theme="glass"] .etile.active .z{color:rgba(255,255,255,.85);}
+
+/* ---- tool rows, switches, buttons ---- */
+html[data-theme="glass"] .tg-h{font-size:.74rem;font-weight:600;color:var(--cx2);}
+html[data-theme="glass"] .tg-h::after{background:var(--glass-border);}
+html[data-theme="glass"] .tbtn{background:var(--glass-bg);border-color:var(--glass-border);border-radius:16px;box-shadow:none;}
+html[data-theme="glass"] .tbtn .ti{background:rgba(120,120,128,.24);border-color:transparent;color:var(--cx2);}
+html[data-theme="glass"] .tbtn .tl{font-size:.92rem;font-weight:600;}
+html[data-theme="glass"] .tbtn .td{font-size:.72rem;}
+@media(hover:hover){html[data-theme="glass"] .tbtn:hover{background:var(--glass-bg-hi);border-color:var(--glass-border);}}
+html[data-theme="glass"] .tbtn.on{background:var(--glass-bg-hi);border-color:var(--cx-40);box-shadow:none;}
+html[data-theme="glass"] .tbtn.on .ti,html[data-theme="glass"] .tbtn.hero .ti{background:var(--cx-btn);color:#fff;border-color:transparent;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .tbtn.hero{background:var(--cx-18);border-color:var(--cx-40);}
+html[data-theme="glass"] .tbtn .dot{background:rgba(120,120,128,.36);border:0;box-shadow:none;}
+html[data-theme="glass"] .tbtn.tg.on .dot{background:var(--cx-btn);border:0;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .cbtn,html[data-theme="glass"] .exchip,html[data-theme="glass"] .mini-btn{background:var(--glass-bg-hi);border:1px solid var(--glass-border);color:var(--hi);border-radius:12px;}
+html[data-theme="glass"] .cbtn.wide{font-size:.78rem;font-weight:600;}
+html[data-theme="glass"] .cbtn.on,html[data-theme="glass"] .exchip.on{background:var(--cx-btn);border-color:transparent;color:#fff;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .cbtn:hover{background:rgba(120,120,128,.36);border-color:var(--glass-border);}
+html[data-theme="glass"] .cbtn.on:hover{background:var(--cx-btn);}
+html[data-theme="glass"] #ctrl-body{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px;}
+html[data-theme="glass"] .clabel{font-size:.78rem;font-weight:600;color:var(--mid);}
+html[data-theme="glass"] :where(#dens-val,#jit-val,#dyn-val,#zoom-val){font-size:.78rem;color:var(--cx3);background:var(--cx-08);border-color:transparent;}
+html[data-theme="glass"] .cnote,html[data-theme="glass"] .tbtn .td{color:var(--lo);}
+
+/* ---- sliders: solid blue fill, white thumb ---- */
+html[data-theme="glass"] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cx-btn) var(--p,0%),rgba(120,120,128,.36) var(--p,0%));box-shadow:none;}
+html[data-theme="glass"] input[type=range]::-webkit-slider-thumb{background:#fff;border:0;width:24px;height:24px;margin-top:-9px;box-shadow:0 2px 6px rgba(0,0,0,.45);}
+html[data-theme="glass"] input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--cx-18),0 2px 6px rgba(0,0,0,.45);}
+html[data-theme="glass"] input[type=range]::-moz-range-track{background:rgba(120,120,128,.36);}
+html[data-theme="glass"] input[type=range]::-moz-range-progress{background:var(--cx-btn);}
+html[data-theme="glass"] input[type=range]::-moz-range-thumb{background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.45);}
+
+/* ---- data tab ---- */
+html[data-theme="glass"] .dstat,html[data-theme="glass"] .dconfig{background:rgba(120,120,128,.14);border-color:var(--glass-border);border-radius:14px;}
+html[data-theme="glass"] .dstat b{color:var(--cx2);font-weight:600;}
+html[data-theme="glass"] .dstat span{font-size:.68rem;}
+html[data-theme="glass"] .dsect{font-size:.74rem;font-weight:600;color:var(--cx2);}
+html[data-theme="glass"] .dnote{background:var(--cx-08);border-color:transparent;border-radius:14px;}
+html[data-theme="glass"] .dtitle{font-weight:700;}
+html[data-theme="glass"] .dsub{font-size:.76rem;}
+
+/* ---- atom simulator specifics ---- */
+html[data-theme="glass"] .exchip,html[data-theme="glass"] .exchip.on{background-image:none;}
+html[data-theme="glass"] .mchip.active,html[data-theme="glass"] .etile.active,html[data-theme="glass"] .mtile.active,html[data-theme="glass"] .exchip.on{background:var(--cx-btn);background-image:none;color:#fff;border-color:transparent;box-shadow:var(--glow-sm);}
+html[data-theme="glass"] .cbtn.on{background:var(--cx-btn);border-color:transparent;color:#fff;}
+html[data-theme="glass"] #left-panel,html[data-theme="glass"] #toolbar{background:rgba(28,28,30,.62);background-image:none;}
+html[data-theme="glass"] #dock{background:rgba(28,28,30,.82);background-image:none;}
+html[data-theme="glass"] .toolbar-toggle{background:rgb(28,28,30);background-image:none;}
+html[data-theme="glass"] #toolbar::after{background:linear-gradient(transparent,rgba(28,28,30,.9));}
+html[data-theme="glass"] #data-nav{background:rgb(36,36,38);box-shadow:0 0 0 7px rgb(22,22,24),0 10px 18px 2px rgba(0,0,0,.45);}
+html[data-theme="glass"] table.iso th{background:rgb(36,36,38);}
+html[data-theme="glass"] table.iso tr.cur td{background:rgba(10,132,255,.2);}
+html[data-theme="glass"] table.iso tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--cx2);}
+html[data-theme="glass"] .qa-cvw{background:#050508;}
+
+/* licence dialog */
+html[data-theme="glass"] #qalic{background:rgba(0,0,0,.6);}
+html[data-theme="glass"] .qalic-orb.o1{background:radial-gradient(circle,rgba(10,132,255,.5),transparent 68%);}
+html[data-theme="glass"] .qalic-orb.o2{background:radial-gradient(circle,rgba(94,92,230,.34),transparent 68%);}
+html[data-theme="glass"] .qalic-card{background:rgba(28,28,30,.86);}
+html[data-theme="glass"] .qalic-card::before{background:none;}
+html[data-theme="glass"] .qalic-ic{box-shadow:0 8px 24px -6px rgba(10,132,255,.55);}
+html[data-theme="glass"] .qalic-card h2{text-shadow:0 0 22px rgba(10,132,255,.45);font-size:1.3rem;}
+html[data-theme="glass"] .qalic-meta .hot{color:#cfe4ff;background:rgba(10,132,255,.2);border-color:rgba(90,169,255,.5);}
+html[data-theme="glass"] .qalic-credit{background:rgba(10,132,255,.14);}
+html[data-theme="glass"] .qalic-credit::before{background:var(--cx);}
+html[data-theme="glass"] #qalic-text h4 i{background:rgba(10,132,255,.3);border-color:rgba(90,169,255,.5);}
+html[data-theme="glass"] .qalic-b.pri{background:var(--cx-btn);border-color:transparent;box-shadow:var(--glow);}
+html[data-theme="glass"] .qalic-b.pri:hover{background:#0a84ff;box-shadow:0 0 30px rgba(10,132,255,.75);}
+html[data-theme="glass"] .qalic-btn:hover{border-color:rgba(90,169,255,.6);background:rgba(10,132,255,.14);}
+
+html[data-theme="glass"] .mchip{font-size:.62rem;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap;}
+
+/* phones: the simulator header carries a brand + switch + three buttons, so give it room (both themes) */
+@media(max-width:520px){
+  html[data-theme] nav{gap:4px;}
+  html[data-theme] nav .nav-right{gap:5px;}
+  html[data-theme] nav .nav-link-btn{padding-left:7px;padding-right:7px;letter-spacing:0;font-size:.64rem;gap:4px;}
+  html[data-theme] nav .nav-right > :last-child{min-width:0;padding-left:8px;padding-right:8px;}
+  html[data-theme] nav .brand{min-width:0;font-size:.7rem;letter-spacing:0;gap:5px;white-space:nowrap;}
+  html[data-theme] nav .ver-pill{display:none;}
+}
+</style>
+<script id="qa-theme-toggle">
+/* Theme toggle. The saved theme is already applied by #qa-theme-init, so this only wires the switch. */
+(function(){
+  var root = document.documentElement, btn = document.getElementById('theme-toggle');
+  if(!btn) return;
+  function sync(t){
+    btn.setAttribute('aria-checked', t === 'glass' ? 'true' : 'false');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if(m) m.setAttribute('content', t === 'glass' ? '#000000' : '#050302');
+  }
+  function apply(t, save){
+    root.setAttribute('data-theme', t);
+    sync(t);
+    if(save){ try{ localStorage.setItem('qa-theme', t); }catch(e){} }
+    window.dispatchEvent(new CustomEvent('qa-themechange', {detail:{theme:t}}));
+  }
+  btn.addEventListener('click', function(){ apply(root.getAttribute('data-theme') === 'glass' ? 'ember' : 'glass', true); });
+  window.addEventListener('storage', function(e){
+    if(e.key === 'qa-theme' && (e.newValue === 'glass' || e.newValue === 'ember')) apply(e.newValue, false);
+  });
+  sync(root.getAttribute('data-theme') || 'glass');
+})();
+
+</script>
 </body>
 </html>
