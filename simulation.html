@@ -604,8 +604,9 @@ input[type=range]:focus-visible{outline:none;}
 @media(max-width:900px){
   #left-panel,#toolbar{width:100%;max-width:none}
   .tbtn .tl{overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:anywhere}
-  .tbtn .td{line-height:1.4}
-  .tbtn{row-gap:4px}
+  .tbtn .td{line-height:1.4;min-width:0;overflow-wrap:break-word}
+  .tbtn{row-gap:4px;height:auto}
+  #toolbar{grid-auto-rows:max-content}  /* portrait too: rows must fit their cards, or wrapped captions spill out */
   .toolbar-toggle,.toolbar-toggle:hover{background:rgb(16,9,5)}
 }
 </style>
@@ -1520,6 +1521,7 @@ html[data-theme="glass"],html[data-theme="glass"].antimatter{--sf-rgb:24,24,27;-
       <div class="cnote">Glass shows every layer at once. Solid is opaque and hides inner shells; use the layer chips or Shells shown to peel layers away.</div>
     </div>
     <button class="tbtn tg" id="btn-volumetric" type="button"><svg class="ti" aria-hidden="true"><use href="#i-cube"/></svg><span class="tl">Volumetric mode</span><small class="td">Volume-style render</small><span class="dot"></span></button>
+    <button class="tbtn tg" id="btn-hyper" type="button" title="Photographic look: white background, dark blurry clouds with black and white halos"><svg class="ti" aria-hidden="true"><use href="#i-globe"/></svg><span class="tl">Hyper realistic</span><small class="td">White, blurry, halo render</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-true" type="button" title="Each orbital as its real |ψ|² from the Schrödinger equation, in every render style"><svg class="ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="tl">True mode</span><small class="td">True orbital shapes, any style</small><span class="dot"></span></button>
     <div id="true-picker" role="group" aria-label="True mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
       <div class="cnote" id="true-4d" style="display:none">True mode shows the 3D atom. Switch 4D / N-D off to see it.</div>
@@ -1939,6 +1941,292 @@ if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mo
 </script>
 <div id="em-legend" role="status" aria-live="polite" style="display:none"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="qa-hyper">
+/* ===================================================================
+   QUANTUM ATOM 2.0 · HYPER REALISTIC
+   A shared post-process used by the Atom Simulator and the Nucleus Explorer.
+
+   It takes whatever the page already draws (electron clouds, nucleus, Planck
+   lattice) and re-renders it the way a photograph of a real cloud looks:
+     · white paper background
+     · dark, soft, genuinely blurry cloud bodies
+     · a white halo hugging every cloud, then faint black / white diffraction
+       rings further out that drift as you zoom in and out
+     · the blur spreads as you move closer, so zooming feels like focusing
+     · at the Planck length the whole frame becomes a black-and-white
+       fluctuating lattice (3-D value noise on two parallax layers)
+
+   Usage:  const hy = QAHyper.create(THREE, renderer, {
+              getZoom:   () => ({ t:0..1, phase:number }),   // t: 0 far → 1 close
+              getVacuum: () => 0..1 | {depth,clean},          // vacuum depth; clean = fade to white
+              getOverlay:() => ({ canvas, opacity }) | null,  // extra 2-D canvas to merge in
+              skip:      () => boolean });                    // true → draw normally
+           hy.set(true | false);
+   Needs three.js r128. Pure addition: with Hyper Realistic off, the page
+   renders exactly as before.
+   =================================================================== */
+(function(root){
+'use strict';
+
+function create(THREE, renderer, opt){
+  opt = opt || {};
+
+  /* page chrome that floats directly over the canvas must stay readable on white */
+  if(!document.getElementById('qa-hyper-css')){
+    const st = document.createElement('style'); st.id = 'qa-hyper-css';
+    st.textContent = 'html.hyper #deep{opacity:0!important}' +
+      'html.hyper :is(#hud,#scale-hud,#hint,#stage-hint,#legend,#toast,#sim-hud,.stage-label){filter:invert(1) hue-rotate(180deg);}' +
+      'html.hyper body{background:#f4f4f4}';
+    document.head.appendChild(st);
+  }
+  const orig = renderer.render.bind(renderer);
+  let enabled = false, ready = false, W = 0, H = 0, t0 = performance.now();
+  let rt0, lv = [], overlayTex = null, overlayCv = null;
+  const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const fsGeo = new THREE.PlaneGeometry(2, 2);
+  const fsScene = new THREE.Scene();
+  const fsMesh = new THREE.Mesh(fsGeo, null); fsMesh.frustumCulled = false; fsScene.add(fsMesh);
+  const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+  /* ---- separable 9-tap gaussian ------------------------------------ */
+  const blurMat = new THREE.ShaderMaterial({
+    uniforms:{ tD:{value:null}, uStep:{value:new THREE.Vector2()}, uSpread:{value:1} },
+    vertexShader:VS, depthTest:false, depthWrite:false,
+    fragmentShader:`
+      uniform sampler2D tD; uniform vec2 uStep; uniform float uSpread; varying vec2 vUv;
+      void main(){
+        vec2 s = uStep * uSpread;
+        vec4 c = min(texture2D(tD, vUv), vec4(60.0)) * 0.227027;
+        c += (texture2D(tD, vUv + s*1.3846154) + texture2D(tD, vUv - s*1.3846154)) * 0.3162162;
+        c += (texture2D(tD, vUv + s*3.2307692) + texture2D(tD, vUv - s*3.2307692)) * 0.0702703;
+        gl_FragColor = c;
+      }`
+  });
+
+  /* ---- paint a 2-D canvas additively into the scene buffer ---------- */
+  const addMat = new THREE.ShaderMaterial({
+    uniforms:{ tD:{value:null}, uK:{value:1} }, vertexShader:VS, depthTest:false, depthWrite:false, transparent:true,
+    blending:THREE.CustomBlending, blendEquation:THREE.AddEquation, blendSrc:THREE.OneFactor, blendDst:THREE.OneFactor,
+    fragmentShader:'uniform sampler2D tD; uniform float uK; varying vec2 vUv; void main(){ vec4 c = texture2D(tD, vec2(vUv.x, vUv.y)); gl_FragColor = vec4(c.rgb * uK, 0.0); }'
+  });
+
+  /* ---- composite: dark ink on white paper with halos ---------------- */
+  const compMat = new THREE.ShaderMaterial({
+    uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null},
+      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1} },
+    vertexShader:VS, depthTest:false, depthWrite:false,
+    fragmentShader:`
+      uniform sampler2D tS, t1, t2, t3, t4;
+      uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp; varying vec2 vUv;
+
+      float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float vnoise(vec3 x){
+        vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+        return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x), f.y),
+                   mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x), f.y), f.z);
+      }
+      float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + 17.1; a *= 0.5; } return s; }
+      /* a virtual pair: a dark and a bright blob born together, drifting apart, then annihilating */
+      float pairs(vec2 p, float t, float sp, float seed, float d){
+        vec2 c = floor(p), l = fract(p) - 0.5;
+        float h = hash(vec3(c, seed)), h2 = hash(vec3(c + 7.7, seed + 3.0)), h3 = hash(vec3(c + 13.1, seed + 5.0));
+        float on = step(h3, 0.20 + 0.65*d);                   // more pairs the deeper you go
+        float life = fract(t*sp*0.5 + h);
+        float env = sin(3.14159*life); env *= env;
+        float ang = h2*6.2832, sep = 0.02 + 0.08*life*env*2.0;
+        vec2 dir = vec2(cos(ang), sin(ang)), o = (vec2(h, h2) - 0.5)*0.12;
+        float da = exp(-dot(l - (o + dir*sep), l - (o + dir*sep))*48.0);
+        float db = exp(-dot(l - (o - dir*sep), l - (o - dir*sep))*48.0);
+        return (db - da) * env * on;
+      }
+      float lum(vec3 c){ return max(c.r, max(c.g, c.b)); }
+      float dens(float x){ return 1.0 - exp(-x); }
+      /* smooth, rotated-octave fog: no grid-aligned artefacts, no hard cells */
+      mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+      float sfbm(vec3 p){
+        float a = 0.5, s = 0.0;
+        for(int i=0;i<5;i++){ s += a*vnoise(p); p.xy = rot2(0.55)*p.xy*2.02; p.z = p.z*1.7 + 3.1; p += 17.1; a *= 0.5; }
+        return s;
+      }
+      /* three plane waves 120 degrees apart interfere into a soft hexagonal lattice, range -0.5 .. 1 */
+      float hexw(vec2 p, float ph){
+        const vec2 e1 = vec2(1.0, 0.0);
+        const vec2 e2 = vec2(-0.5, 0.8660254);
+        const vec2 e3 = vec2(-0.5, -0.8660254);
+        return (cos(dot(p,e1)*6.2832 + ph) + cos(dot(p,e2)*6.2832 + ph*1.3) + cos(dot(p,e3)*6.2832 + ph*0.7))/3.0;
+      }
+
+      void main(){
+        vec2 uv = vUv, q = (vUv - 0.5) * vec2(uAsp, 1.0);
+
+        /* Planck vacuum: the picture itself breathes, like heat-haze on a lattice */
+        float w = fbm(vec3(q*3.0, uTime*0.18));
+        uv += (vec2(w, fbm(vec3(q*3.0+9.7, uTime*0.18))) - 0.5) * 0.030 * uVac * uClean;
+
+        float r0 = lum(texture2D(tS, uv).rgb);
+        float a0 = dens(r0 * uGain * 0.30);
+        float a1 = dens(lum(texture2D(t1, uv).rgb) * uGain * 0.55);
+        float a2 = dens(lum(texture2D(t2, uv).rgb) * uGain * 1.3);
+        float a3 = dens(lum(texture2D(t3, uv).rgb) * uGain * 2.0);
+        float a4 = dens(lum(texture2D(t4, uv).rgb) * uGain * 3.0);
+
+        float paper = 0.945;
+        /* dark cloud: sharp core + soft body */
+        float cl = 0.80 + 0.40*fbm(vec3(q*7.0, uTime*0.08));
+        float ink = (0.38*a0 + 0.62*a1 + 0.36*a2) * cl;
+        ink = max(0.0, ink - 0.55*smoothstep(0.80, 1.0, a4));           // judge darkness against the local average, so a screen full of glow never goes black
+        ink = min(ink, 0.70);
+        float v = paper - ink;
+        /* hottest cores flip back to white, so the nucleus is dark and bright together */
+        float hot = smoothstep(0.9, 3.2, r0) * (0.6 + 0.8*fbm(vec3(q*14.0, uTime*0.3)));
+        v = mix(v, 0.97, clamp(hot, 0.0, 1.0) * 0.8 * (1.0 - a4*0.7));
+
+        /* white halo hugging the cloud: wide blur present, local ink absent */
+        float halo = smoothstep(0.02, 0.30, a3) * (1.0 - smoothstep(0.05, 0.45, a1 + a0));
+        v = mix(v, 1.0, halo * 0.95);
+
+        /* faint black / white diffraction rings that drift with zoom */
+        float rs = a2*0.6 + a3*0.9 + a4*1.1;
+        float ring = sin(rs*13.0 - uPhase) * smoothstep(0.015, 0.14, a4) * (1.0 - smoothstep(0.35, 0.8, a1));
+        ring *= 0.35 + 1.1*fbm(vec3(q*5.5 + 3.0, uTime*0.1));
+        v += ring * (0.055 + 0.035*uZ);
+        v -= 0.10 * a4 * (1.0 - halo);                 // outer black haze
+
+        /* BEYOND THE NUCLEUS. First the picture clears to calm white; then, the deeper you go,
+           the vacuum wakes up: energy fluctuations grow as the scale shrinks (dE ~ hbar*c/dx) and
+           live for ever shorter times (dt ~ dx/c), so the blur gets stronger, finer and faster. */
+        v = mix(v, 0.975, uClean * 0.9);
+        if(uClean > 0.001){
+          float d = uVac;
+          float amp = smoothstep(0.0, 0.8, d);
+          float sp = 0.10 + 2.6*d*d;
+          float fine = smoothstep(0.12, 0.9, d);
+          float ph = uPhase*0.05;
+          float n1 = fbm(vec3(q*2.2 + vec2(ph, -ph*0.6), uTime*sp*0.8));
+          float n2 = fbm(vec3(q*5.0 - vec2(ph*1.7, ph), uTime*sp*1.5 + 31.0));
+          float n3 = fbm(vec3(q*11.0 + vec2(ph*2.3, ph*1.1), uTime*sp*2.4 + 77.0));
+          float f = (n1 - 0.47) + (n2 - 0.47)*0.8 + (n3 - 0.47)*0.7*fine;
+          f += (pairs(q*3.5, uTime, sp, 1.0, d) + pairs(q*8.0 + 5.3, uTime, sp*1.6, 2.0, d)*fine) * 0.6;
+          /* what the page draws (2-D pairs, or the 3-D cube lattice and particles) seen through fog:
+             bright soft cores, dark halos around them, and the dim lattice lines pooling into a dark volume */
+          float s1 = dens(lum(texture2D(t1, uv).rgb) * uGain * 2.2);
+          float s2 = dens(lum(texture2D(t2, uv).rgb) * uGain * 4.0);
+          float s3 = dens(lum(texture2D(t3, uv).rgb) * uGain * 5.0);
+          float sc = (s1 - s2)*1.1 - (s3 - s2)*0.32;
+          float field = 0.97 - 0.10*amp + f*(0.15 + 1.15*amp) + sc*(0.55 + 0.5*amp);
+          v = mix(v, field, uClean);
+          /* NEAR THE PLANCK LENGTH: the vacuum settles into a soft black-and-white lattice pattern. Two
+             interference lattices at different scales slide past each other inside a domain-warped fog, so
+             the whole frame shimmers smoothly. It tightens and quickens the deeper you go. */
+          float pl = smoothstep(0.35, 0.97, d) * uClean;
+          if(pl > 0.001){
+            float tt = uTime*(0.10 + 0.55*d);
+            vec2 wq = vec2(sfbm(vec3(q*1.7, tt)), sfbm(vec3(q*1.7 + 8.3, tt + 4.0)));
+            vec2 qw = q + (wq - 0.5)*(0.20 + 0.25*d);
+            float cs = 3.2 + 7.0*d;
+            float L1 = hexw(qw*cs + vec2(ph*2.0, -ph), tt*2.0);
+            float L2 = hexw(rot2(0.52)*qw*cs*1.9 - vec2(ph*3.1, ph*1.4), 2.0 - tt*3.0);
+            float fog = sfbm(vec3(qw*2.6, tt*1.3 + 40.0));
+            float lt = 0.62 + 0.62*L1*(0.45 + 0.9*fog) + 0.38*L2*(1.2 - fog) + (fog - 0.5)*0.50;
+            lt += sc*0.9;
+            v = mix(v, clamp(lt, 0.05, 0.98), pl*0.82);
+          }
+        }
+
+        /* paper tooth + slight vignette so it reads as a photograph */
+        float g = hash(vec3(gl_FragCoord.xy, floor(uTime*24.0))) - 0.5;
+        v += g * 0.030 * (1.0 - 0.7*uClean);
+        v *= 1.0 - 0.10 * dot(q, q);
+        v = pow(clamp(v, 0.0, 1.0), 0.90);          // lift the mid-tones: dark, but never murky
+        if(!(v >= 0.0)) v = 1.0;                      // NaN guard: fail to white, never to black
+        v = max(v, 0.10);
+        gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0);
+      }`
+  });
+
+  function makeRT(w, h, type){
+    return new THREE.WebGLRenderTarget(Math.max(2, w|0), Math.max(2, h|0), {
+      minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat,
+      type:type, depthBuffer:false, stencilBuffer:false });
+  }
+  function dispose(){ if(rt0) rt0.dispose(); lv.forEach(l=>{ l.a.dispose(); l.b.dispose(); }); lv = []; rt0 = null; ready = false; }
+  function build(w, h){
+    dispose();
+    const gl = renderer.getContext(), ext = renderer.extensions;
+    const half = renderer.capabilities.isWebGL2 ? (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float')) : ext.has('OES_texture_half_float');
+    const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    rt0 = new THREE.WebGLRenderTarget(w, h, { minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat, type:type, depthBuffer:true, stencilBuffer:false });
+    for(let i=1;i<=4;i++){ const d = Math.pow(2, i); lv.push({ a:makeRT(w/d, h/d, type), b:makeRT(w/d, h/d, type), w:Math.max(2,(w/d)|0), h:Math.max(2,(h/d)|0) }); }
+    W = w; H = h; ready = true;
+  }
+
+  function pass(mat, target){ fsMesh.material = mat; renderer.setRenderTarget(target); orig(fsScene, fsCam); }
+
+  function process(scene, camera){
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2()), w = size.x|0, h = size.y|0;
+    if(w < 2 || h < 2) return orig(scene, camera);
+    if(!ready || w !== W || h !== H) build(w, h);
+
+    const z = opt.getZoom ? opt.getZoom() : { t:0.5, phase:0 };
+    let vac = opt.getVacuum ? opt.getVacuum() : 0, clean = 0;
+    if(typeof vac === 'number'){ clean = vac > 0 ? 1 : 0; } else { clean = vac.clean; vac = vac.depth; }   // {depth 0..1, clean 0..1}
+    const prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha(), prevAuto = renderer.autoClear;
+    const prevBg = scene.background; scene.background = null;
+
+    /* 1 · the page's own picture, on black, at full resolution */
+    renderer.setRenderTarget(rt0); renderer.setClearColor(0x000000, 0); renderer.autoClear = true; renderer.clear(true, true, true);
+    orig(scene, camera);
+    scene.background = prevBg;
+
+    /* 1b · a 2-D canvas (the deep-dive vacuum) merged in additively */
+    const ov = opt.getOverlay ? opt.getOverlay() : null;
+    if(ov && ov.canvas && ov.opacity > 0.003 && ov.canvas.width > 1){
+      if(overlayCv !== ov.canvas){ if(overlayTex) overlayTex.dispose(); overlayCv = ov.canvas; overlayTex = new THREE.CanvasTexture(ov.canvas); overlayTex.minFilter = overlayTex.magFilter = THREE.LinearFilter; overlayTex.generateMipmaps = false; overlayTex.flipY = true; }
+      overlayTex.needsUpdate = true; addMat.uniforms.tD.value = overlayTex; addMat.uniforms.uK.value = ov.opacity;
+      renderer.autoClear = false; pass(addMat, rt0);
+    }
+    renderer.autoClear = true;
+
+    /* 2 · four progressively wider blurs; the spread opens up as you zoom in */
+    const spread = 0.85 + 0.95 * z.t;
+    blurMat.uniforms.uSpread.value = spread;
+    let src = rt0.texture;
+    for(let i=0;i<4;i++){
+      const l = lv[i];
+      blurMat.uniforms.tD.value = src; blurMat.uniforms.uStep.value.set(1/l.w, 0); pass(blurMat, l.a);
+      blurMat.uniforms.tD.value = l.a.texture; blurMat.uniforms.uStep.value.set(0, 1/l.h); pass(blurMat, l.b);
+      src = l.b.texture;
+    }
+
+    /* 3 · ink on paper */
+    const u = compMat.uniforms;
+    u.tS.value = rt0.texture; u.t1.value = lv[0].b.texture; u.t2.value = lv[1].b.texture; u.t3.value = lv[2].b.texture; u.t4.value = lv[3].b.texture;
+    u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h;
+    pass(compMat, null);
+
+    renderer.setClearColor(prevColor, prevAlpha); renderer.autoClear = prevAuto;
+  }
+
+  renderer.render = function(scene, camera){
+    if(!enabled || renderer.getRenderTarget() !== null || (opt.skip && opt.skip())) return orig(scene, camera);
+    process(scene, camera);
+  };
+
+  return {
+    get enabled(){ return enabled; },
+    set(on){
+      enabled = !!on;
+      document.documentElement.classList.toggle('hyper', enabled);
+      if(!enabled) dispose();
+    },
+    gain(v){ if(v != null) compMat.uniforms.uGain.value = v; return compMat.uniforms.uGain.value; }
+  };
+}
+
+root.QAHyper = { create };
+})(window);
+
+</script>
 <script>
 /**
  * em_field.js — Electric and magnetic field of a single atom (SI units).
@@ -6883,8 +7171,8 @@ function DeepDive(canvas, opt){
         const x = cx + (b.x + Math.sin(t*.7*b.w + b.d)*.06*foamK)*S, y = cy + (b.y + Math.cos(t*.6*b.w + b.ph)*.06*foamK)*S, r = b.R*S*pul*(.6 + .9*foamK);
         ctx.globalAlpha = foamK*.5*pul; ctx.drawImage(i%3? sC : sA, x-r*1.6, y-r*1.6, r*3.2, r*3.2);
         ctx.globalAlpha = foamK*.6; ctx.lineWidth = Math.max(1,dpr); ctx.strokeStyle = `rgba(${dd.foam},1)`; ctx.beginPath(); ctx.arc(x,y,r*.55,0,6.283); ctx.stroke();
-        const j = foam[(i*7+3)%FN], jx = cx + j.x*S, jy = cy + j.y*S, dd = Math.hypot(jx-x, jy-y);
-        if(dd < S*.2){ ctx.globalAlpha = foamK*.32*(1-dd/(S*.2)); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+jx)/2 + Math.sin(t*3+i)*S*.02, (y+jy)/2 + Math.cos(t*2.6+i)*S*.02, jx, jy); ctx.stroke(); } }
+        const j = foam[(i*7+3)%FN], jx = cx + j.x*S, jy = cy + j.y*S, dj = Math.hypot(jx-x, jy-y);   // was `dd`, which shadowed the palette and crashed the vacuum once foam appeared
+        if(dj < S*.2){ ctx.globalAlpha = foamK*.32*(1-dj/(S*.2)); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+jx)/2 + Math.sin(t*3+i)*S*.02, (y+jy)/2 + Math.cos(t*2.6+i)*S*.02, jx, jy); ctx.stroke(); } }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
@@ -7207,6 +7495,30 @@ renderLoop.push(dt=>{
   if(lbl !== lastLabel){ lastLabel = lbl; document.getElementById('dive-label').textContent = lbl; }
   diveBtn.classList.toggle('on', !!diveAnim || deepActive); diveBtn.classList.toggle('disabled', !dive);
 });
+
+/* HYPER REALISTIC — independent layer: white paper, dark blurry clouds, black/white halos that breathe with zoom.
+   Declared after the deep-dive code on purpose: its callbacks read deepActive, viewNowL and deepCanvas.
+   Past the nucleus the page's own 3-D scene is gone, so hyper mode must also (1) merge the deep-dive canvas in
+   and (2) pass the vacuum depth, otherwise the picture never changes beyond the colliders. */
+const HYPER = QAHyper.create(THREE, renderer, {
+  getZoom:()=>{
+    const lz = Math.log(Math.max(1e-3, camera.position.z/Math.max(1,fitZ)));
+    const t0 = Math.min(1, Math.max(0, 0.5 - lz/4)), ph0 = lz*3.0;
+    // the nucleus glows far brighter than a sparse electron cloud: ease the ink down over the same 2.2 decades the deep canvas fades in
+    const Lg = viewNowL(), L0g = zNuc(ZOOM_MIN_Z);
+    HYPER.gain(5.0 - 3.8*sstepD(L0g, L0g - 2.2, Lg));
+    if(!deepActive) return { t:t0, phase:ph0 };
+    // deep dive: carry on from the atom values at the hand-over, then keep opening up as the scale shrinks
+    const L = viewNowL(), L0 = zNuc(ZOOM_MIN_Z), u = Math.min(1, Math.max(0, (L0 - L)/21.5));
+    return { t:t0 + (1 - t0)*u, phase:ph0 + (L - L0)*1.8 };
+  },
+  getVacuum:()=>{ const L = viewNowL(), t = Math.min(1, Math.max(0, (-14.3 - L)/19.2)); return { depth:t*t*(3-2*t), clean:sstepD(-14.3, -15.6, L) }; },
+  getOverlay:()=> deepCanvas.style.visibility==='visible' ? { canvas:deepCanvas, opacity:parseFloat(deepCanvas.style.opacity)||0 } : null,
+  skip:()=>document.body.classList.contains('mph')
+});
+HYPER.gain(5.0);   // electron clouds are sparse points, so they need more ink than the nucleus page
+toggleBtn('btn-hyper', on=>HYPER.set(on));
+if(/[?&]hyper=1\b/.test(location.search)){ document.getElementById('btn-hyper').classList.add('on'); HYPER.set(true); }
 
 /* -- jitter intensity: 0 (off) → 100 (super high), eased so the low end stays subtle -- */
 const jitEl = $('jit'), jitVal = $('jit-val');
