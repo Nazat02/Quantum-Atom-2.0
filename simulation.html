@@ -1326,6 +1326,7 @@ html[data-theme="glass"] .mchip{font-size:.62rem;min-width:0;padding-left:2px;pa
 <symbol id="i-ultra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></symbol>
 <symbol id="i-hard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M5 9.5c4 2 10 2 14 0M5 14.5c4-2 10-2 14 0"/></symbol>
 <symbol id="i-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+<symbol id="i-psi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4c0 7 2 10 7 10s7-3 7-10M12 4v17"/></symbol>
 <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></symbol>
 <symbol id="i-field" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 9V3M15 12h6M12 15v6M9 12H3"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol><symbol id="i-rad" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8"/><path id="i-rad-w" d="M12 10.2L7.5 4.2A9 9 0 0 1 16.5 4.2z"/><use href="#i-rad-w" transform="rotate(120 12 12)"/><use href="#i-rad-w" transform="rotate(240 12 12)"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
@@ -1419,6 +1420,30 @@ html[data-theme="glass"] .mchip{font-size:.62rem;min-width:0;padding-left:2px;pa
       <div class="cnote">Glass shows every layer at once. Solid is opaque and hides inner shells; use the layer chips or Shells shown to peel layers away.</div>
     </div>
     <button class="tbtn tg" id="btn-volumetric" type="button"><svg class="ti" aria-hidden="true"><use href="#i-cube"/></svg><span class="tl">Volumetric mode</span><small class="td">Volume-style render</small><span class="dot"></span></button>
+    <button class="tbtn tg" id="btn-true" type="button" title="Each orbital as its real |ψ|² from the Schrödinger equation, in every render style"><svg class="ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="tl">True mode</span><small class="td">True orbital shapes, any style</small><span class="dot"></span></button>
+    <div id="true-picker" role="group" aria-label="True mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
+      <div class="cnote" id="true-4d" style="display:none">True mode shows the 3D atom. Switch 4D / N-D off to see it.</div>
+      <div class="cnote">Pick any render style above (Smooth, Real image, Ultra, Surface, Hard, Volumetric…): True mode gives it the real Schrödinger orbital shapes.</div>
+      <div class="cnote">Show</div>
+      <div class="ex-chips" id="true-iso"></div>
+      <div class="ex-chips" id="true-iso-orb" style="display:none"></div>
+      <div class="cnote">Colour</div>
+      <div class="ex-chips" data-g="color"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each orbital</button><button type="button" class="exchip" data-k="shell" aria-pressed="false">Shell</button><button type="button" class="exchip" data-k="phase" aria-pressed="false">Phase ±ψ</button></div>
+      <div id="true-vol-only">
+      <div class="cnote">Ray-march quality</div>
+      <div class="ex-chips" data-g="q"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="fast" aria-pressed="false">Fast</button><button type="button" class="exchip" data-k="balanced" aria-pressed="false">Balanced</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High</button><button type="button" class="exchip" data-k="max" aria-pressed="false">Max</button></div>
+      <div class="clabel" style="margin-top:12px"><span>Brightness</span><b id="true-exp-v">1.00×</b></div>
+      <div class="cline"><input type="range" id="true-exp" min="-1" max="1" step="0.05" value="0" aria-label="True mode brightness"></div>
+        <div class="cnote">Section</div>
+        <div class="ex-chips" data-g="cut"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Full</button><button type="button" class="exchip" data-k="1" aria-pressed="false">Cutaway</button></div>
+        <div class="clabel" style="margin-top:12px"><span>Density curve γ</span><b id="true-gamma-v">0.45</b></div>
+        <div class="cline"><input type="range" id="true-gamma" min="0.2" max="1" step="0.01" value="0.45" aria-label="Density transfer exponent"></div>
+        <div class="cnote">Volume brightness ∝ |ψ|<sup>γ</sup>. Lower γ reveals faint outer shells; γ = 1 is the exact linear |ψ|².</div>
+      </div>
+      <div class="cnote" id="true-status"></div>
+      <div class="cnote" id="true-info"></div>
+      <div class="cnote">ψ = R<sub>nl</sub>(r)·Y<sub>lm</sub>(θ,φ), with each subshell’s Z<sub>eff</sub> fitted to a self-consistent atom (LDA with self-interaction correction), so sizes and the inner-to-outer order of the shells follow the real atom, e.g. carbon’s 2p lies outside its 2s (exact for hydrogen; a single-particle model for many-electron atoms, not full Hartree–Fock). Point clouds are exact samples of |ψ|²; Ultra, Surface and Hard draw the 90 %-probability surface (lobes pinch at nodal planes). Volumetric is ray-marched. Sizes are to scale inside the atom.</div>
+    </div>
     <div class="tg-h">Scene</div>
     <button class="tbtn tg" id="btn-antimatter" type="button"><svg class="ti" aria-hidden="true"><use href="#i-anti"/></svg><span class="tl">Antimatter</span><small class="td">Anti-particle palette</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-radio" type="button"><svg class="ti" aria-hidden="true"><use href="#i-rad"/></svg><span class="tl">Radioactive mode</span><small class="td">Radioactive elements only</small><span class="dot"></span></button>
@@ -2551,6 +2576,7 @@ function subshellOuterRadius(n,l){
 })();
 function sampleSubshellPoints(n, l, count, orb){
   orb = orb || orbitalDefs(l)[0];
+  { const TH = window.__TRUE_HOOK; if(TH && TH.active()) return TH.points(n, l, count, orb); }   // True mode: exact |psi|^2 samples
   const kind = orb.kind, map = orb.map, K = KINDS[kind];
   const L = subshellLayers(n,l), body = subshellBodyRadius(n,l);
   const off = subshellRadialOffset(n,l), sh = [0,0,0];
@@ -2596,6 +2622,7 @@ function volumeDirs(kind){
 }
 function sampleVolumePoints(n, l, count, orb){
   orb = orb || orbitalDefs(l)[0];
+  { const TH = window.__TRUE_HOOK; if(TH && TH.active()) return TH.points(n, l, count, orb); }
   const kind = orb.kind, map = orb.map, K = KINDS[kind];
   const body = subshellBodyRadius(n,l), off = subshellRadialOffset(n,l), sh = [0,0,0];
   const dirs = kind==='s' ? null : volumeDirs(kind), nd = dirs ? dirs.length/6 : 0;
@@ -2628,8 +2655,10 @@ function buildSubshellMesh(n, l, color, orb, surface, opts){
   const hard = surface === 'hard';   // Hard mode: closed, hollow, smooth heat-mapped surface
   opts = opts || {};
   const kind = orb.kind, map = orb.map, K = KINDS[kind];
-  const baseR = subshellBodyRadius(n,l);
-  const off = subshellRadialOffset(n,l), sh = [0,0,0];
+  const TH = window.__TRUE_HOOK, TS = (TH && TH.active()) ? TH.meshShape(n, l, orb) : null;   // True mode: 90 %-probability surface of the real orbital
+  const baseR = TS ? TS.rMax : subshellBodyRadius(n,l);
+  const off = TS ? 0 : subshellRadialOffset(n,l), sh = [0,0,0];
+  const shapeOf = TS ? (dx,ct,dz)=>{ const w = map(dx,ct,dz); return TS.radius(w[0],w[1],w[2])/baseR; } : (dx,ct,dz,st,ph)=>angularShape(kind,dx,ct,dz,st,ph);
   const T = hard ? (HARD_MOBILE ? (l>=3 ? 56 : 44) : (l>=3 ? 84 : 68)) : surface ? (l>=3 ? 36 : 26) : (l>=3 ? 72 : 40),
         P = hard ? (HARD_MOBILE ? (l>=3 ? 112 : 88) : (l>=3 ? 168 : 136)) : surface ? (l>=3 ? 64 : 48) : (l>=3 ? 96 : 64), rowLen = P+1;   // Hard mode: high-resolution grid (smooth silhouettes, no faceting)
   const minR = surface ? 0.004 : 0.06;   // (hard mode shares the pinched, closed-lobe profile)   // surface mode pinches lobes to a point at the nodal plane → every lobe is a closed volume
@@ -2637,7 +2666,7 @@ function buildSubshellMesh(n, l, color, orb, surface, opts){
   let maxShape = 1e-6;
   if(hard) for(let ti=0; ti<=T; ti++){   // pre-pass: peak of the angular profile, to normalise the heat value
     const th = Math.PI*ti/T, c = Math.cos(th), sn = Math.sin(th);
-    for(let pi=0; pi<=P; pi++){ const ph = TAU*pi/P; maxShape = Math.max(maxShape, angularShape(kind, sn*Math.cos(ph), c, sn*Math.sin(ph), sn, ph)); }
+    for(let pi=0; pi<=P; pi++){ const ph = TAU*pi/P; maxShape = Math.max(maxShape, shapeOf(sn*Math.cos(ph), c, sn*Math.sin(ph), sn, ph)); }
   }
   const shellK = Math.min(1, Math.max(0, opts.shellK || 0));
   for(let ti=0; ti<=T; ti++){
@@ -2646,7 +2675,7 @@ function buildSubshellMesh(n, l, color, orb, surface, opts){
     for(let pi=0; pi<=P; pi++){
       const phi = TAU*pi/P;
       const dx = st*Math.cos(phi), dz = st*Math.sin(phi);
-      const shp = angularShape(kind,dx,ct,dz,st,phi);
+      const shp = shapeOf(dx,ct,dz,st,phi);
       const r = baseR*Math.max(shp, minR);
       base.push(r*dx, r*ct, r*dz);
       // heat: lobe strength (hot tips, cool nodes) + shell depth (inner cool -> outer hot) + a gentle pole-to-pole sweep so even a sphere is multi-coloured
@@ -3937,6 +3966,7 @@ const state = {
   surface:false,
   hard:false,         // Hard mode: smooth closed hollow heat-map surfaces
   volumetric:false,
+  trueMode:false,     // True mode: real |psi|^2 ray-marched from the Schroedinger solutions
   excited:false,
   excitedOrb:null,    // chosen specific target orbital index (null = Hund's default)
   excitedKey:null,    // which excited state is shown (null = the default transition)
@@ -4248,6 +4278,599 @@ function updatePions(dt){
   ['position','color'].forEach(a=>{ pn.pg.attributes[a].needsUpdate=true; pn.lg.attributes[a].needsUpdate=true; });
 }
 
+/* =====================================================================
+   TRUE MODE — a physics layer: every orbital style (point cloud, Smooth, Real image, Ultra, Surface, Hard, Volumetric)
+   draws the real |ψ_nlm|² shapes instead of the stylised ones. Volumetric + True is ray-marched.
+   ψ = R_nl(r)·Y_lm(θ,φ): exact hydrogenic solution of the Schrödinger equation whose Z_eff for every subshell is fitted to a
+   self-consistent atom (LDA + self-interaction correction), so sizes and the in/out order of the shells are physical
+   (exact for H and one-electron ions; the standard single-particle model for many-electron atoms).
+   The solver writes ρ = |ψ|² into a spherical-coordinate 3D texture (RGBA16F); the fragment shader
+   marches it with adaptive steps. Sizes are to scale inside the atom; the whole atom is fitted to the view.
+   ===================================================================== */
+/* ---- TRUE MODE core: exact hydrogenic wavefunctions + spherical-grid solver (pure JS, no DOM) ---- */
+const TrueCore = (function(){
+'use strict';
+const PI = Math.PI, TAU = 2*PI;
+const P_RAD = 2.0;                       // radial grid law: r = Rg * u^P_RAD  (cells dense at the nucleus, ~1% steps far out)
+const FACT = [1]; for(let i = 1; i <= 34; i++) FACT[i] = FACT[i-1]*i;
+
+/* Generalised Laguerre L_k^a(x) by the stable upward three-term recurrence. */
+function lagL(k, a, x){
+  if(k === 0) return 1;
+  let p0 = 1, p1 = 1 + a - x;
+  for(let i = 1; i < k; i++){ const p2 = ((2*i + 1 + a - x)*p1 - (i + a)*p0)/(i + 1); p0 = p1; p1 = p2; }
+  return p1;
+}
+/* Normalised hydrogenic radial function R_nl(r) for nuclear charge Z, atomic units (a0 = 1):
+   R = sqrt[(2Z/n)^3 (n-l-1)! / (2n (n+l)!)] e^{-rho/2} rho^l L_{n-l-1}^{2l+1}(rho),  rho = 2Zr/n.
+   It solves  -1/2 u'' + [l(l+1)/(2r^2) - Z/r] u = -Z^2/(2n^2) u  with u = r R. */
+function radialR(n, l, Z, r){
+  const rho = 2*Z*r/n;
+  const norm = Math.sqrt(Math.pow(2*Z/n, 3)*FACT[n-l-1]/(2*n*FACT[n+l]));
+  return norm*Math.exp(-rho/2)*Math.pow(rho, l)*lagL(n-l-1, 2*l+1, rho);
+}
+
+/* Real (cubic) spherical harmonics, orthonormal over the sphere. Axes: polar axis = z.
+   Order matches the app's orbital lists:  p: x y z | d: xz yz xy x2-y2 z2 | f: z3 xz2 yz2 z(x2-y2) xyz x(x2-3y2) y(3x2-y2) */
+const K0 = 0.5/Math.sqrt(PI), K1 = Math.sqrt(3/(4*PI)), K2a = 0.5*Math.sqrt(15/PI), K2b = 0.25*Math.sqrt(15/PI), K2c = 0.25*Math.sqrt(5/PI);
+const K3a = 0.25*Math.sqrt(7/PI), K3b = 0.25*Math.sqrt(21/(2*PI)), K3c = 0.25*Math.sqrt(105/PI), K3d = 0.5*Math.sqrt(105/PI), K3e = 0.25*Math.sqrt(35/(2*PI));
+function angularFn(l, idx){
+  if(l === 0) return ()=>K0;
+  if(l === 1) return idx === 0 ? (x)=>K1*x : idx === 1 ? (x,y)=>K1*y : (x,y,z)=>K1*z;
+  if(l === 2) switch(idx){
+    case 0: return (x,y,z)=>K2a*x*z;
+    case 1: return (x,y,z)=>K2a*y*z;
+    case 2: return (x,y)=>K2a*x*y;
+    case 3: return (x,y)=>K2b*(x*x - y*y);
+    default: return (x,y,z)=>K2c*(3*z*z - 1);
+  }
+  switch(idx){
+    case 0: return (x,y,z)=>K3a*z*(5*z*z - 3);
+    case 1: return (x,y,z)=>K3b*x*(5*z*z - 1);
+    case 2: return (x,y,z)=>K3b*y*(5*z*z - 1);
+    case 3: return (x,y,z)=>K3c*z*(x*x - y*y);
+    case 4: return (x,y,z)=>K3d*x*y*z;
+    case 5: return (x,y)=>K3e*x*(x*x - 3*y*y);
+    default: return (x,y)=>K3e*y*(3*x*x - y*y);
+  }
+}
+
+/* Slater's rules. Kept only as a fallback: they give 2s and 2p the SAME Z_eff, and for equal Z_eff a hydrogenic 2s is always larger than 2p
+   (<r> = [3n^2 - l(l+1)]/2Z), which is the wrong order for B..Ne (real 2p lies outside 2s). zeffFor() below is what True mode uses. */
+function slaterZeff(subs, Z, n, l){
+  let S = 0; const gk = (a, b)=>a*10 + (b <= 1 ? 0 : b), tk = gk(n, l);
+  for(const s of subs){
+    let c = s.count; const k = gk(s.n, s.l);
+    if(k === tk){ if(s.l === l) c -= 1; S += c*(n === 1 ? 0.30 : 0.35); }
+    else if(l <= 1){ if(s.n === n - 1) S += c*0.85; else if(s.n < n - 1) S += c; }
+    else if(k < tk) S += c;
+  }
+  return Math.max(1, Z - S);
+}
+/* Exact hydrogenic expectation value <r> = [3n^2 - l(l+1)] / (2Z)  (a0). */
+const meanR = (n, l, Z)=>(3*n*n - l*(l + 1))/(2*Z);
+
+/* Radius that encloses `frac` of the radial probability r^2 R^2 dr. */
+function radiusEnclosing(n, l, Z, frac){
+  const rb = (3*n*n + 12*n + 10)/Z, N = 6000, dr = rb/N;
+  let cum = 0, prevP = 0, prevR = 0;
+  for(let i = 1; i <= N; i++){
+    const r = i*dr, R = radialR(n, l, Z, r), P = r*r*R*R, add = 0.5*(P + prevP)*dr;
+    if(cum + add >= frac) return prevR + dr*(frac - cum)/Math.max(add, 1e-300);
+    cum += add; prevP = P; prevR = r;
+  }
+  return rb;
+}
+
+/* float32 -> IEEE half (round to nearest) for RGBA16F upload. */
+const _f = new Float32Array(1), _u = new Uint32Array(_f.buffer);
+function toHalf(v){
+  _f[0] = v; const x = _u[0];
+  const sign = (x >>> 16) & 0x8000; let exp = (x >>> 23) & 0xff; const man = x & 0x7fffff;
+  if(exp === 0xff) return sign | 0x7c00 | (man ? 0x200 : 0);
+  exp = exp - 127 + 15;
+  if(exp >= 31) return sign | 0x7c00;
+  if(exp <= 0){
+    if(exp < -10) return sign;
+    const m = man | 0x800000, shift = 14 - exp; let h = m >> shift;
+    if((m >> (shift - 1)) & 1) h++;
+    return sign | h;
+  }
+  let h = sign | (exp << 10) | (man >> 13);
+  if(man & 0x1000) h++;
+  return h;
+}
+
+/* Build the solver job.
+   spec = { orbs:[{n,l,idx,occ,Z,rgb:[r,g,b]}], NR, NT, NP, frac, phase, pos:[r,g,b], neg:[r,g,b] }
+   Texture layout (WebGL x,y,z): x = radius index i, y = polar index j, z = azimuth index k (NP+1 slabs, last = copy of first).
+   Every voxel stores RGBA = ( sum w*rho*colour , sum w*rho ),  rho = |psi|^2 = (R_nl(r) Y(theta,phi))^2,
+   w = occupancy / max(rho of that orbital): each orbital is individually normalised to peak 1 (per-orbital brightness). */
+function makeJob(spec){
+  const NR = spec.NR, NT = spec.NT, NP = spec.NP, frac = spec.frac || 0.9995, phase = !!spec.phase;
+  const pos = spec.pos || [1, 0.3, 0.18], neg = spec.neg || [0.18, 0.5, 1];
+  const subMap = new Map(), subs = [], O = [];
+  for(const o of spec.orbs){
+    const key = o.n + '_' + o.l + '_' + o.Z.toFixed(6);
+    let s = subMap.get(key);
+    if(!s){ s = { n:o.n, l:o.l, Z:o.Z, rEnc:radiusEnclosing(o.n, o.l, o.Z, frac), R:null, i0:0, i1:-1, maxR2:0 }; subMap.set(key, s); subs.push(s); }
+    O.push({ s, f:angularFn(o.l, o.idx), occ:o.occ, rgb:o.rgb, w:0 });
+  }
+  let Rg = 0; for(const s of subs) Rg = Math.max(Rg, s.rEnc);
+  const rAt = i=>Rg*Math.pow((i + 0.5)/NR, P_RAD);
+  for(const s of subs){
+    s.R = new Float64Array(NR); let mx = 0;
+    for(let i = 0; i < NR; i++){ const v = radialR(s.n, s.l, s.Z, rAt(i)); s.R[i] = v; if(Math.abs(v) > mx) mx = Math.abs(v); }
+    const thr = mx*1e-5; let i0 = -1, i1 = -1;
+    for(let i = 0; i < NR; i++) if(Math.abs(s.R[i]) >= thr){ if(i0 < 0) i0 = i; i1 = i; }
+    s.i0 = Math.max(0, i0); s.i1 = i1;
+    let m2 = 0;   // peak of R^2 on a 4x finer radial scan (incl. r = 0)
+    for(let k = 0; k <= 4*NR; k++){ const v = radialR(s.n, s.l, s.Z, Rg*Math.pow(k/(4*NR), P_RAD)); if(v*v > m2) m2 = v*v; }
+    s.maxR2 = m2;
+  }
+  for(const o of O){   // peak of Y^2 on a 1-degree scan
+    let m2 = 0;
+    for(let a = 0; a <= 180; a++){ const t = a*PI/180, st = Math.sin(t), ct = Math.cos(t);
+      for(let b = 0; b < 360; b++){ const p = b*PI/180, v = o.f(st*Math.cos(p), st*Math.sin(p), ct); if(v*v > m2) m2 = v*v; } }
+    o.w = o.occ/(o.s.maxR2*m2);
+  }
+  const sinT = new Float64Array(NT), cosT = new Float64Array(NT);
+  for(let j = 0; j < NT; j++){ const t = PI*(j + 0.5)/NT; sinT[j] = Math.sin(t); cosT[j] = Math.cos(t); }
+  const slabLen = NR*NT*4, data = new Uint16Array(slabLen*(NP + 1)), slab = new Float32Array(slabLen);
+  const now = ()=>(typeof performance !== 'undefined' ? performance : Date).now();
+  let k = 0;
+  const job = {
+    Rg, NR, NT, NP, data, subs, orbs:O,
+    get progress(){ return k/NP; },
+    get done(){ return k >= NP; },
+    /* process azimuth slabs until the time budget (ms) is used; returns true when finished */
+    run(budgetMs){
+      const t0 = now();
+      while(k < NP){
+        slab.fill(0);
+        const cp = Math.cos(TAU*k/NP), sp = Math.sin(TAU*k/NP);
+        for(let j = 0; j < NT; j++){
+          const x = sinT[j]*cp, y = sinT[j]*sp, z = cosT[j], base = j*NR*4;
+          for(let q = 0; q < O.length; q++){
+            const o = O[q], yv = o.f(x, y, z);
+            if(yv < 1e-12 && yv > -1e-12) continue;
+            const s = o.s, Rt = s.R, w = o.w;
+            if(phase){
+              for(let i = s.i0; i <= s.i1; i++){
+                const v = Rt[i]*yv, rho = w*v*v, p = base + i*4, c = v >= 0 ? pos : neg;
+                slab[p] += rho*c[0]; slab[p+1] += rho*c[1]; slab[p+2] += rho*c[2]; slab[p+3] += rho;
+              }
+            } else {
+              const c = o.rgb, cr = c[0], cg = c[1], cb = c[2];
+              for(let i = s.i0; i <= s.i1; i++){
+                const v = Rt[i]*yv, rho = w*v*v, p = base + i*4;
+                slab[p] += rho*cr; slab[p+1] += rho*cg; slab[p+2] += rho*cb; slab[p+3] += rho;
+              }
+            }
+          }
+        }
+        const off = k*slabLen;
+        for(let n = 0; n < slabLen; n++) data[off + n] = toHalf(slab[n]);
+        k++;
+        if(now() - t0 > budgetMs) break;
+      }
+      if(k >= NP && !job._ghost){ data.copyWithin(NP*slabLen, 0, slabLen); job._ghost = true; }   // periodic seam slab (phi = 2*pi)
+      return k >= NP;
+    }
+  };
+  return job;
+}
+
+
+/* ---- exact Monte-Carlo sampling of |psi|^2 for point clouds ---- */
+function rngOf(seed){ let a = (seed*2654435761 + 0x9E3779B9) >>> 0; return ()=>{ a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }
+const _my2 = new Map();
+function maxY2(l, idx){
+  const k = l + '_' + idx; if(_my2.has(k)) return _my2.get(k);
+  const f = angularFn(l, idx); let m = 0;
+  for(let a = 0; a <= 180; a++){ const t = a*PI/180, st = Math.sin(t), ct = Math.cos(t);
+    for(let b = 0; b < 360; b++){ const p = b*PI/180, v = f(st*Math.cos(p), st*Math.sin(p), ct); if(v*v > m) m = v*v; } }
+  _my2.set(k, m*1.0005); return m*1.0005;
+}
+/* inverse-CDF sampler for the radial probability r^2 R^2 dr on [0, Rg] */
+function radialSampler(n, l, Z, Rg){
+  const N = 4096, cdf = new Float64Array(N + 1), rs = new Float64Array(N + 1); let prev = 0;
+  for(let i = 0; i <= N; i++){ const r = Rg*(i/N)*(i/N); rs[i] = r; const R = radialR(n, l, Z, r), P = r*r*R*R;
+    if(i > 0) cdf[i] = cdf[i-1] + 0.5*(P + prev)*(r - rs[i-1]); prev = P; }
+  const tot = cdf[N];
+  return u=>{ const y = u*tot; let lo = 0, hi = N; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(cdf[m] <= y) lo = m; else hi = m; }
+    const d = cdf[hi] - cdf[lo]; return rs[lo] + (d > 0 ? (y - cdf[lo])/d : 0)*(rs[hi] - rs[lo]); };
+}
+/* count points of orbital o={n,l,idx,Z}; positions in a0 (Float32 xyz); sign[i] = +1/-1 sign of psi if wantSign */
+function sampleOrbital(o, Rg, count, seed, wantSign, rsamp){
+  const rnd = rngOf(seed), f = angularFn(o.l, o.idx), m2 = maxY2(o.l, o.idx), rs = rsamp || radialSampler(o.n, o.l, o.Z, Rg);
+  const pos = new Float32Array(count*3), sign = wantSign ? new Int8Array(count) : null;
+  for(let i = 0; i < count; i++){
+    let x, y, z;
+    for(;;){ z = 2*rnd() - 1; const ph = TAU*rnd(), s = Math.sqrt(1 - z*z); x = s*Math.cos(ph); y = s*Math.sin(ph); const v = f(x, y, z); if(rnd()*m2 < v*v) { if(wantSign) sign[i] = v >= 0 ? 1 : -1; break; } }
+    const r = rs(rnd()); pos[3*i] = x*r; pos[3*i+1] = y*r; pos[3*i+2] = z*r;
+    if(wantSign && radialR(o.n, o.l, o.Z, r) < 0) sign[i] = -sign[i];
+  }
+  return { pos, sign };
+}
+
+/* ---- outer isosurface radius of an orbital (90 %-probability boundary) for the mesh styles ---- */
+function makeShape(o, scale, probFrac){
+  const f = angularFn(o.l, o.idx), rb = (3*o.n*o.n + 12*o.n + 10)/o.Z, N = 3000;
+  const R2 = new Float64Array(N + 1), M = new Float64Array(N + 1);
+  for(let i = 0; i <= N; i++){ const r = rb*(i/N)*(i/N), v = radialR(o.n, o.l, o.Z, r); R2[i] = v*v; }
+  M[N] = R2[N]; for(let i = N - 1; i >= 0; i--) M[i] = Math.max(R2[i], M[i+1]);          // suffix max: outer envelope of R^2
+  const Rg = radiusEnclosing(o.n, o.l, o.Z, 0.9995), cnt = 6000;
+  const { pos } = sampleOrbital(o, Rg, cnt, 12345 + o.n*97 + o.l*13 + o.idx, false);
+  const rho = new Float64Array(cnt);
+  for(let i = 0; i < cnt; i++){ const x = pos[3*i], y = pos[3*i+1], z = pos[3*i+2], r = Math.hypot(x, y, z), v = radialR(o.n, o.l, o.Z, r)*f(x/r, y/r, z/r); rho[i] = v*v; }
+  rho.sort(); const level = rho[Math.floor(cnt*(1 - (probFrac || 0.9)))];                   // 90 % of the probability lies where rho >= level
+  const radius = (x, y, z)=>{
+    const v = f(x, y, z), y2 = v*v; if(y2 < 1e-14) return 0;
+    const q = level/y2; if(q > M[0]) return 0;
+    let lo = 0, hi = N; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(M[m] >= q) lo = m; else hi = m; }
+    const d = M[lo] - M[hi], t = d > 0 ? (M[lo] - q)/d : 0, ri = rb*(lo/N)*(lo/N), rj = rb*(hi/N)*(hi/N);
+    return (ri + t*(rj - ri))*scale;
+  };
+  let rMax = 1e-9; for(let a = 0; a <= 90; a++){ const th = a*PI/90, st = Math.sin(th), ct = Math.cos(th); for(let b = 0; b < 180; b++){ const ph = b*PI/90; const r = radius(st*Math.cos(ph), st*Math.sin(ph), ct); if(r > rMax) rMax = r; } }
+  return { radius, rMax, level };
+}
+
+/* ---- Self-consistent atom: real subshell sizes and ordering ------------------------------------------------------------------
+   Central-field (spherically averaged) Kohn-Sham atom in atomic units: LDA (Dirac exchange + Perdew-Zunger correlation) with the
+   Perdew-Zunger self-interaction correction applied orbital by orbital (V_a = V_LDA - V_H[rho_a] - v_xc[rho_a]), so every orbital keeps
+   its own -1/r tail and penetration/shielding decide who is inside whom (2s inside 2p, 4s outside 3d, 4f buried under 5s5p, ...).
+   Radial grid x = ln r, y = P/sqrt(r): tridiagonal generalised eigenproblem, solved by Sturm-count bisection + inverse iteration.
+   Check against Hartree-Fock <r> (a0): Li 2s 3.90 (3.87), C 2s 1.59 (1.59) / 2p 1.74 (1.71), Ar 3p 1.69, K 4s 4.95. Non-relativistic.
+   Cost: 0.05-0.4 s once per configuration, cached. */
+const _scfCache = new Map();
+function scfRadii(subs, Z){
+  const key = Z + ':' + subs.map(s=>s.n + '.' + s.l + '.' + s.count).join(',');
+  if(_scfCache.has(key)) return _scfCache.get(key);
+  const out = new Map();
+  try{
+    const rmin = 2e-6/Math.max(Z, 1), rmax = 90, N = 1300, h = Math.log(rmax/rmin)/(N - 1), x0 = Math.log(rmin);
+    const r = new Float64Array(N), x = new Float64Array(N);
+    for(let i = 0; i < N; i++){ x[i] = x0 + i*h; r[i] = Math.exp(x[i]); }
+    const Ne = subs.reduce((a, s)=>a + s.count, 0), off = -0.5/(h*h);
+    const orb = subs.map(s=>({ n:s.n, l:s.l, count:s.count, E:0, P2:new Float64Array(N) }));
+    for(const o of orb){   // start: hydrogenic-like densities with crude screening
+      const a = Math.max(1, Z - 0.5*(Ne - 1))/o.n; let nm = 0;
+      for(let i = 0; i < N; i++){ const p = Math.pow(r[i], o.l + 1)*Math.exp(-a*r[i]); o.P2[i] = p*p; nm += p*p*r[i]*h; }
+      for(let i = 0; i < N; i++) o.P2[i] /= nm;
+    }
+    const hartree = nd=>{   // V_H(r) = (1/r) int_0^r nd + int_r^inf nd/r'   (nd = 4 pi r^2 rho)
+      const V = new Float64Array(N), T = new Float64Array(N); let c = 0, t = 0;
+      for(let i = N - 1; i >= 0; i--){ t += nd[i]*h; T[i] = t; }
+      for(let i = 0; i < N; i++){ c += nd[i]*r[i]*h; V[i] = c/r[i] + T[i]; }
+      return V;
+    };
+    const vxc = rho=>{   // unpolarised LDA exchange + Perdew-Zunger correlation potential
+      const rs = Math.pow(3/(4*PI*Math.max(rho, 1e-30)), 1/3), vx = -Math.pow(3*rho/PI, 1/3); let vc;
+      if(rs >= 1){ const sq = Math.sqrt(rs), ec = -0.1423/(1 + 1.0529*sq + 0.3334*rs); vc = ec*(1 + 7/6*1.0529*sq + 4/3*0.3334*rs)/(1 + 1.0529*sq + 0.3334*rs); }
+      else { const lr = Math.log(rs); vc = 0.0311*lr + (-0.048 - 0.0311/3) + 2/3*0.0020*rs*lr + (2*(-0.0116) - 0.0020)/3*rs; }
+      return vx + vc;
+    };
+    const A = new Float64Array(N), B = new Float64Array(N), dg = new Float64Array(N), rhs = new Float64Array(N), z = new Float64Array(N), y = new Float64Array(N);
+    for(let i = 0; i < N; i++) B[i] = r[i]*r[i];
+    function solve(l, k, V){
+      for(let i = 0; i < N; i++) A[i] = 1/(h*h) + 0.5*(l + 0.5)*(l + 0.5) + B[i]*V[i];
+      const cnt = E=>{ let c = 0, d = A[0] - E*B[0]; if(d < 0) c++; for(let i = 1; i < N; i++){ d = (A[i] - E*B[i]) - off*off/(d || 1e-300); if(d < 0) c++; } return c; };
+      let lo = -0.6*Z*Z - 5, hi = 0;
+      for(let it = 0; it < 55; it++){ const m = 0.5*(lo + hi); if(cnt(m) > k) hi = m; else lo = m; }
+      const E = 0.5*(lo + hi), Es = E - 1e-7*(1 + Math.abs(E));
+      for(let i = 0; i < N; i++) y[i] = Math.exp(-0.3*Math.abs(x[i] - x[N >> 1]));
+      for(let pass = 0; pass < 3; pass++){
+        for(let i = 0; i < N; i++) rhs[i] = B[i]*y[i];
+        dg[0] = A[0] - Es*B[0];
+        for(let i = 1; i < N; i++){ const w = off/dg[i-1]; dg[i] = (A[i] - Es*B[i]) - w*off; rhs[i] -= w*rhs[i-1]; }
+        z[N-1] = rhs[N-1]/dg[N-1]; for(let i = N - 2; i >= 0; i--) z[i] = (rhs[i] - off*z[i+1])/dg[i];
+        let nrm = 0; for(let i = 0; i < N; i++) nrm += z[i]*z[i]*B[i]*h; nrm = Math.sqrt(nrm);
+        for(let i = 0; i < N; i++) y[i] = z[i]/nrm;
+      }
+      let nn = 0; for(let i = 0; i < N; i++) nn += y[i]*y[i]*B[i]*h;
+      const P2 = new Float64Array(N); for(let i = 0; i < N; i++) P2[i] = y[i]*y[i]*r[i]/nn;   // P^2 = y^2 r / norm
+      return { E, P2 };
+    }
+    const mix = 0.4;
+    for(let it = 0; it < 160; it++){
+      const nd = new Float64Array(N); for(const o of orb) for(let i = 0; i < N; i++) nd[i] += o.count*o.P2[i];
+      const VH = hartree(nd), Vt = new Float64Array(N);
+      for(let i = 0; i < N; i++) Vt[i] = -Z/r[i] + VH[i] + vxc(nd[i]/(4*PI*B[i]));
+      let dmax = 0;
+      for(const o of orb){
+        const Va = hartree(o.P2); for(let i = 0; i < N; i++) Va[i] = Vt[i] - Va[i] + Math.pow(6*o.P2[i]/(4*PI*B[i])/PI, 1/3);   // remove self-interaction
+        const q = solve(o.l, o.n - o.l - 1, Va); o.E = q.E;
+        for(let i = 0; i < N; i++){ const d = Math.abs(q.P2[i] - o.P2[i])*r[i]; if(d > dmax) dmax = d; o.P2[i] = (1 - mix)*o.P2[i] + mix*q.P2[i]; }
+      }
+      if(dmax < 1e-5) break;
+    }
+    for(const o of orb){ let m = 0; for(let i = 0; i < N; i++) m += o.P2[i]*r[i]*r[i]*h; out.set(o.n + '_' + o.l, { r:m, E:o.E }); }
+  }catch(e){ out.clear(); }
+  _scfCache.set(key, out);
+  return out;
+}
+/* Z_eff to feed the hydrogenic R_nl so that its <r> = [3n^2 - l(l+1)]/(2 Z_eff) equals the self-consistent <r> of that subshell.
+   One electron (H): exact. Unbound / Rydberg-size / failed solve: falls back to Slater. */
+function zeffFor(subs, Z, n, l){
+  if(subs.reduce((a, s)=>a + s.count, 0) === 1) return Z;
+  const q = scfRadii(subs, Z).get(n + '_' + l);
+  if(!q || !(q.E < 0) || !(q.r > 0) || q.r > 25) return slaterZeff(subs, Z, n, l);
+  const z = (3*n*n - l*(l + 1))/(2*q.r);
+  return isFinite(z) ? Math.max(1, z) : slaterZeff(subs, Z, n, l);
+}
+
+return { makeShape, rngOf, maxY2, radialSampler, sampleOrbital, P_RAD, radialR, angularFn, slaterZeff, zeffFor, scfRadii, meanR, radiusEnclosing, toHalf, makeJob, lagL };
+})();
+
+const TRUE_MODE = (function(){
+  const OPT = { color:'orbital', iso:null, isoOrb:null, cut:0, quality:'auto', exp:0, gamma:0.45 };
+  try{ Object.assign(OPT, (JSON.parse(localStorage.getItem('qa2')||'{}').trueMode)||{}); }catch(e){}
+  const QUAL = { fast:0.035, balanced:0.02, high:0.012, max:0.007 };
+  const A0_ANG = 0.529177210903;
+  const gid = id=>document.getElementById(id);
+  let live = null, token = 0, subInfo = [];
+  const isMobile = ()=>window.matchMedia('(max-width:900px)').matches;
+  const qKey = ()=>OPT.quality === 'auto' ? (isMobile() ? 'fast' : 'balanced') : OPT.quality;
+  const rgbOf = hex=>[(hex>>16 & 255)/255, (hex>>8 & 255)/255, (hex & 255)/255];
+  function save(){ try{ const o = JSON.parse(localStorage.getItem('qa2')||'{}'); o.trueMode = OPT; localStorage.setItem('qa2', JSON.stringify(o)); }catch(e){} }
+  function status(t){ const e = gid('true-status'); if(e) e.textContent = t; }
+
+  const VS = `
+    varying vec3 vOrigin; varying vec3 vDir;
+    void main(){
+      vOrigin = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+      vDir = position - vOrigin;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`;
+  const FS = `
+    precision highp float;
+    precision highp sampler3D;
+    uniform sampler3D uVol;
+    uniform float uR, uInvP, uNP, uEmit, uAbs, uGamma, uStepRel, uPixAng, uCut;
+    varying vec3 vOrigin; varying vec3 vDir;
+    float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    // texture axes: x = radius (r = R u^P), y = polar angle / pi, z = azimuth (periodic, one ghost slab)
+    vec4 volAt(vec3 p){
+      float r = length(p);
+      if(r >= uR) return vec4(0.0);
+      float u = pow(r / uR, uInvP);
+      float v = acos(clamp(p.z / max(r, 1e-9), -1.0, 1.0)) * 0.31830988618;
+      float ph = (abs(p.x) + abs(p.y) < 1e-30) ? 0.0 : atan(p.y, p.x) * 0.15915494309;
+      float w = (fract(ph) * uNP + 0.5) / (uNP + 1.0);
+      vec4 s = texture(uVol, vec3(u, v, w));
+      return s * (1.0 - smoothstep(0.93, 1.0, r / uR));
+    }
+    void main(){
+      vec3 ro = vOrigin; vec3 rd = normalize(vDir);
+      float b = dot(ro, rd); float c = dot(ro, ro) - uR * uR; float h = b * b - c;
+      if(h <= 0.0) discard;
+      h = sqrt(h);
+      float t0 = max(-b - h, 0.0); float t1 = -b + h;
+      if(t1 <= 0.0) discard;
+      float jit = hash12(gl_FragCoord.xy);
+      vec3 nrm = normalize(ro + vec3(1e-9));
+      vec3 acc = vec3(0.0); float T = 1.0; float t = t0;
+      for(int i = 0; i < 1000; i++){
+        if(t >= t1) break;
+        vec3 p0 = ro + rd * t;
+        float ds = max(uStepRel * length(p0), t * uPixAng);
+        ds = min(max(ds, 1e-5), uR * 0.05);
+        float ts = t + ds * jit;
+        if(ts < t1){
+          vec3 p = ro + rd * ts;
+          if(!(uCut > 0.5 && dot(p, nrm) > 0.0)){
+            vec4 s = volAt(p);
+            if(s.a > 1e-6){
+              float a = pow(s.a, uGamma);
+              float dl = ds / uR;
+              acc += T * (s.rgb / s.a) * (uEmit * a * dl);
+              T *= exp(-uAbs * a * dl);
+            }
+          }
+        }
+        t += ds;
+        if(T < 0.01) break;
+      }
+      gl_FragColor = vec4(1.0 - exp(-acc), 1.0);
+    }`;
+
+  const supported = ()=>!!(renderer.capabilities && renderer.capabilities.isWebGL2);
+  function unsupported(){
+    state.trueMode = false; const b = gid('btn-true'); if(b) b.classList.remove('on');
+    try{ toast('True mode needs WebGL 2, which this browser does not provide'); }catch(e){}
+  }
+  function failShader(){
+    state.trueMode = false; const b = gid('btn-true'); if(b) b.classList.remove('on');
+    try{ toast('True mode could not compile on this GPU; switched off'); }catch(e){}
+    syncTrueUI(); render({keepView:true});
+  }
+  function applyLive(){
+    if(!live) return;
+    const u = live.mat.uniforms;
+    u.uEmit.value = 6*Math.pow(10, OPT.exp); u.uAbs.value = 0.8; u.uGamma.value = OPT.gamma;
+    u.uStepRel.value = QUAL[qKey()]; u.uCut.value = OPT.cut ? 1 : 0;
+  }
+  function dims(maxN){
+    const heavy = maxN >= 6, mob = isMobile();
+    return mob ? (heavy ? [320, 48, 96] : [224, 64, 112]) : (heavy ? [448, 64, 112] : [320, 80, 144]);
+  }
+
+  const hsv = (h, s, v)=>{ const i = Math.floor(h*6), f = h*6 - i, p = v*(1 - s), q = v*(1 - f*s), t = v*(1 - (1 - f)*s);
+    return [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i % 6]; };
+  const orbitalRGB = k=>hsv((k*0.381966011) % 1, 0.72, 1.0);   // golden-angle hues: neighbouring orbitals never share a colour
+  let ctx = null;   // active only while buildAtom is creating geometry
+
+  /* collect the occupied orbitals (Hund occupancy, self-consistent Z_eff, colours) and apply the Show filter */
+  function analyse(el, subs, excitedInfo){
+    const ov = excitedInfo && excitedInfo.overrideOcc, all = []; let k = 0;
+    subInfo = [];
+    subs.forEach(s=>{
+      const occ = (ov && ov.n === s.n && ov.l === s.l) ? ov.occ : hundOccupancy(s.l, s.count);
+      const Zeff = TrueCore.zeffFor(subs, el.Z, s.n, s.l);
+      const si = { key:s.n + '_' + s.l, n:s.n, l:s.l, count:s.count, Zeff, orbs:[] }; subInfo.push(si);
+      occ.forEach((e, oi)=>{
+        const def = orbitalDefs(s.l)[oi]; if(!e || !def) return;
+        const isSrc = excitedInfo && s.n === excitedInfo.from.n && s.l === excitedInfo.from.l && oi === excitedInfo.from.orbitalIndex;
+        const isTgt = excitedInfo && s.n === excitedInfo.to.n && s.l === excitedInfo.to.l && oi === excitedInfo.to.orbitalIndex;
+        let rgb = OPT.color === 'shell' ? rgbOf(subshellColor(s.n, s.l)) : orbitalRGB(k);
+        if(isSrc) rgb = rgbOf(SP_().excSrc); else if(isTgt) rgb = [1, 1, 1];
+        k++;
+        all.push({ n:s.n, l:s.l, idx:oi, occ:e, Z:Zeff, rgb, key:si.key, name:def.name, serial:k });
+        si.orbs.push({ idx:oi, name:def.name, occ:e, rgb });
+      });
+    });
+    if(OPT.iso && !subInfo.some(x=>x.key === OPT.iso)){ OPT.iso = null; OPT.isoOrb = null; }
+    let orbs = all.filter(o=>!OPT.iso || o.key === OPT.iso);
+    if(OPT.iso && OPT.isoOrb !== null){
+      const f = orbs.filter(o=>o.idx === OPT.isoOrb);
+      if(f.length) orbs = f; else OPT.isoOrb = null;
+    }
+    const Rg = Math.max(...orbs.map(o=>TrueCore.radiusEnclosing(o.n, o.l, o.Z, 0.9995)));
+    return { all, orbs, Rg };
+  }
+  function readout(orbs, Rg){
+    let info = 'Cloud edge (99.95 % of the largest orbital): ' + Rg.toFixed(2) + ' a₀ = ' + (Rg*A0_ANG).toFixed(2) + ' Å.';
+    if(orbs.length && new Set(orbs.map(o=>o.key)).size === 1){
+      const o = orbs[0], nn = o.n - o.l - 1;
+      info += ' ' + o.n + 'spdf'[o.l] + ': Z_eff ' + o.Z.toFixed(2) + ', ⟨r⟩ ' + (TrueCore.meanR(o.n, o.l, o.Z)*A0_ANG).toFixed(3) + ' Å, ' + nn + ' radial + ' + o.l + ' angular node' + ((nn + o.l) === 1 ? '' : 's') + '.';
+      if(OPT.iso) info += ' Enlarged to fill the view.';
+    }
+    if(subInfo.length > 1 && !OPT.iso){   // real radial order of the shells, outermost first
+      const ord = subInfo.slice().sort((a, b)=>TrueCore.meanR(b.n, b.l, b.Zeff) - TrueCore.meanR(a.n, a.l, a.Zeff));
+      info += ' Size order by ⟨r⟩ (outer → inner): ' + ord.slice(0, 7).map(q=>q.n + 'spdf'[q.l]).join(' > ') + (ord.length > 7 ? ' > …' : '') + '.';
+    }
+    const ie = gid('true-info'); if(ie) ie.textContent = info;
+    rebuildChips(); syncChips();
+  }
+
+  /* ---- layer API used by buildAtom and by the sampler / mesh hooks ---- */
+  function begin(el, subs, excitedInfo, extent){
+    const A = analyse(el, subs, excitedInfo);
+    ctx = { scale:extent/A.Rg, Rg:A.Rg, all:A.all, sel:new Set(A.orbs.map(o=>o.key + '_' + o.idx)), rs:new Map(), shapes:new Map(), zeff:new Map() };
+    A.all.forEach(o=>ctx.zeff.set(o.n + '_' + o.l, o.Z));
+    readout(A.orbs, A.Rg);
+    status('Real Schrödinger orbitals · ' + A.orbs.length + ' orbitals');
+  }
+  function end(){ ctx = null; }
+  const active = ()=>!!(ctx && state.trueMode && !state.fourD);
+  const selected = (s, oi)=>!ctx || ctx.sel.has(s.n + '_' + s.l + '_' + oi);
+  function colorFor(n, l, oi, fallback){
+    if(!ctx || OPT.color !== 'orbital') return fallback;
+    const o = ctx.all.find(q=>q.n === n && q.l === l && q.idx === oi); return o ? ((Math.round(o.rgb[0]*255) << 16) | (Math.round(o.rgb[1]*255) << 8) | Math.round(o.rgb[2]*255)) : fallback;
+  }
+  function orbOf(n, l, orb){ const idx = Math.max(0, orbitalDefs(l).indexOf(orb)); return { n, l, idx, Z:ctx.zeff.get(n + '_' + l) || 1 }; }
+  /* exact samples of |psi|^2 in world units */
+  function points(n, l, count, orb){
+    const o = orbOf(n, l, orb), key = n + '_' + l + '_' + o.Z.toFixed(5);
+    if(!ctx.rs.has(key)) ctx.rs.set(key, TrueCore.radialSampler(n, l, o.Z, ctx.Rg));
+    const { pos } = TrueCore.sampleOrbital(o, ctx.Rg, count, n*7919 + l*131 + o.idx*17 + 5, false, ctx.rs.get(key));
+    for(let i = 0; i < pos.length; i++) pos[i] *= ctx.scale;
+    return pos;
+  }
+  /* 90 %-probability boundary surface in world units for Ultra / Surface / Hard */
+  function meshShape(n, l, orb){
+    const o = orbOf(n, l, orb), key = n + '_' + l + '_' + o.idx;
+    if(!ctx.shapes.has(key)) ctx.shapes.set(key, TrueCore.makeShape(o, ctx.scale, 0.9));
+    return ctx.shapes.get(key);
+  }
+  window.__TRUE_HOOK = { active, points, meshShape };
+
+  /* Volumetric + True: build the ray-marched volume */
+  function build(el, subs, excitedInfo, extent){
+    const A = analyse(el, subs, excitedInfo);
+    token++; live = null;
+    const grp = buildVolume(A.orbs, extent, OPT.color === 'phase', A.Rg);
+    readout(A.orbs, A.Rg);
+    return grp;
+  }
+
+  /* ----- volume: spherical-grid |psi|^2 texture, ray-marched ----- */
+  function buildVolume(orbs, extent, phase, RgA){
+    const maxN = Math.max(...orbs.map(o=>o.n)), [NR, NT, NP] = dims(maxN);
+    const job = TrueCore.makeJob({ orbs, NR, NT, NP, frac:0.9995, phase });
+    const tex = new THREE.DataTexture3D(job.data, NR, NT, NP + 1);
+    tex.format = THREE.RGBAFormat; tex.type = THREE.HalfFloatType;
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = tex.wrapT = tex.wrapR = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false; tex.unpackAlignment = 1;
+    const mat = new THREE.ShaderMaterial({
+      uniforms:{ uVol:{value:tex}, uR:{value:extent}, uInvP:{value:1/TrueCore.P_RAD}, uNP:{value:NP}, uEmit:{value:6}, uAbs:{value:0.8},
+                 uGamma:{value:OPT.gamma}, uStepRel:{value:0.02}, uPixAng:{value:0.001}, uCut:{value:0} },
+      vertexShader:VS, fragmentShader:FS, side:THREE.BackSide, transparent:true, depthTest:false, depthWrite:false,
+      blending:THREE.CustomBlending, blendEquation:THREE.AddEquation, blendSrc:THREE.OneFactor, blendDst:THREE.OneFactor
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(extent*2.04, extent*2.04, extent*2.04), mat);
+    mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false;
+    const sz = new THREE.Vector2();
+    mesh.onBeforeRender = (r, sc, cam)=>{ r.getDrawingBufferSize(sz); mat.uniforms.uPixAng.value = 2*Math.tan(cam.fov*Math.PI/360)/Math.max(1, sz.y); };
+    const my = ++token; live = { mat, job, mesh };
+    mat.addEventListener('dispose', ()=>{ tex.dispose(); if(token === my) token++; if(live && live.mat === mat) live = null; });
+    applyLive();
+    const t0 = performance.now();
+    status('Solving ' + orbs.length + ' orbital' + (orbs.length > 1 ? 's' : '') + '…');
+    (function step(){
+      if(my !== token) return;
+      const done = job.run(12);
+      if(!done){ status('Solving ' + orbs.length + ' orbitals… ' + Math.round(job.progress*100) + '%'); setTimeout(step, 0); return; }
+      tex.needsUpdate = true; mesh.visible = true;
+      status('Ready · ' + orbs.length + ' orbitals · ' + NR + '×' + NT + '×' + NP + ' grid · ' + Math.round(performance.now() - t0) + ' ms');
+      setTimeout(()=>{ try{ const pr = renderer.properties.get(mat).currentProgram; if(my === token && pr && pr.diagnostics && pr.diagnostics.runnable === false) failShader(); }catch(e){} }, 900);
+    })();
+    const g = new THREE.Group(); g.add(mesh); return g;
+  }
+
+  /* ---------- picker UI ---------- */
+  const LN = 'spdf';
+  function chip(label, k, on){ return '<button type="button" class="exchip' + (on ? ' on' : '') + '" data-k="' + k + '" aria-pressed="' + on + '">' + label + '</button>'; }
+  function rebuildChips(){
+    const a = gid('true-iso'), b = gid('true-iso-orb'); if(!a || !b) return;
+    a.innerHTML = chip('All', '', !OPT.iso) + subInfo.map(s=>chip(s.n + LN[s.l], s.key, OPT.iso === s.key)).join('');
+    const cur = subInfo.find(s=>s.key === OPT.iso);
+    b.style.display = cur && cur.orbs.length > 1 ? '' : 'none';
+    b.innerHTML = cur ? chip('all', '', OPT.isoOrb === null) + cur.orbs.map(o=>chip(o.name, o.idx, OPT.isoOrb === o.idx)).join('') : '';
+  }
+  function syncChips(){
+    const pk = gid('true-picker'); if(!pk) return;
+    pk.querySelectorAll('[data-g]').forEach(box=>{
+      box.querySelectorAll('.exchip').forEach(c=>{
+        const g = box.dataset.g, v = g === 'color' ? OPT.color : g === 'cut' ? String(OPT.cut) : OPT.quality;
+        const on = c.dataset.k === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
+      });
+    });
+    const vo = gid('true-vol-only'); if(vo) vo.style.display = state.volumetric ? '' : 'none';
+    const pc = pk.querySelector('[data-k="phase"]'); if(pc) pc.style.display = state.volumetric ? '' : 'none';
+    if(!state.volumetric && OPT.color === 'phase') OPT.color = 'orbital';
+    gid('true-exp').value = OPT.exp; gid('true-gamma').value = OPT.gamma;
+    gid('true-exp-v').textContent = Math.pow(10, OPT.exp).toFixed(2) + '×'; gid('true-gamma-v').textContent = OPT.gamma.toFixed(2) + (OPT.gamma >= 0.995 ? ' (linear |ψ|²)' : '');
+  }
+  (function wire(){
+    const pk = gid('true-picker'); if(!pk) return;
+    pk.addEventListener('click', e=>{
+      const c = e.target.closest('.exchip'); if(!c) return;
+      const id = c.parentNode.id, g = c.parentNode.dataset.g, k = c.dataset.k;
+      if(id === 'true-iso'){ OPT.iso = k || null; OPT.isoOrb = null; save(); render({keepView:true}); return; }
+      if(id === 'true-iso-orb'){ OPT.isoOrb = k === '' ? null : +k; save(); render({keepView:true}); return; }
+      if(g === 'color'){ if(OPT.color !== k){ OPT.color = k; save(); syncChips(); render({keepView:true}); } return; }
+      if(g === 'cut'){ OPT.cut = +k; } else if(g === 'q'){ OPT.quality = k; }
+      save(); syncChips(); applyLive();
+    });
+    gid('true-exp').addEventListener('input', e=>{ OPT.exp = +e.target.value; syncChips(); applyLive(); save(); });
+    gid('true-gamma').addEventListener('input', e=>{ OPT.gamma = +e.target.value; syncChips(); applyLive(); save(); });
+    syncChips();
+  })();
+
+  return { build, begin, end, selected, colorFor, supported, unsupported, OPT, syncChips };
+})();
+
+function syncTrueUI(){
+  const pk = document.getElementById('true-picker'); if(!pk) return;
+  pk.style.display = (state.trueMode && state.mode !== 'molecule') ? '' : 'none';
+  const n = document.getElementById('true-4d');
+  if(n) n.style.display = state.fourD ? '' : 'none';
+  TRUE_MODE.syncChips();
+}
+
 let POINT_BUDGET = window.matchMedia('(max-width:900px)').matches ? 2500000 : 6000000;   // Smart Quality (Q) rewrites this per level
 function buildAtom(Z){
   const el = ELEMENT_BY_Z[Z];
@@ -4265,6 +4888,14 @@ function buildAtom(Z){
     if(ex){ subs = ex.subs; excitedInfo = ex; }
   }
 
+  if(state.trueMode && !TRUE_MODE.supported() && state.volumetric){ TRUE_MODE.unsupported(); }
+  if(state.trueMode && state.volumetric && TRUE_MODE.supported()){   // Volumetric + True: ray-marched |psi|^2 volume
+    state.densityScale = 1;
+    g.add(TRUE_MODE.build(el, subs, excitedInfo, Math.max(...subs.map(s=>subshellOuterRadius(s.n,s.l)))));
+    return { group:g, excitedInfo };
+  }
+  if(state.trueMode) TRUE_MODE.begin(el, subs, excitedInfo, Math.max(...subs.map(s=>subshellOuterRadius(s.n,s.l))));   // real orbital shapes for every point / mesh style
+
   // Point budget: plan every orbital's count first so a high density request can
   // be scaled down uniformly instead of freezing the GPU on heavy atoms.
   const dens = state.density;
@@ -4280,6 +4911,7 @@ function buildAtom(Z){
     const occ = (ov && ov.n===s.n && ov.l===s.l) ? ov.occ : hundOccupancy(s.l, s.count); // Hund's rule occupancy per orbital
     occ.forEach((e, oi)=>{
       if(!e || !orbitalDefs(s.l)[oi]) return;
+      if(state.trueMode && !TRUE_MODE.selected(s, oi)) return;
       const count = Math.max(Math.round(6000*dens), Math.round(total*e/s.count));
       plan.push({s, oi, count});
       if(!(state.ultra||state.surface||state.hard)) planned += count;
@@ -4321,6 +4953,7 @@ function buildAtom(Z){
     let color = state.realImage ? realModeColor(s.n, s.l) : subshellColor(s.n, s.l);
     if(useRainbow) color = rainbowShellColor(state.rainbow==='radial' || state.rainbow==='angular' || state.rainbow==='ember' ? Math.min(1, Math.log(1+subshellOuterRadius(s.n,s.l)/A_SCALE)/Math.log(1+extent/A_SCALE)) : shellT(s), state.rainbow);   // meshes / fallback
     if(useRainbow && state.rainbow==='warm') color = rainbowShellColor(wi, 'warm');
+    if(state.trueMode && !state.realImage) color = TRUE_MODE.colorFor(s.n, s.l, oi, color);
     if(isExcitedSource) color = SP_().excSrc;   // amber: the orbital the electron is leaving
     if(isExcitedTarget) color = 0xffffff;   // white: the orbital the electron arrives in
     const orb = orbitalDefs(s.l)[oi];
@@ -4372,6 +5005,7 @@ function buildAtom(Z){
     g.add(tagShell(new THREE.Points(geo, jitterPatch(coreMat, zoomExp)), s.n));
   });
 
+  TRUE_MODE.end();
   return { group:g, excitedInfo };
 }
 
@@ -5311,6 +5945,8 @@ function styleToggle(key){
   });
 }
 Object.keys(STYLE_EXCL).forEach(styleToggle);
+toggleBtn('btn-true', on=>{ state.trueMode = on; syncTrueUI(); render(); });   // True mode: independent physics layer
+
 
 /* ---- Hard mode: reveal (solid / cutaway / half / glass), shell peel, colour theme. All live: no rebuild. ---- */
 const HC = { view:3, theme:'prism', peel:99, peelAll:true, ver:0, off:new Set() };   // default view 3 = Glass: every layer visible
@@ -5558,7 +6194,7 @@ const store = {
   get(){ try{ return JSON.parse(localStorage.getItem('qa2')||'{}'); }catch(e){ return {}; } },
   set(o){ try{ localStorage.setItem('qa2', JSON.stringify(Object.assign(store.get(), o))); }catch(e){} }
 };
-const TOGGLES = ['btn-antimatter','btn-realimage','btn-grid','btn-smooth','btn-ultra','btn-surface','btn-hard','btn-volumetric','btn-excited'];
+const TOGGLES = ['btn-antimatter','btn-realimage','btn-grid','btn-smooth','btn-ultra','btn-surface','btn-hard','btn-volumetric','btn-true','btn-excited'];
 /* -- Real Image colour type (rainbow parameter) -- */
 const rbBtns = document.querySelectorAll('#rb-btns .cbtn'), rbVal = $('rb-val'), rbNote = $('rb-note');
 const RB_NOTES = {
@@ -5587,7 +6223,7 @@ function setRainbow(t, save){
   if(state.realImage) render({keepView:true});
 }
 rbBtns.forEach(b=>b.addEventListener('click', ()=>setRainbow(b.dataset.rb)));
-document.addEventListener('click', e=>{ if(e.target.closest('#btn-realimage,#btn-ultra,#btn-surface,#btn-hard,#mode-atoms,#mode-molecules,#mode-4d,#mode-nd')) setTimeout(()=>{ updateRainbowUI(); syncHardUI(); },0); });
+document.addEventListener('click', e=>{ if(e.target.closest('#btn-realimage,#btn-ultra,#btn-surface,#btn-hard,#btn-true,#btn-volumetric,#mode-atoms,#mode-molecules,#mode-4d,#mode-nd')) setTimeout(()=>{ updateRainbowUI(); syncHardUI(); syncTrueUI(); },0); });
 { const sv = store.get(); if(sv.rainbow && RAINBOW_TYPES[sv.rainbow]) state.rainbow = sv.rainbow; updateRainbowUI(); }
 /* -- Page theme parameter panel -- */
 const PG_PARAMS = [
