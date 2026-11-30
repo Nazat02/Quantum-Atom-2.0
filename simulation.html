@@ -131,7 +131,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 #em-legend .em-more{display:none}
 @media(max-width:900px){
   /* phones: floating legend collapses to a one-line pill under the top bar (tap to expand) so it never covers the atom */
-  #em-legend:not(.inline){top:calc(env(safe-area-inset-top,0px) + 66px);bottom:auto;pointer-events:auto;cursor:pointer;padding:6px 12px;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(10,6,3,.72)}
+  #em-legend:not(.inline){top:calc(env(safe-area-inset-top,0px) + 66px);bottom:auto;pointer-events:auto;cursor:pointer;padding:6px 12px;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(var(--sf0-rgb),.72)}
   #em-legend:not(.inline) .em-more{display:inline;color:var(--cx2);margin-left:6px}
   #em-legend:not(.inline) .em-det{display:none}
   #em-legend:not(.inline).open{white-space:normal;padding:10px 12px;max-height:calc(100vh - 220px);overflow-y:auto}
@@ -211,7 +211,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
   #hud .sym{font-size:1.8rem;}
 }
 /* ============ SMART LAYER ============ */
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);transform:translate(-50%,-8px);z-index:90;max-width:calc(100% - 24px);padding:10px 16px;border-radius:10px;font-size:.7rem;letter-spacing:.04em;line-height:1.4;text-align:center;color:var(--hi);background:rgba(14,8,4,.92);border:1px solid var(--cx-40);box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);transform:translate(-50%,-8px);z-index:90;max-width:calc(100% - 24px);padding:10px 16px;border-radius:10px;font-size:.7rem;letter-spacing:.04em;line-height:1.4;text-align:center;color:var(--hi);background:rgba(var(--sf-rgb),.92);border:1px solid var(--cx-40);box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;}
 #toast.show{opacity:1;transform:translate(-50%,0);}
 .empty-note{display:none;padding:22px 10px;text-align:center;font-size:.72rem;line-height:1.7;color:var(--lo);}
 .empty-note.show{display:block;}
@@ -287,15 +287,15 @@ body.m4d #hud-t{display:block;}
 .pt-l{writing-mode:vertical-rl;font-size:.58rem;letter-spacing:.22em;}
 
 /* ---- Tools panel ---- */
-#toolbar{position:absolute;top:16px;right:16px;width:272px;max-height:calc(100% - 32px);z-index:40;display:flex;flex-direction:column;gap:6px;padding:0 10px 14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--cx-40) transparent;background:rgba(14,8,4,.78);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--glass-shadow);}
-.toolbar-toggle{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:52px;margin:0 -10px 2px;padding:0 14px;border:none;border-bottom:1px solid var(--glass-border);border-radius:14px 14px 0 0;background:rgba(14,8,4,.96);color:var(--hi);cursor:pointer;}
+#toolbar{position:absolute;top:16px;right:16px;width:272px;max-height:calc(100% - 32px);z-index:40;display:flex;flex-direction:column;gap:6px;padding:0 10px 14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--cx-40) transparent;background:rgba(var(--sf-rgb),.78);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--glass-shadow);}
+.toolbar-toggle{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:52px;margin:0 -10px 2px;padding:0 14px;border:none;border-bottom:1px solid var(--glass-border);border-radius:14px 14px 0 0;background:rgba(var(--sf-rgb),.96);color:var(--hi);cursor:pointer;}
 .toolbar-toggle .tl{flex:1;text-align:left;font-family:var(--display);font-weight:700;font-size:.95rem;letter-spacing:.18em;}
 .toolbar-toggle .ti{color:var(--cx2);}
 .toolbar-toggle .chev{color:var(--mid);transition:transform .25s;}
 @media(min-width:901px){
   #toolbar.collapsed{width:auto;padding:0;overflow:visible;background:none;border:none;box-shadow:none;}
   #toolbar.collapsed > :not(.toolbar-toggle){display:none;}
-  #toolbar.collapsed .toolbar-toggle{margin:0;min-height:46px;border:1px solid var(--cx-40);border-radius:12px;background:rgba(14,8,4,.9);box-shadow:var(--glass-shadow);}
+  #toolbar.collapsed .toolbar-toggle{margin:0;min-height:46px;border:1px solid var(--cx-40);border-radius:12px;background:rgba(var(--sf-rgb),.9);box-shadow:var(--glass-shadow);}
   #toolbar.collapsed .toolbar-toggle .chev{transform:rotate(90deg);}
 }
 .tg-h{display:flex;align-items:center;gap:8px;flex-shrink:0;margin:10px 2px 0;font-size:.58rem;letter-spacing:.22em;color:var(--cx2);text-transform:uppercase;}
@@ -325,19 +325,19 @@ body.m4d .tg-h.only4d{display:flex !important;}
 #ctrl-body{display:flex;flex-direction:column;gap:14px;padding:12px;border-radius:10px;border:1px solid var(--glass-border);background:rgba(0,0,0,.28);}
 .cbtn{min-width:38px;height:38px;}
 @media(pointer:coarse){.cbtn{min-width:44px;height:44px;}}
-#toolbar::after{content:'';position:sticky;bottom:-14px;display:block;height:18px;margin:-18px -10px -14px;flex-shrink:0;pointer-events:none;background:linear-gradient(transparent,rgba(14,8,4,.9));}
+#toolbar::after{content:'';position:sticky;bottom:-14px;display:block;height:18px;margin:-18px -10px -14px;flex-shrink:0;pointer-events:none;background:linear-gradient(transparent,rgba(var(--sf-rgb),.9));}
 
 /* ---- Mobile: bottom dock + one sheet at a time ---- */
 #dock{display:none;}
 @media(max-width:900px){
-  #dock{display:flex;position:absolute;left:0;right:0;bottom:0;height:var(--dock-h);padding:0 8px env(safe-area-inset-bottom,0px);gap:6px;align-items:center;z-index:50;background:rgba(10,6,3,.94);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border-top:1px solid var(--glass-border);}
+  #dock{display:flex;position:absolute;left:0;right:0;bottom:0;height:var(--dock-h);padding:0 8px env(safe-area-inset-bottom,0px);gap:6px;align-items:center;z-index:50;background:rgba(var(--sf0-rgb),.94);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border-top:1px solid var(--glass-border);}
   .dk{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:none;border-radius:10px;background:none;color:var(--lo);font-size:.56rem;letter-spacing:.1em;cursor:pointer;}
   .dk .ti{width:22px;height:22px;}
   .dk.on{color:#fff;background:var(--cx-18);}
   .dk.on .ti{color:var(--cx2);}
   .dk .badge{position:absolute;top:3px;left:calc(50% + 8px);min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:.54rem;}
   .panel-toggle{display:none;}
-  #left-panel,#toolbar{left:0;right:0;top:auto;bottom:var(--dock-h);width:100%;height:var(--sheet-h);max-height:none;z-index:42;border-radius:18px 18px 0 0;border-left:none;border-right:none;border-bottom:1px solid var(--glass-border);background:rgba(14,8,4,.96);padding-bottom:0;transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s;}
+  #left-panel,#toolbar{left:0;right:0;top:auto;bottom:var(--dock-h);width:100%;height:var(--sheet-h);max-height:none;z-index:42;border-radius:18px 18px 0 0;border-left:none;border-right:none;border-bottom:1px solid var(--glass-border);background:rgba(var(--sf-rgb),.96);padding-bottom:0;transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s;}
   #left-panel.collapsed,#toolbar.collapsed{transform:translateY(calc(100% + var(--dock-h)));visibility:hidden;transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s .32s;}
   #left-panel::before{content:'';position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.28);z-index:2;}
   .ptabs{padding-top:8px;}
@@ -372,8 +372,8 @@ body.m4d .tg-h.only4d{display:flex !important;}
    so all existing JS hooks keep working.
    ===================================================================== */
 :root{
-  --g-surface:linear-gradient(165deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.025) 42%,rgba(255,255,255,.015) 100%),rgba(18,10,5,.50);
-  --g-surface-solid:rgba(18,10,5,.92);
+  --g-surface:linear-gradient(165deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.025) 42%,rgba(255,255,255,.015) 100%),rgba(var(--sf2-rgb),.50);
+  --g-surface-solid:rgba(var(--sf2-rgb),.92);
   --g-blur:blur(28px) saturate(190%);
   --g-line:rgba(255,255,255,.13);
   --g-line-soft:rgba(255,255,255,.075);
@@ -395,17 +395,17 @@ body.m4d .tg-h.only4d{display:flex !important;}
 #toolbar::-webkit-scrollbar{width:6px;}
 #toolbar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:6px;}
 #toolbar::-webkit-scrollbar-thumb:hover{background:var(--cx-40);}
-#toolbar::after{background:linear-gradient(transparent,rgba(18,10,5,.55));margin:-18px -12px -16px;}
+#toolbar::after{background:linear-gradient(transparent,rgba(var(--sf2-rgb),.55));margin:-18px -12px -16px;}
 
 /* ---------- Header ---------- */
 .toolbar-toggle{
   min-height:56px;margin:0 -12px 4px;padding:0 16px;gap:12px;
   border:none;border-bottom:1px solid var(--g-line);border-radius:var(--r-panel) var(--r-panel) 0 0;
-  background:linear-gradient(180deg,rgba(28,15,8,.88),rgba(20,11,6,.72));
+  background:linear-gradient(180deg,rgba(var(--h1-rgb),.88),rgba(var(--h2-rgb),.72));
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   transition:background .2s var(--ease);
 }
-.toolbar-toggle:hover{background:linear-gradient(180deg,rgba(36,19,10,.9),rgba(24,13,7,.76));}
+.toolbar-toggle:hover{background:linear-gradient(180deg,rgba(var(--h1-rgb),.9),rgba(var(--h2-rgb),.76));}
 .toolbar-toggle .ti{width:30px;height:30px;padding:6px;border-radius:9px;color:var(--cx2);
   background:linear-gradient(145deg,var(--cx-18),rgba(255,255,255,.03));border:1px solid var(--cx-40);box-shadow:0 0 14px var(--cx-18);}
 .toolbar-toggle .tl{font-size:var(--fs-title);letter-spacing:.24em;}
@@ -527,13 +527,13 @@ input[type=range]:focus-visible{outline:none;}
 
 /* ---------- Mobile sheets & dock ---------- */
 @media(max-width:900px){
-  #left-panel,#toolbar{background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(14,8,4,.80);border-radius:22px 22px 0 0;border:1px solid var(--g-line);border-bottom:none;}
+  #left-panel,#toolbar{background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(var(--sf-rgb),.80);border-radius:22px 22px 0 0;border:1px solid var(--g-line);border-bottom:none;}
   #toolbar{padding:0 14px 18px;gap:9px;}
   .toolbar-toggle{margin:0 -14px 0;border-radius:22px 22px 0 0;}
   .tbtn{min-height:92px;border-radius:14px;}
   .tbtn .tl{font-size:.8rem;}
   #ctrl .ctrl-head{min-height:60px;}
-  #dock{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(14,8,4,.74);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-top:1px solid var(--g-line);box-shadow:0 -8px 30px rgba(0,0,0,.4);}
+  #dock{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(var(--sf-rgb),.74);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-top:1px solid var(--g-line);box-shadow:0 -8px 30px rgba(0,0,0,.4);}
   .dk{font-family:var(--display);font-weight:700;font-size:.64rem;letter-spacing:.16em;transition:background .2s var(--ease),color .2s var(--ease);}
   .dk.on{background:linear-gradient(135deg,var(--cx-18),var(--cx-08));box-shadow:inset 0 0 0 1px var(--cx-40);}
 }
@@ -816,7 +816,7 @@ window.QAGesture = Object.freeze({
 
 /* ---------- Jump bar ---------- */
 #data-nav{position:sticky;top:calc(var(--d-pad-t) * -1);z-index:5;display:flex;gap:2px;overflow-x:auto;margin:0 0 12px;padding:4px;border:1px solid var(--d-line);border-radius:999px;
-  background:rgb(24,14,8);box-shadow:0 0 0 7px rgb(14,8,4),0 10px 18px 2px rgba(0,0,0,.45);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  background:rgb(24,14,8);box-shadow:0 0 0 7px rgb(var(--sf-rgb)),0 10px 18px 2px rgba(0,0,0,.45);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #data-nav::-webkit-scrollbar{display:none}
 .dn-chip{flex:0 0 auto;min-height:30px;padding:0 13px;border-radius:15px;border:1px solid transparent;background:none;color:var(--d-muted);
   font-family:var(--display);font-weight:700;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s}
@@ -1312,6 +1312,51 @@ html[data-theme="glass"] .mchip{font-size:.62rem;min-width:0;padding-left:2px;pa
   html[data-theme] nav .brand{min-width:0;font-size:.7rem;letter-spacing:0;gap:5px;white-space:nowrap;}
   html[data-theme] nav .ver-pill{display:none;}
 }
+</style>
+<style id="qa-surface-tokens">
+/* Surface tints follow the theme: warm brown in Classic (orange), neutral graphite in Glass (blue) so sheets, dock and headers never look red */
+:root{--sf-rgb:14,8,4;--sf2-rgb:18,10,5;--sf0-rgb:10,6,3;--h1-rgb:28,15,8;--h2-rgb:20,11,6;}
+html.antimatter{--sf-rgb:14,6,12;--sf2-rgb:18,8,15;--sf0-rgb:10,4,9;--h1-rgb:30,12,26;--h2-rgb:22,9,19;}
+html[data-theme="glass"],html[data-theme="glass"].antimatter{--sf-rgb:24,24,27;--sf2-rgb:28,28,30;--sf0-rgb:16,16,18;--h1-rgb:40,40,44;--h2-rgb:30,30,34;}
+</style>
+<style id="qa-mobile-ux-fixes">
+/* Mobile UX fixes (Android Chrome): no nested backdrop blur in the Tools sheet, no stuck hover on touch, clean sticky header, safe bottom padding */
+@media(max-width:900px){
+  /* The sheet already blurs the scene. A second backdrop-filter on the sticky header (inside the scrolling, blurred sheet) is composited
+     wrongly on Android: it smears a lighter band over the first tile rows and clips their top edge. Use a solid header instead. */
+  #toolbar .toolbar-toggle,#left-panel .ptabs{-webkit-backdrop-filter:none;backdrop-filter:none;}
+  #toolbar .toolbar-toggle{position:sticky;top:0;z-index:30;isolation:isolate;
+    background-color:rgb(var(--h1-rgb));background-image:none;   /* fully opaque: scrolled content must never ghost through the header */
+    box-shadow:0 10px 14px -10px rgba(0,0,0,.65);}
+  #toolbar .tbtn,#left-panel .etile,#left-panel .mtile{-webkit-backdrop-filter:none;backdrop-filter:none;}
+  #toolbar{scroll-padding-top:76px;scroll-padding-bottom:28px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));}
+  #toolbar::-webkit-scrollbar{display:none;}
+  /* the readout must not sit on the cloud while a sheet is open */
+  body:not(.toolbar-collapsed) #hud .sym,body:not(.panel-collapsed) #hud .sym{font-size:1.7rem;}
+  body:not(.toolbar-collapsed) #hud .nm,body:not(.panel-collapsed) #hud .nm{font-size:.56rem;letter-spacing:.22em;}
+}
+/* Touch screens: a tapped tile must not keep the desktop hover look (the "Smooth orbitals" tile looked switched on when it was off) */
+@media(hover:none),(pointer:coarse){
+  .tbtn:not(.on):not(.hero):not(:active):hover{border-color:var(--g-line-soft,var(--glass-border));
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));}
+  .tbtn:not(.on):not(.hero):hover .ti{color:var(--cx2);}
+  .tbtn.act:not(.ctrl-head):hover::after{transform:none;}
+}
+
+/* Spacing between stacked controls (chip rows, labels, sliders). Adjacent containers had no gap, so rows touched (2p / py in True mode). */
+.ex-chips{gap:8px;}
+.ex-chips + .ex-chips,.ex-chips + .ex-chips[style]{margin-top:8px;}
+.cnote + .ex-chips,.clabel + .ex-chips{margin-top:8px;}
+.ex-chips + .cnote,.cline + .cnote,input[type=range] + .cnote{margin-top:14px;}
+.ex-chips + .clabel,.cline + .clabel,.cnote + .clabel{margin-top:16px !important;}
+.cline + .ex-chips,.clabel + .cline{margin-top:6px;}
+.exchip{min-height:34px;padding-left:12px;padding-right:12px;white-space:nowrap;line-height:1.1;}
+@media(pointer:coarse){.exchip{min-height:40px;height:auto;}}
+#true-picker,#ex-picker,#em-picker{padding-left:4px;padding-right:4px;padding-bottom:12px;}
+#true-picker > .cnote:first-child,#true-picker > .cnote:first-child + .cnote{margin-top:0;}
+#true-picker .cnote{margin-bottom:0;}
+#true-picker > .cnote + .cnote{margin-top:8px;}
 </style>
 </head>
 <body>
@@ -2767,12 +2812,12 @@ const BR = { master:1, glare:1, zoomBal:true };
 const BR_C0 = 4, BR_P = 0.6;                       // orbitals tolerated before dimming starts / dimming strength
 const BRU = {
   uBrK:{value:1}, uBrGl:{value:1}, uBrZ:{value:-0.5}, uBrN:{value:0.625}, uOne:{value:1},
-  uBrProf:{value:new Float32Array(16).fill(1)},     // glare factor sampled at 16 radii, 0 .. cloud extent
+  uBrProf:{value:new Float32Array(16).fill(1)},     // glare factor sampled at 16 radii, r = ext*(k/15)^2
   uBrExt:{value:10}                                 // cloud extent; the main script's JIT.uExt is this same object
 };
 const BR_VS = 'uniform float uBrK;\nuniform float uBrGl;\nuniform float uBrExt;\nuniform float uBrProf[16];\n' +
   'float brGlare(float r){\n' +
-  '  float t = clamp(r/max(uBrExt,1e-3), 0.0, 1.0)*15.0;\n' +
+  '  float t = sqrt(clamp(r/max(uBrExt,1e-3), 0.0, 1.0))*15.0;\n' +
   '  float fl = floor(t); int i = int(fl); int j = int(min(fl+1.0, 15.0));\n' +
   '  float v = mix(uBrProf[i], uBrProf[j], t-fl);\n' +
   '  return pow(max(v,1e-3), uBrGl);\n}\n';
@@ -2780,7 +2825,7 @@ function brUniforms(){ return { uBrK:BRU.uBrK, uBrGl:BRU.uBrGl, uBrProf:BRU.uBrP
 function setGlareProfile(radii, ext){
   const P = BRU.uBrProf.value;
   for(let k=0;k<16;k++){
-    const r = ext*k/15; let c = 0;
+    const r = ext*(k/15)*(k/15); let c = 0;   // sqrt spacing: the dense core gets most of the samples (matches brGlare in BR_VS)
     for(let i=0;i<radii.length;i++) if(radii[i] > r) c++;
     P[k] = Math.pow(Math.min(1, BR_C0/Math.max(1,c)), BR_P);
   }
@@ -4600,7 +4645,25 @@ function zeffFor(subs, Z, n, l){
   return isFinite(z) ? Math.max(1, z) : slaterZeff(subs, Z, n, l);
 }
 
-return { makeShape, rngOf, maxY2, radialSampler, sampleOrbital, P_RAD, radialR, angularFn, slaterZeff, zeffFor, scfRadii, meanR, radiusEnclosing, toHalf, makeJob, lagL };
+/* Centre-glare profile for the additive point/sprite styles. The drawn dot density at radius r is  D(r) = sum_i N_i R_i(r)^2 / 4pi
+   (N_i = points of orbital i). A compact 1s core is ~10^3 x denser than the valence lobes, so additive blending clips it to a white blob.
+   Dim each radius by (Dref/D)^p, Dref = a few times the peak density of the outermost subshell, so the valence cloud stays untouched and
+   the core is compressed instead of clipped. orbs = [{n,l,Z,w}], rWorld(k) = ext*(k/15)^2, scale = world units per a0. Returns 16 factors. */
+function glareProfile(orbs, ext, scale, tol, p){
+  const NK = 16, out = new Float32Array(NK).fill(1); if(!orbs.length || !(scale > 0)) return out;
+  let outer = orbs[0], oR = -1; for(const o of orbs){ const m = meanR(o.n, o.l, o.Z); if(m > oR){ oR = m; outer = o; } }
+  let pk = 0, rb = (3*outer.n*outer.n + 12*outer.n + 10)/outer.Z;
+  for(let i = 0; i <= 400; i++){ const R = radialR(outer.n, outer.l, outer.Z, rb*i/400); if(R*R > pk) pk = R*R; }
+  const Dref = (tol || 3)*outer.w*pk/(4*PI);
+  for(let k = 0; k < NK; k++){
+    const r = ext*(k/(NK - 1))*(k/(NK - 1))/scale; let D = 0;
+    for(const o of orbs){ const R = radialR(o.n, o.l, o.Z, r); D += o.w*R*R/(4*PI); }
+    out[k] = D > Dref ? Math.pow(Dref/D, p || 0.55) : 1;
+  }
+  return out;
+}
+
+return { makeShape, rngOf, maxY2, radialSampler, sampleOrbital, P_RAD, radialR, angularFn, slaterZeff, zeffFor, scfRadii, glareProfile, meanR, radiusEnclosing, toHalf, makeJob, lagL };
 })();
 
 const TRUE_MODE = (function(){
@@ -4774,7 +4837,14 @@ const TRUE_MODE = (function(){
     if(!ctx.shapes.has(key)) ctx.shapes.set(key, TrueCore.makeShape(o, ctx.scale, 0.9));
     return ctx.shapes.get(key);
   }
-  window.__TRUE_HOOK = { active, points, meshShape };
+  /* density-aware centre-glare profile (see TrueCore.glareProfile); plan = buildAtom's [{s, n}] with final point counts */
+  function glare(plan, extent){
+    if(!ctx) return null;
+    const m = new Map();
+    plan.forEach(q=>{ const k = q.s.n + '_' + q.s.l, z = ctx.zeff.get(k); if(!z) return; const e = m.get(k) || { n:q.s.n, l:q.s.l, Z:z, w:0 }; e.w += q.n; m.set(k, e); });
+    return TrueCore.glareProfile(Array.from(m.values()), extent, ctx.scale);
+  }
+  window.__TRUE_HOOK = { active, points, meshShape, glare };
 
   /* Volumetric + True: build the ray-marched volume */
   function build(el, subs, excitedInfo, extent){
@@ -4939,7 +5009,8 @@ function buildAtom(Z){
   const ddSorted = plan.map(p=>p.dd).sort((a,b)=>a-b);
   const refDD = ddSorted.length ? ddSorted[Math.floor(ddSorted.length*0.5)] : 1;
 
-  setGlareProfile(plan.map(p=>subshellOuterRadius(p.s.n,p.s.l)), extent);   // centre-glare limiter: how many orbitals stack at each radius
+  { const TH = window.__TRUE_HOOK, gp = (TH && TH.active()) ? TH.glare(plan, extent) : null;   // True mode: limiter from the real dot density, not an orbital count
+    if(gp) BRU.uBrProf.value.set(gp); else setGlareProfile(plan.map(p=>subshellOuterRadius(p.s.n,p.s.l)), extent); }   // classic: how many orbitals stack at each radius
   let warmIdx = 0;
   plan.forEach(({s, oi, count, dd})=>{
     const wi = warmIdx++;
