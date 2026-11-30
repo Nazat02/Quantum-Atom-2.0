@@ -40,6 +40,7 @@ No install. No build step. No accounts. Open a page and rotate an atom.
 20. [Contributing and feedback](#20-contributing-and-feedback)
 21. [License and copyright](#21-license-and-copyright)
 22. [Credits](#22-credits)
+23. [SEO and discoverability](#23-seo-and-discoverability)
 
 ---
 
@@ -400,7 +401,17 @@ Quantum-Atom-2.0/
 ├── index.html            Landing page: physics, history, element table, FAQ
 ├── simulation.html       Atom Simulator (single file)
 ├── nucleus_explorer.html Nucleus Explorer (single file)
-├── preview.png           Preview image (README and social sharing)
+├── elements.html         Periodic-table hub linking all 118 element pages (generated)
+├── element/              118 crawlable element pages, e.g. element/iron.html (generated)
+├── 404.html              Not-found page (generated)
+├── sitemap.xml           All indexable URLs (generated)
+├── robots.txt            Crawl rules + sitemap pointer (generated)
+├── manifest.webmanifest  Web app manifest (generated)
+├── og-image.png          1200x630 social share image (generated)
+├── favicon.ico, apple-touch-icon.png, icon-*.png   Icons (generated)
+├── tools/build_seo.py    SEO generator (see section 23)
+├── tools/seo_audit.py    SEO checker (see section 23)
+├── preview.png           Preview image (README)
 ├── README.md             This file
 └── LICENSE               Licence terms (see section 21)
 ```
@@ -577,3 +588,33 @@ Third-party components keep their own licences: **Three.js** (MIT) and the **Raj
 - **Science:** the orbital shapes, filling rules and scale figures follow standard quantum-mechanics and chemistry references. The scientists' quotes on the landing page are marked where they are only "widely attributed" and their exact source is uncertain.
 
 *Every model was right, until it wasn't. This one at least shows you the cloud.*
+
+---
+
+## 23. SEO and discoverability
+
+The three application pages are canvas apps, so search engines see little text in them. The SEO layer adds that text and the metadata around it without changing how the apps behave.
+
+**What is in place**
+
+- Unique `<title>` and meta description, canonical URL, robots directives, Open Graph and Twitter cards on every page.
+- JSON-LD structured data: `WebSite`, `WebApplication`, `Person`, `WebPage`, `BreadcrumbList`, and `FAQPage` (built from the visible FAQ so the two cannot disagree).
+- 118 static element pages (`element/<name>.html`) plus the `elements.html` hub. These carry the electron configuration, particle counts, a short FAQ and a deep link into the simulator (`simulation.html#el=Fe`). They are generated from the same element table the simulator uses, so the numbers always match.
+- A single `<h1>` and a crawlable text description on the simulator and Nucleus Explorer, with a `<noscript>` fallback.
+- `sitemap.xml`, `robots.txt`, `404.html`, web manifest, icons and a 1200x630 share image.
+
+**Regenerating.** The generator is a development tool only; the site itself still has no build step and nothing to install.
+
+```
+python3 tools/build_seo.py     # rebuild pages, sitemap and the injected head blocks (idempotent)
+python3 tools/seo_audit.py     # verify titles, canonicals, JSON-LD, links and the sitemap
+```
+
+Set `QA_BASE_URL` (for example `https://example.com/`) before running the build when the site moves to a custom domain, and `QA_LASTMOD` to override the date written to the sitemap. Image generation needs Pillow; without it the existing images are kept.
+
+**After deploying**
+
+1. Add the site as a property in Google Search Console and Bing Webmaster Tools and submit `sitemap.xml`.
+2. Note that crawlers only read `robots.txt` at the root of a host. On a GitHub project page (`username.github.io/Quantum-Atom-2.0/`) that root belongs to the user site, so this repository's `robots.txt` takes effect only on a custom domain. The sitemap submission above works either way.
+3. Re-run the generator whenever you add or rename a page or change the element table.
+
