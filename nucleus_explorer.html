@@ -22,10 +22,9 @@ html[data-theme="glass"]{background:#000;}
 ::view-transition-group(root){animation-duration:.2s;}
 @media(prefers-reduced-motion:reduce){::view-transition-group(root){animation-duration:.01s;}}
 </style>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚛️</text></svg>">
-<style id="qa-logo-css">.brand-mark{width:30px;height:30px;flex-shrink:0;display:block;overflow:visible;filter:drop-shadow(0 0 7px var(--cx-40,rgba(255,85,0,.4)));transition:filter .3s;}a.brand:hover .brand-mark{filter:drop-shadow(0 0 11px var(--cx,#ff5500));}</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%235aa9ff%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2288%22%20ry%3D%2232%22%2F%3E%3Cg%20transform%3D%22rotate%2860%20100%20100%29%22%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2288%22%20ry%3D%2232%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate%28120%20100%20100%29%22%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%22100%22%20rx%3D%2288%22%20ry%3D%2232%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22188%22%20cy%3D%22100%22%20r%3D%2215%22%20fill%3D%22%23b9dbff%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2230%22%20fill%3D%22%230a84ff%22%2F%3E%3C%2Fsvg%3E">
 <script id="qa-favicon">
-/* Theme-aware favicon: same mark as the nav logo, recoloured to the active theme (glass = blue, ember = orange). */
+/* Theme-aware favicon: the Quantum Atom mark, recoloured to the active theme (glass = blue, ember = orange). */
 (function(){
   var P={ember:['#ffcf9e','#ff9944','#ff5500'],glass:['#b9dbff','#5aa9ff','#0a84ff']};
   function svg(c){
@@ -43,6 +42,7 @@ html[data-theme="glass"]{background:#000;}
   window.addEventListener('qa-themechange',function(e){ set(e.detail&&e.detail.theme); });
 })();
 </script>
+<style id="qa-logo-css">.brand-mark{width:30px;height:30px;flex-shrink:0;display:block;overflow:visible;filter:drop-shadow(0 0 7px var(--cx-40,rgba(255,85,0,.4)));transition:filter .3s;}a.brand:hover .brand-mark{filter:drop-shadow(0 0 11px var(--cx,#ff5500));}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
