@@ -1430,6 +1430,7 @@ html[data-theme="glass"],html[data-theme="glass"].antimatter{--sf-rgb:24,24,27;-
 <symbol id="i-smooth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-opacity=".35"/><circle cx="12" cy="12" r="5.5" stroke-opacity=".65"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
 <symbol id="i-ultra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 10-10 10L2 12z"/><path d="M12 7l5 5-5 5-5-5z" stroke-opacity=".6"/></symbol>
 <symbol id="i-hyper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.46 2v4L12 16l-3.46-2v-4z"/><path d="M12 8V3M15.46 10l4.34-2.5M15.46 14l4.34 2.5M12 16v5M8.54 14l-4.34 2.5M8.54 10L4.2 7.5" stroke-opacity=".6"/></symbol>
+<symbol id="i-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
 <symbol id="i-hard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M5 9.5c4 2 10 2 14 0M5 14.5c4-2 10-2 14 0"/></symbol>
 <symbol id="i-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
 <symbol id="i-psi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4c0 7 2 10 7 10s7-3 7-10M12 4v17"/></symbol>
@@ -1527,6 +1528,7 @@ html[data-theme="glass"],html[data-theme="glass"].antimatter{--sf-rgb:24,24,27;-
     </div>
     <button class="tbtn tg" id="btn-volumetric" type="button"><svg class="ti" aria-hidden="true"><use href="#i-cube"/></svg><span class="tl">Volumetric mode</span><small class="td">Volume-style render</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-hyper" type="button" title="Photographic look: white background, dark blurry clouds with black and white halos"><svg class="ti" aria-hidden="true"><use href="#i-hyper"/></svg><span class="tl">Hyper realistic</span><small class="td">White, blurry, halo render</small><span class="dot"></span></button>
+    <button class="tbtn tg disabled" id="btn-ir" type="button" aria-pressed="false" title="Infrared look (works on top of Hyper realistic): black background, red-orange glowing clouds, halos and vacuum fluctuations"><svg class="ti" aria-hidden="true"><use href="#i-ir"/></svg><span class="tl">IR mode</span><small class="td">Needs Hyper realistic · red-orange glow</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-true" type="button" title="Each orbital as its real |ψ|² from the Schrödinger equation, in every render style"><svg class="ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="tl">True mode</span><small class="td">True orbital shapes, any style</small><span class="dot"></span></button>
     <div id="true-picker" role="group" aria-label="True mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
       <div class="cnote" id="true-4d" style="display:none">True mode shows the 3D atom. Switch 4D / N-D off to see it.</div>
@@ -1965,6 +1967,7 @@ if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mo
               getZoom:   () => ({ t:0..1, phase:number }),   // t: 0 far → 1 close
               getVacuum: () => 0..1 | {depth,clean},          // vacuum depth; clean = fade to white
               getOverlay:() => ({ canvas, opacity }) | null,  // extra 2-D canvas to merge in
+              getNucleons:() => ({ p:0xRRGGBB, n:0xRRGGBB }) | null,  // current proton / neutron colours (IR mode tells them apart)
               skip:      () => boolean });                    // true → draw normally
            hy.set(true | false);
    Needs three.js r128. Pure addition: with Hyper Realistic off, the page
@@ -1981,11 +1984,13 @@ function create(THREE, renderer, opt){
     const st = document.createElement('style'); st.id = 'qa-hyper-css';
     st.textContent = 'html.hyper #deep{opacity:0!important}' +
       'html.hyper :is(#hud,#scale-hud,#hint,#stage-hint,#legend,#toast,#sim-hud,.stage-label){filter:invert(1) hue-rotate(180deg);}' +
-      'html.hyper body{background:#f4f4f4}';
+      'html.hyper body{background:#f4f4f4}' +
+      'html.hyper.ir body{background:#000}' +
+      'html.hyper.ir :is(#hud,#scale-hud,#hint,#stage-hint,#legend,#toast,#sim-hud,.stage-label){filter:none;}';
     document.head.appendChild(st);
   }
   const orig = renderer.render.bind(renderer);
-  let enabled = false, ready = false, W = 0, H = 0, t0 = performance.now();
+  let enabled = false, irOn = false, ready = false, W = 0, H = 0, t0 = performance.now();
   let rt0, lv = [], overlayTex = null, overlayCv = null;
   const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const fsGeo = new THREE.PlaneGeometry(2, 2);
@@ -2018,11 +2023,12 @@ function create(THREE, renderer, opt){
   /* ---- composite: dark ink on white paper with halos ---------------- */
   const compMat = new THREE.ShaderMaterial({
     uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null},
-      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1} },
+      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0},
+      uPc:{value:new THREE.Vector3(1.0,0.13,0.0)}, uNc:{value:new THREE.Vector3(0.13,0.33,1.0)} },
     vertexShader:VS, depthTest:false, depthWrite:false,
     fragmentShader:`
       uniform sampler2D tS, t1, t2, t3, t4;
-      uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp; varying vec2 vUv;
+      uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp, uIR; uniform vec3 uPc, uNc; varying vec2 vUv;
 
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){
@@ -2059,6 +2065,16 @@ function create(THREE, renderer, opt){
         const vec2 e2 = vec2(-0.5, 0.8660254);
         const vec2 e3 = vec2(-0.5, -0.8660254);
         return (cos(dot(p,e1)*6.2832 + ph) + cos(dot(p,e2)*6.2832 + ph*1.3) + cos(dot(p,e3)*6.2832 + ph*0.7))/3.0;
+      }
+
+      /* IR / thermal look: black = nothing, then deep red, red-orange, orange, hot amber at the brightest */
+      vec3 irRamp(float e){
+        e = clamp(e, 0.0, 1.0);
+        vec3 c = mix(vec3(0.0), vec3(0.42, 0.015, 0.0), smoothstep(0.0, 0.28, e));
+        c = mix(c, vec3(0.95, 0.20, 0.01), smoothstep(0.22, 0.60, e));
+        c = mix(c, vec3(1.0, 0.52, 0.10), smoothstep(0.55, 0.90, e));
+        c = mix(c, vec3(1.0, 0.66, 0.24), smoothstep(0.88, 1.0, e));
+        return c;
       }
 
       void main(){
@@ -2141,11 +2157,35 @@ function create(THREE, renderer, opt){
         /* paper tooth + slight vignette so it reads as a photograph */
         float g = hash(vec3(gl_FragCoord.xy, floor(uTime*24.0))) - 0.5;
         v += g * 0.030 * (1.0 - 0.7*uClean);
-        v *= 1.0 - 0.10 * dot(q, q);
+        v *= 1.0 - 0.10 * dot(q, q) * (1.0 - uIR);
         v = pow(clamp(v, 0.0, 1.0), 0.90);          // lift the mid-tones: dark, but never murky
         if(!(v >= 0.0)) v = 1.0;                      // NaN guard: fail to white, never to black
         v = max(v, 0.10);
-        gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0);
+        if(uIR > 0.5){
+          /* IR MODE: the same picture, read as light instead of ink. Dark cloud bodies glow, the white halo
+             becomes a red-orange halo, and the vacuum fluctuations / Planck lattice shimmer in the same colours. */
+          float e = (1.0 - v - 0.07) / 0.78;
+          e += halo * (1.0 - uClean) * 0.55;
+          e += a3 * (1.0 - uClean) * 0.12;
+          /* NUCLEUS: same colour family, told apart by brightness and sharpness. The unblurred hot core is pushed to
+             full brightness (and fills the hole the paper look leaves there), while the soft cloud body around it is
+             dimmed a little, so a crisp bright core sits inside a darker, blurrier shell. */
+          float core = smoothstep(0.9, 3.2, r0) * (1.0 - uClean);
+          float shell = smoothstep(0.0, 0.5, a2) * (1.0 - core);
+          e = mix(e * (1.0 - 0.35 * shell), 1.0, core);
+          /* PROTON vs NEUTRON: hue is gone in IR, so their original colours are read from the scene buffer and turned
+             into two brightness tiers of the same red-orange: protons glow bright orange-amber, neutrons stay a deeper,
+             dimmer red. Only the nucleus is touched (gated on raw brightness), never the electron cloud. */
+          vec3 cc = texture2D(tS, uv).rgb + texture2D(t1, uv).rgb * 0.6;
+          vec3 ch = cc / max(max(cc.r, max(cc.g, cc.b)), 0.0001);
+          vec3 pn = uPc - uNc;
+          float pt = clamp(dot(ch - uNc, pn) / max(dot(pn, pn), 0.0001), 0.0, 1.0);
+          float nuc = smoothstep(0.25, 0.80, max(r0, lum(texture2D(t1, uv).rgb) * 1.5)) * (1.0 - uClean);
+          e *= mix(1.0, mix(0.55, 1.15, pt), nuc);
+          gl_FragColor = vec4(irRamp(e), 1.0);
+        } else {
+          gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0);
+        }
       }`
   });
 
@@ -2172,6 +2212,7 @@ function create(THREE, renderer, opt){
     if(w < 2 || h < 2) return orig(scene, camera);
     if(!ready || w !== W || h !== H) build(w, h);
 
+    if(opt.getNucleons){ let nc = null; try{ nc = opt.getNucleons(); }catch(e){} if(nc){ compMat.uniforms.uPc.value.set(((nc.p>>16)&255)/255, ((nc.p>>8)&255)/255, (nc.p&255)/255); compMat.uniforms.uNc.value.set(((nc.n>>16)&255)/255, ((nc.n>>8)&255)/255, (nc.n&255)/255); } }
     const z = opt.getZoom ? opt.getZoom() : { t:0.5, phase:0 };
     let vac = opt.getVacuum ? opt.getVacuum() : 0, clean = 0;
     if(typeof vac === 'number'){ clean = vac > 0 ? 1 : 0; } else { clean = vac.clean; vac = vac.depth; }   // {depth 0..1, clean 0..1}
@@ -2222,7 +2263,12 @@ function create(THREE, renderer, opt){
     set(on){
       enabled = !!on;
       document.documentElement.classList.toggle('hyper', enabled);
-      if(!enabled) dispose();
+      if(!enabled){ irOn = false; compMat.uniforms.uIR.value = 0; document.documentElement.classList.remove('ir'); dispose(); }
+    },
+    /* IR mode only exists on top of Hyper Realistic: ir(true) is ignored while Hyper is off */
+    ir(on){
+      if(on !== undefined){ irOn = !!on && enabled; compMat.uniforms.uIR.value = irOn ? 1 : 0; document.documentElement.classList.toggle('ir', irOn); }
+      return irOn;
     },
     gain(v){ if(v != null) compMat.uniforms.uGain.value = v; return compMat.uniforms.uGain.value; }
   };
@@ -7519,11 +7565,22 @@ const HYPER = QAHyper.create(THREE, renderer, {
   },
   getVacuum:()=>{ const L = viewNowL(), t = Math.min(1, Math.max(0, (-14.3 - L)/19.2)); return { depth:t*t*(3-2*t), clean:sstepD(-14.3, -15.6, L) }; },
   getOverlay:()=> deepCanvas.style.visibility==='visible' ? { canvas:deepCanvas, opacity:parseFloat(deepCanvas.style.opacity)||0 } : null,
-  skip:()=>document.body.classList.contains('mph')
+  skip:()=>document.body.classList.contains('mph'),
+  getNucleons:()=> QA2.ANTIMATTER ? { p:0xff2ec4, n:0xc724ff } : { p:0xff2200, n:0x2255ff }
 });
 HYPER.gain(5.0);   // electron clouds are sparse points, so they need more ink than the nucleus page
-toggleBtn('btn-hyper', on=>HYPER.set(on));
+const IR_BTN = document.getElementById('btn-ir');
+function syncIR(){   // IR is a sub-mode of Hyper Realistic: locked while Hyper is off, cleared when Hyper is turned off
+  const h = HYPER.enabled;
+  IR_BTN.classList.toggle('disabled', !h);
+  if(!h) IR_BTN.classList.remove('on');
+  IR_BTN.setAttribute('aria-pressed', String(HYPER.ir()));
+}
+toggleBtn('btn-hyper', on=>{ HYPER.set(on); syncIR(); });
+toggleBtn('btn-ir', on=>{ HYPER.ir(on); syncIR(); });
 if(/[?&]hyper=1\b/.test(location.search)){ document.getElementById('btn-hyper').classList.add('on'); HYPER.set(true); }
+if(HYPER.enabled && /[?&]ir=1\b/.test(location.search)){ HYPER.ir(true); IR_BTN.classList.add('on'); }
+syncIR();
 
 /* -- jitter intensity: 0 (off) → 100 (super high), eased so the low end stays subtle -- */
 const jitEl = $('jit'), jitVal = $('jit-val');
