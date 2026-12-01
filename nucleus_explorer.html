@@ -119,7 +119,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .nav-link-btn:hover{border-color:var(--cx-40);color:var(--hi);}
 .nav-link-btn .lbl-s{display:none;}
 .brand{white-space:nowrap;min-width:0;}
-@media(max-width:640px){nav{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));} .ver-pill{display:none;} .nav-link-btn .lbl{display:none;} .nav-link-btn .lbl-s{display:inline;} .nav-link-btn{padding:0 10px;font-size:.62rem;} .nav-right{gap:6px;} .brand{font-size:.74rem;}}
+@media(max-width:640px){nav{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));} .ver-pill{display:inline-block;flex-shrink:0;font-size:.52rem;letter-spacing:.06em;line-height:1.5;padding:1px 6px;margin-left:-1px;} .nav-link-btn .lbl{display:none;} .nav-link-btn .lbl-s{display:inline;} .nav-link-btn{padding:0 10px;font-size:.62rem;} .nav-right{gap:6px;} .brand{font-size:.74rem;}}
 @media(max-width:360px){.nav-link-btn .arr{display:none;}}
 
 /* ============ APP SHELL ============ */
@@ -1023,6 +1023,51 @@ html[data-theme="glass"] .at-read b{color:var(--cx3);}
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- seo-icons:end -->
+<style id="qa-nav-fit">
+/* QA-NAV-FIT: keep the header on one line on phones in BOTH themes.
+   Glass theme restyles .brand / buttons (larger font, more padding) with rules that came
+   later than the phone media queries and overrode them, so the brand wrapped and the bar
+   jammed. These rules load last and out-rank them. */
+html:root nav{gap:10px;}
+html:root nav .brand{flex:0 1 auto;min-width:0;white-space:nowrap;}
+html:root nav .nav-right{flex:0 0 auto;min-width:0;}
+@media(max-width:560px){
+  html:root nav .brand{font-size:.72rem;letter-spacing:0;gap:6px;}
+  html:root nav .brand-mark{width:26px;height:26px;}
+  html:root nav .ver-pill{display:inline-block;flex:0 0 auto;font-size:.52rem;letter-spacing:.04em;line-height:1.5;padding:1px 6px;margin-left:0;}
+  html:root nav .nav-right{gap:9px;}
+  html:root nav .theme-toggle{padding:0;gap:0;}
+  html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{font-size:.66rem;letter-spacing:.03em;padding-left:10px;padding-right:10px;gap:4px;}
+  html:root nav .nav-menu{width:40px;height:40px;}
+}
+@media(max-width:400px){
+  html:root nav{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));}
+  html:root nav .brand{font-size:.66rem;gap:5px;}
+  html:root nav .brand-mark{width:24px;height:24px;}
+  html:root nav .theme-toggle .sw{width:38px;height:24px;}
+  html:root nav .theme-toggle .sw::after{width:20px;height:20px;}
+  html[data-theme="glass"] nav .theme-toggle .sw::after{transform:translateX(14px);}
+  html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{font-size:.62rem;padding-left:8px;padding-right:8px;}
+  html:root nav .nav-link-btn .arr{display:none;}
+  html:root nav .nav-menu{width:38px;height:38px;}
+}
+@media(max-width:380px){html:root nav .brand{font-size:.62rem;letter-spacing:0;}}
+@media(max-width:350px){html:root nav .nav-right{gap:7px;} html:root nav .brand{font-size:.6rem;gap:4px;}}
+@media(max-width:340px){html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{padding-left:6px;padding-right:6px;} html:root nav .theme-toggle .sw{width:36px;}}
+@media(max-width:330px){html:root nav .ver-pill{display:none;}}
+</style>
+<style id="qa-dive-rest">
+/* QA-DIVE-REST: "Dive to Planck" carried the .hero class, which paints the card with the same blue tint, border
+   and glowing icon tile as a button that is switched ON, so it always looked pressed. At rest it is now a normal
+   action card (like "3D vacuum"); it only takes the highlighted look while a dive is actually running / deep. */
+html:root .tbtn.hero:not(.on){border-color:var(--g-line-soft,var(--glass-border));background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+html:root .tbtn.hero:not(.on) .ti{background:rgba(255,255,255,.06);border:1px solid var(--g-line-soft,transparent);color:var(--cx2);box-shadow:none;}
+html[data-theme="glass"] .tbtn.hero:not(.on){background:var(--glass-bg);border-color:var(--glass-border);box-shadow:none;}
+html[data-theme="glass"] .tbtn.hero:not(.on) .ti{background:rgba(120,120,128,.24);border-color:transparent;color:var(--cx2);box-shadow:none;}
+@media(hover:hover){html:root .tbtn.hero:not(.on):hover{border-color:var(--cx-40);}}
+/* pressed feedback only while the finger is down; never sticks */
+html:root .tbtn.hero:not(.on):active{background:var(--cx-18);border-color:var(--cx-40);}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -1176,6 +1221,77 @@ html[data-theme="glass"] .at-read b{color:var(--cx3);}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="qa-vacuum-physics">
+/* ===================================================================
+   QUANTUM ATOM 2.0 · VACUUM PHYSICS (everything below the nucleus is driven from here)
+   Input: L = log10 of the view width in metres.  Every quantity is an equation, not a guess:
+     E     = ħc / Δx                       energy that can be borrowed from the vacuum at scale Δx  (uncertainty principle)
+     Δt    = ħ / (2E)                      how long such a fluctuation may live (ΔE·Δt ≥ ħ/2)
+     δg    = l_P / Δx                      size of metric (spacetime) fluctuations, Wheeler 1955; ~1 only at the Planck length
+     N(E)  = Σ w_i · σ(log10(E / 2m_i c²)) virtual pairs of species i become available once E exceeds 2·m_i c²
+   Regimes (stage weights, all smooth in L):
+     qcd   the QCD vacuum / parton sea. The 3-D scene itself shows the nucleon and its quarks (1.7 fm down to ~0.1 fm);
+           the churning gluon and quark-antiquark sea then continues from the page's "QCD VACUUM" stage (10^-17.6 m) to the
+           reach of today's colliders (LHC, TeV jets, ~10^-19 m), where QCD is measured; it fades out beyond that
+     sp    fraction of the Standard Model's charged degrees of freedom that can appear as virtual pairs (thresholds below)
+     g     spacetime-foam / Planck lattice weight, switched on by δg = l_P/Δx (≈0.3 % at 10^-32 m, 1 at the Planck length)
+   This is still an artist's impression of the picture, but WHERE and HOW STRONGLY each effect shows is computed from these laws.
+   =================================================================== */
+(function(root){
+'use strict';
+const HBARC_GEV_M = 1.973269804e-16, C = 299792458, HBAR_GEV_S = 6.582119569e-25, L_P = 1.616255e-35;
+const LOG_LP = Math.log10(L_P);
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+const sstep = (a,b,x)=>{ const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };      // works for a>b too
+/* [name, threshold mass in GeV, weight]. Charged fermions: N_colour·Q²; W±: 3 polarisations.
+   Light quarks use ≈ the QCD scale (0.3–0.5 GeV) as their threshold, because they never appear as free particles. */
+const SPECIES = [
+  ['e', 0.000511, 1], ['mu', 0.10566, 1], ['tau', 1.7769, 1],
+  ['u', 0.30, 4/3], ['d', 0.30, 1/3], ['s', 0.50, 1/3], ['c', 1.27, 4/3], ['b', 4.18, 1/3], ['t', 172.69, 4/3],
+  ['W', 80.377, 3]
+];
+const W_TOT = SPECIES.reduce((a,s)=>a+s[2],0);
+const sig = x => 1/(1 + Math.exp(-6*x));
+function at(L){
+  const dx = Math.pow(10, L), E = HBARC_GEV_M/dx;                 // GeV
+  const dt = HBAR_GEV_S/(2*E), dg = Math.pow(10, LOG_LP - L);
+  let sp = 0; for(const s of SPECIES) sp += s[2]*sig(Math.log10(E/(2*s[1])));
+  sp /= W_TOT;
+  return { L, dx, E, dt, dg, sp,
+    qcd: sstep(-17.0, -17.6, L) * (1 - sstep(-19.0, -20.0, L)),
+    g:   sstep(-2.5, -0.3, LOG_LP - L) };                          // log10(δg) from −2.5 to −0.3
+}
+/* Built-in physics self-check: run QAVac.verify() in the browser console (it also runs once, silently, at load and only
+   warns if something is off). Returns { passed, failed, results[] }. */
+function verify(){
+  const R = [], ok = (name, cond, info) => R.push({ name, pass: !!cond, info: info || '' });
+  const rel = (a,b) => Math.abs(a-b)/Math.abs(b);
+  ok('Planck length L = log10(1.616255e-35)', Math.abs(LOG_LP + 34.7915) < 1e-3, LOG_LP.toFixed(4));
+  ok('E(1 fm) = 197.3 MeV (hbar c)', rel(at(-15).E*1e3, 197.327) < 1e-4);
+  ok('E(Planck length) = 1.22e19 GeV (Planck energy)', rel(at(LOG_LP).E, 1.2209e19) < 2e-3);
+  ok('Higgs vev 246 GeV <-> 8.0e-19 m', rel(HBARC_GEV_M/246, 8.02e-19) < 1e-2);
+  ok('W mass 80.4 GeV <-> 2.45e-18 m', rel(HBARC_GEV_M/80.377, 2.455e-18) < 1e-2);
+  ok('GUT scale 1e16 GeV <-> 2.0e-32 m', rel(HBARC_GEV_M/1e16, 1.97e-32) < 1e-2);
+  ok('dt(Planck) = half the Planck time', rel(at(LOG_LP).dt, 2.696e-44) < 5e-3);
+  ok('metric fluctuation = 1 at the Planck length', Math.abs(at(LOG_LP).dg - 1) < 1e-9);
+  ok('metric fluctuation negligible at 1 fm and at 1e-26 m', at(-15).dg < 1e-19 && at(-26).dg < 1e-8);
+  ok('QCD sea absent while the nucleon / quark scene is on screen (>= 1e-17 m)', at(-13).qcd === 0 && at(-15.5).qcd === 0 && at(-16.6).qcd === 0 && at(-17).qcd === 0);
+  ok('QCD sea full in the QCD-vacuum / collider range (1e-18 m)', at(-18.3).qcd > 0.95);
+  ok('QCD sea gone beyond collider reach (<= 1e-20 m)', at(-20).qcd === 0 && at(-24).qcd === 0);
+  ok('Planck lattice weight 0 at 1e-30 m, ~1 at the Planck length', at(-30).g === 0 && at(LOG_LP).g > 0.999);
+  let m1 = true, m2 = true, pg = -1, ps = -1;
+  for(let L = -12; L >= LOG_LP; L -= 0.05){ const a = at(L); if(a.g < pg - 1e-12) m1 = false; if(a.sp < ps - 1e-12) m2 = false; pg = a.g; ps = a.sp; }
+  ok('lattice weight never decreases while diving', m1);
+  ok('virtual-pair species share never decreases while diving', m2);
+  ok('all species active at the Planck length; top quark threshold passed by 1e-18 m', at(LOG_LP).sp > 0.999 && at(-18.3).sp > 0.9);
+  const failed = R.filter(r => !r.pass);
+  return { passed: R.length - failed.length, failed: failed.length, results: R };
+}
+const api = { at, verify, SPECIES, L_PLANCK: LOG_LP, HBARC_GEV_M, C, shader: L => { const a = at(L); return { sp:a.sp, q:a.qcd, g:a.g }; } };
+root.QAVac = api;
+try{ const vr = api.verify(); if(vr.failed && root.console) console.warn('QAVac physics self-check: ' + vr.failed + ' check(s) failed', vr.results.filter(r => !r.pass)); }catch(e){}
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script id="qa-hyper">
 /* ===================================================================
    QUANTUM ATOM 2.0 · HYPER REALISTIC
@@ -1194,6 +1310,8 @@ html[data-theme="glass"] .at-read b{color:var(--cx3);}
    Usage:  const hy = QAHyper.create(THREE, renderer, {
               getZoom:   () => ({ t:0..1, phase:number }),   // t: 0 far → 1 close
               getVacuum: () => 0..1 | {depth,clean},          // vacuum depth; clean = fade to white
+              getVacuumView:() => ({yaw,pitch}),             // 3-D vacuum camera angles (radians)
+              getVacuum3D:() => boolean,                     // true while the deep-dive vacuum is the 3-D fly-through
               getOverlay:() => ({ canvas, opacity }) | null,  // extra 2-D canvas to merge in
               getNucleons:() => ({ p:0xRRGGBB, n:0xRRGGBB }) | null,  // current proton / neutron colours (IR mode tells them apart)
               skip:      () => boolean });                    // true → draw normally
@@ -1251,12 +1369,12 @@ function create(THREE, renderer, opt){
   /* ---- composite: dark ink on white paper with halos ---------------- */
   const compMat = new THREE.ShaderMaterial({
     uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null},
-      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0},
+      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0}, uV3:{value:0}, uL:{value:-20}, uSp:{value:1}, uQ:{value:0}, uG:{value:0}, uRot:{value:new THREE.Vector2()},
       uPc:{value:new THREE.Vector3(1.0,0.13,0.0)}, uNc:{value:new THREE.Vector3(0.13,0.33,1.0)} },
     vertexShader:VS, depthTest:false, depthWrite:false,
     fragmentShader:`
       uniform sampler2D tS, t1, t2, t3, t4;
-      uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp, uIR; uniform vec3 uPc, uNc; varying vec2 vUv;
+      uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp, uIR, uV3, uL, uSp, uQ, uG; uniform vec2 uRot; uniform vec3 uPc, uNc; varying vec2 vUv;
 
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){
@@ -1310,7 +1428,7 @@ function create(THREE, renderer, opt){
 
         /* Planck vacuum: the picture itself breathes, like heat-haze on a lattice */
         float w = fbm(vec3(q*3.0, uTime*0.18));
-        uv += (vec2(w, fbm(vec3(q*3.0+9.7, uTime*0.18))) - 0.5) * 0.030 * uVac * uClean;
+        uv += (vec2(w, fbm(vec3(q*3.0+9.7, uTime*0.18))) - 0.5) * 0.030 * uVac * uClean * (1.0 - 0.75*uV3);
 
         float r0 = lum(texture2D(tS, uv).rgb);
         float a0 = dens(r0 * uGain * 0.30);
@@ -1363,11 +1481,67 @@ function create(THREE, renderer, opt){
           float s3 = dens(lum(texture2D(t3, uv).rgb) * uGain * 5.0);
           float sc = (s1 - s2)*1.1 - (s3 - s2)*0.32;
           float field = 0.97 - 0.10*amp + f*(0.15 + 1.15*amp) + sc*(0.55 + 0.5*amp);
+          /* 2D VACUUM: the same physics layers as the 3D one, on a single flat slice. Three nested zoom layers (the
+             endless-zoom effect) carry QCD flux-tube filaments (only 1 fm .. 0.1 fm, weight uQ) and virtual pairs
+             (weight uSp = share of species with 2mc^2 below the borrowed energy hbar*c/dx), so nothing is blank. */
+          if(uV3 < 0.5){
+            float fl2 = 0.0, pr2 = 0.0, ws2 = 0.0;
+            for(int k=0;k<3;k++){
+              float u2 = fract(float(k)/3.0 + uPhase*0.02);
+              float w2 = sin(3.14159*u2); w2 *= w2;
+              vec2 qs = q*(1.2 + 5.0*u2) + float(k)*5.3;
+              float g2 = fbm(vec3(qs*1.3, uTime*sp*0.4 + float(k)*9.1));
+              fl2 += w2*pow(1.0 - abs(2.0*g2 - 1.0), 10.0);
+              pr2 += w2*abs(pairs(qs*2.0, uTime, sp, float(k) + 1.0, max(d, 0.4)));
+              ws2 += w2;
+            }
+            field -= min((uQ*fl2*1.6 + uSp*pr2*1.5)/max(ws2, 0.001), 0.8);
+          }
+          /* 3D VACUUM: the same fluctuation pattern as the 2D look (interfering lattice waves inside drifting fog),
+             but evaluated in a real 3-D volume: each pixel looks along a ray through five depth slices that you
+             can rotate (drag) and that stream towards you as you dive, so it has genuine depth and parallax. */
+          if(uV3 > 0.5){
+            float tt3 = uTime*(0.10 + 0.55*d);
+            float cyw = cos(uRot.x), syw = sin(uRot.x), cpi = cos(uRot.y), spi = sin(uRot.y);
+            float cs3 = 2.4 + 5.0*d, acc3 = 0.0, wsum3 = 0.0, fil3 = 0.0, prs3 = 0.0;
+            for(int i=0;i<5;i++){
+              float u3 = fract(float(i)/5.0 + ph*0.04);
+              float z3 = 0.5 + 3.2*u3;
+              float wz = sin(3.14159*u3); wz *= wz;
+              vec3 p3 = vec3(q*z3*1.5, z3 - 2.0);
+              p3 = vec3(p3.x*cyw + p3.z*syw, p3.y, -p3.x*syw + p3.z*cyw);
+              p3 = vec3(p3.x, p3.y*cpi - p3.z*spi, p3.y*spi + p3.z*cpi);
+              float fg3 = fbm(p3*0.9 + vec3(0.0, 0.0, tt3) + float(i)*7.3);
+              vec3 pw = p3 + vec3(fg3 - 0.5)*(0.35 + 0.40*d);
+              float lat = (cos(dot(pw, vec3(1.0, 1.0, 1.0))*cs3 + tt3*2.0)
+                         + cos(dot(pw, vec3(1.0,-1.0,-1.0))*cs3*1.3 - tt3*3.0)
+                         + cos(dot(pw, vec3(-1.0,1.0,-1.0))*cs3*0.9 + tt3*1.5)
+                         + cos(dot(pw, vec3(-1.0,-1.0,1.0))*cs3*1.1 - tt3*2.2))*0.25;
+              acc3 += wz*(lat*(0.45 + 0.9*fg3) + (fg3 - 0.5)*0.5);
+              /* real-physics layers, one slice at a time:
+                 · QCD vacuum: thin glowing flux-tube filaments, the tangled gluon-field structure that lattice-QCD
+                   simulations show between quarks (the iso-surfaces of the fog, drawn as sharp ridges)
+                 · virtual pairs: short-lived particle / antiparticle blobs born from the vacuum energy */
+              fil3 += wz*pow(1.0 - abs(2.0*fg3 - 1.0), 10.0);
+              prs3 += wz*abs(pairs(p3.xy*3.5 + float(i)*3.7, uTime, sp, float(i) + 1.0, max(d, 0.4)));
+              wsum3 += wz;
+            }
+            float lt3 = 0.62 + 1.6*acc3/max(wsum3, 0.001);
+            /* paper look: the original grey-white shimmer. IR: black space, with only the bright ridges glowing */
+            float pat3 = (uIR > 0.5) ? 0.96 - 0.85*smoothstep(0.42, 0.95, lt3) : clamp(lt3, 0.05, 0.98);
+            /* the scale must be honest: just past the nucleus (QCD, 10^-15 m) the vacuum is still calm, and the full 3-D
+               lattice only takes over as the view approaches the Planck length (10^-35 m), exactly like the 2D look */
+            float wQ = uQ;    // QCD flux tubes: only where the QCD vacuum exists (1 fm down to ~0.1 fm), from QAVac
+            float wE = uSp;   // virtual pairs: share of Standard Model charged species whose 2mc² the borrowed energy ħc/Δx exceeds
+            float inkP = min((wQ*fil3*1.6 + wE*prs3*1.5)/max(wsum3, 0.001), 0.8);
+            float calm3 = 0.96 - 0.03*amp + f*(0.03 + 0.10*amp)*(1.0 - 0.8*uIR) - inkP;
+            field = mix(calm3, pat3, uG);   // Planck lattice weight = metric fluctuation l_P/Δx
+          }
           v = mix(v, field, uClean);
           /* NEAR THE PLANCK LENGTH: the vacuum settles into a soft black-and-white lattice pattern. Two
              interference lattices at different scales slide past each other inside a domain-warped fog, so
              the whole frame shimmers smoothly. It tightens and quickens the deeper you go. */
-          float pl = smoothstep(0.35, 0.97, d) * uClean;
+          float pl = uG * uClean * (1.0 - uV3);   // the flat 2-D hex lattice is for the 2D vacuum only
           if(pl > 0.001){
             float tt = uTime*(0.10 + 0.55*d);
             vec2 wq = vec2(sfbm(vec3(q*1.7, tt)), sfbm(vec3(q*1.7 + 8.3, tt + 4.0)));
@@ -1442,8 +1616,8 @@ function create(THREE, renderer, opt){
 
     if(opt.getNucleons){ let nc = null; try{ nc = opt.getNucleons(); }catch(e){} if(nc){ compMat.uniforms.uPc.value.set(((nc.p>>16)&255)/255, ((nc.p>>8)&255)/255, (nc.p&255)/255); compMat.uniforms.uNc.value.set(((nc.n>>16)&255)/255, ((nc.n>>8)&255)/255, (nc.n&255)/255); } }
     const z = opt.getZoom ? opt.getZoom() : { t:0.5, phase:0 };
-    let vac = opt.getVacuum ? opt.getVacuum() : 0, clean = 0;
-    if(typeof vac === 'number'){ clean = vac > 0 ? 1 : 0; } else { clean = vac.clean; vac = vac.depth; }   // {depth 0..1, clean 0..1}
+    let vac = opt.getVacuum ? opt.getVacuum() : 0, clean = 0, vL = -20, vSp = 1, vQ = 0, vG = 0;
+    if(typeof vac === 'number'){ clean = vac > 0 ? 1 : 0; } else { clean = vac.clean; vL = vac.L; vSp = vac.sp != null ? vac.sp : 1; vQ = vac.q || 0; vG = vac.g != null ? vac.g : Math.min(1, Math.max(0, (vac.depth - 0.35)/0.62)); vac = vac.depth; }   // {depth 0..1, clean 0..1}
     const prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha(), prevAuto = renderer.autoClear;
     const prevBg = scene.background; scene.background = null;
 
@@ -1475,7 +1649,7 @@ function create(THREE, renderer, opt){
     /* 3 · ink on paper */
     const u = compMat.uniforms;
     u.tS.value = rt0.texture; u.t1.value = lv[0].b.texture; u.t2.value = lv[1].b.texture; u.t3.value = lv[2].b.texture; u.t4.value = lv[3].b.texture;
-    u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h;
+    u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h; u.uL.value = vL; u.uSp.value = vSp; u.uQ.value = vQ; u.uG.value = vG; u.uV3.value = (opt.getVacuum3D && opt.getVacuum3D()) ? 1 : 0; if(opt.getVacuumView){ const vw = opt.getVacuumView(); u.uRot.value.set(vw.yaw, vw.pitch); }
     pass(compMat, null);
 
     renderer.setClearColor(prevColor, prevAlpha); renderer.autoClear = prevAuto;
@@ -2812,7 +2986,7 @@ function DeepDive(canvas, opt){
     const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.5, dd = ddPal(anti);
     const depth = clamp((L0 - L)/(L0 - L_PLANCK), 0, 1);           // 0 at the edge of the 3D view → 1 at the Planck length
     const violence = sstep(-19, -34, L);                               // how wildly the vacuum churns
-    const foamK = sstep(-31.5, -34.6, L);                              // spacetime foam takes over near the Planck length
+    const foamK = sstep(-33.0, -34.6, L);                              // spacetime foam takes over near the Planck length
     const cx = W/2, cy = H/2, S = Math.min(W,H);
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
@@ -2893,7 +3067,7 @@ function DeepDive(canvas, opt){
   function draw3D(L, t){
     const dpr = canvas._dpr || 1, W = canvas.width, H = canvas.height; if(!W || !H) return;
     const anti = opt.isAnti && opt.isAnti(), L0 = opt.getL0 ? opt.getL0() : -17.6, dd = ddPal(anti);
-    const depth = clamp((L0 - L)/(L0 - L_PLANCK), 0, 1), violence = sstep(-19, -34, L), foamK = sstep(-31.5, -34.6, L);
+    const depth = clamp((L0 - L)/(L0 - L_PLANCK), 0, 1), violence = sstep(-19, -34, L), foamK = sstep(-33.0, -34.6, L);
     const cx = W/2, cy = H/2, S = Math.min(W,H), f = S*0.95;
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t; yaw += dt*0.035;
     cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
@@ -2964,7 +3138,7 @@ function DeepDive(canvas, opt){
   function rotate(dx, dy){ yaw += dx*0.006; pitch = clamp(pitch + dy*0.006, -1.2, 1.2); }
   function resize(){ const dpr = Math.min(window.devicePixelRatio||1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
     canvas._dpr = dpr; if(canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){ canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr); } }
-  return { draw, resize, setMode, rotate };
+  return { draw, resize, setMode, rotate, view:()=>({yaw, pitch}) };
 }
 /* stage names + captions for a given view width (log10 metres) */
 const DEEP_STAGES = [
@@ -3078,7 +3252,11 @@ renderLoop.push(dt=>{
 /* HYPER REALISTIC — white paper, dark blurry cloud, black/white halos; the Planck vacuum becomes a fluctuating B/W lattice */
 const HYPER = QAHyper.create(THREE, renderer, {
   getZoom:()=>{ const L = viewNowL(); return { t:Math.min(1,Math.max(0,(-13.5-L)/21.5)), phase:L*1.8 + Math.log(Math.max(1e-6,camera.position.z))*3.0 }; },
-  getVacuum:()=>{ const L = viewNowL(), t = Math.min(1, Math.max(0, (-14.3 - L)/19.2)); return { depth:t*t*(3-2*t), clean:sstepD(-14.3, -15.6, L) }; },
+  getVacuum:()=>{   /* the picture only hands over to the vacuum once the 3-D nucleus / quark scene has run out of scale: it ends at L0 (the closest the 3-D view can go), so the nucleus and quarks stay visible down to their own scale */
+    const L = viewNowL(), L0h = zToL(ZOOM_MIN_Z), cs = L0h + 0.6, ce = L0h - 0.8, t = Math.min(1, Math.max(0, (cs - L)/(cs - QAVac.L_PLANCK))), a = QAVac.at(L);
+    return { depth:t*t*(3-2*t), clean:sstepD(cs, ce, L), L:L, sp:a.sp, q:a.qcd, g:a.g }; },
+  getVacuum3D:()=>vac3d,
+  getVacuumView:()=>deepView.view(),   // 3D vacuum on: the composite keeps the depth of the 3-D scene instead of painting a flat 2-D lattice over it
   getOverlay:()=> deepCanvas.style.visibility==='visible' ? { canvas:deepCanvas, opacity:parseFloat(deepCanvas.style.opacity)||0 } : null,
   getNucleons:()=>{ const P = PAL(); return { p:P.proton, n:P.neutron }; }
 });

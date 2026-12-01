@@ -241,6 +241,8 @@ section[id]{scroll-margin-top:-44px;}
 @keyframes jmUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#jump-menu,#jump-backdrop{animation:none;}.nav-menu *{transition:none !important;}}
 @media(max-width:370px){.ver-pill{display:none;}.brand{letter-spacing:.08em;}}
+/* keep the 2.0 badge next to the brand on phones (the footer pills stay hidden there) */
+@media(max-width:430px){nav .brand .ver-pill{display:inline-block;flex-shrink:0;font-size:.52rem;letter-spacing:.06em;line-height:1.5;padding:1px 6px;}}
 
 /* HERO */
 #hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 24px 40px;overflow:hidden;}
@@ -825,6 +827,39 @@ html[data-theme="glass"] [style*="#ff9944"]{color:var(--cx2) !important;}
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- seo-icons:end -->
+<style id="qa-nav-fit">
+/* QA-NAV-FIT: keep the header on one line on phones in BOTH themes.
+   Glass theme restyles .brand / buttons (larger font, more padding) with rules that came
+   later than the phone media queries and overrode them, so the brand wrapped and the bar
+   jammed. These rules load last and out-rank them. */
+html:root nav{gap:10px;}
+html:root nav .brand{flex:0 1 auto;min-width:0;white-space:nowrap;}
+html:root nav .nav-right{flex:0 0 auto;min-width:0;}
+@media(max-width:560px){
+  html:root nav .brand{font-size:.72rem;letter-spacing:0;gap:6px;}
+  html:root nav .brand-mark{width:26px;height:26px;}
+  html:root nav .ver-pill{display:inline-block;flex:0 0 auto;font-size:.52rem;letter-spacing:.04em;line-height:1.5;padding:1px 6px;margin-left:0;}
+  html:root nav .nav-right{gap:9px;}
+  html:root nav .theme-toggle{padding:0;gap:0;}
+  html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{font-size:.66rem;letter-spacing:.03em;padding-left:10px;padding-right:10px;gap:4px;}
+  html:root nav .nav-menu{width:40px;height:40px;}
+}
+@media(max-width:400px){
+  html:root nav{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));}
+  html:root nav .brand{font-size:.66rem;gap:5px;}
+  html:root nav .brand-mark{width:24px;height:24px;}
+  html:root nav .theme-toggle .sw{width:38px;height:24px;}
+  html:root nav .theme-toggle .sw::after{width:20px;height:20px;}
+  html[data-theme="glass"] nav .theme-toggle .sw::after{transform:translateX(14px);}
+  html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{font-size:.62rem;padding-left:8px;padding-right:8px;}
+  html:root nav .nav-link-btn .arr{display:none;}
+  html:root nav .nav-menu{width:38px;height:38px;}
+}
+@media(max-width:380px){html:root nav .brand{font-size:.62rem;letter-spacing:0;}}
+@media(max-width:350px){html:root nav .nav-right{gap:7px;} html:root nav .brand{font-size:.6rem;gap:4px;}}
+@media(max-width:340px){html:root nav .nav-cta,html:root nav .nav-link-btn,html:root nav .nav-home{padding-left:6px;padding-right:6px;} html:root nav .theme-toggle .sw{width:36px;}}
+@media(max-width:330px){html:root nav .ver-pill{display:none;}}
+</style>
 </head>
 <body>
 
