@@ -273,6 +273,11 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .bk-f::placeholder{color:var(--vlo);}
 .bk-f:focus{border-color:var(--cx2);background:var(--glass-bg-hi);box-shadow:0 0 0 3px var(--cx-18);}
 .bk-c{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;line-height:1.3;}
+.bk-mt{margin:4px 0 6px;color:var(--hi);}
+.bk-ms{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.bk-m{display:flex;flex-direction:column;gap:3px;text-align:left;min-height:52px;padding:8px 10px;border-radius:10px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--hi);font-family:var(--mono);cursor:pointer;}
+.bk-m small{opacity:.7;font-size:.68rem;line-height:1.3;}
+.bk-m.on{border-color:var(--cx2);background:var(--glass-bg-hi);box-shadow:0 0 0 2px var(--cx2) inset;}
 .bk-c input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--cx2);}
 .bk-row{display:flex;flex-wrap:wrap;gap:8px;}
 .bk-b{flex:1 1 120px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--hi);font:600 .72rem var(--display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;}
@@ -280,6 +285,15 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .bk-b:active{transform:scale(.98);}
 #bk-msg{min-height:1.2em;color:var(--cx3);line-height:1.4;}
 .bk-n{font-size:.62rem;line-height:1.45;color:var(--lo);}
+.bkg{border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-bg);color:var(--mid);}
+.bkg>summary{min-height:44px;display:flex;align-items:center;padding:0 14px;cursor:pointer;color:var(--hi);font-size:.74rem;font-weight:600;letter-spacing:.02em;}
+.bkg-body{display:flex;flex-direction:column;gap:18px;padding:4px 14px 16px;}
+.bkg-s{display:flex;flex-direction:column;gap:8px;}
+.bkg-h{color:var(--hi);font-size:.74rem;font-weight:600;padding-bottom:2px;}
+.bkg-r{padding:8px 10px 9px;border-left:2px solid var(--cx2);border-radius:0 8px 8px 0;background:var(--glass-bg-hi);}
+.bkg-r b{color:var(--hi);font-size:.72rem;font-weight:600;}
+.bkg-r p,.bkg-n{margin:3px 0 0;font-size:.68rem;line-height:1.55;color:var(--mid);}
+.bkg-n{margin:2px 0 0;color:var(--lo);}
 .chip b{font-family:var(--display);font-size:.9rem;margin-right:5px;color:var(--cx2);}
 .kbd{display:inline-block;padding:1px 6px;border:1px solid var(--glass-border);border-radius:4px;font-size:.6rem;color:var(--mid);}
 .search-wrap{position:relative;flex-shrink:0;}
@@ -1616,6 +1630,9 @@ html:root .tbtn.hero:not(.on):active{background:var(--cx-18);border-color:var(--
       <div class="ex-chips" id="true-iso-orb" style="display:none"></div>
       <div class="cnote">Orbital basis</div>
       <div class="ex-chips" data-g="basis"><button type="button" class="exchip on" data-k="real" aria-pressed="true">Real (m<sub>l</sub>)</button><button type="button" class="exchip" data-k="jj" aria-pressed="false">Spin-orbit (j, m<sub>j</sub>)</button></div>
+      <div class="cnote">Open-shell wavefunction</div>
+      <div class="ex-chips" data-g="ci"><button type="button" class="exchip on" data-k="hund" aria-pressed="true">One determinant (Hund)</button><button type="button" class="exchip" data-k="sph" aria-pressed="false">CI level, spherical</button><button type="button" class="exchip" data-k="mj" aria-pressed="false">CI level, one M<sub>J</sub></button></div>
+      <div class="ex-chips" id="true-level" style="display:none"></div>
       <div class="cnote">Colour</div>
       <div class="ex-chips" data-g="color"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each orbital</button><button type="button" class="exchip" data-k="shell" aria-pressed="false">Shell</button><button type="button" class="exchip" data-k="phase" aria-pressed="false">Phase ±ψ</button></div>
       <div id="true-vol-only">
@@ -1636,10 +1653,13 @@ html:root .tbtn.hero:not(.on):active{background:var(--cx-18);border-color:var(--
       <details class="cnote" id="bk-box"><summary>Compute backend (GPU, cloud, quantum)</summary>
         <div class="bk">
           <label class="bk-c"><input type="checkbox" id="bk-on"><span>Use my backend for the many-body stage</span></label>
+          <details class="bkg" open><summary>Guide: what does what</summary><div class="bkg-body"><section class="bkg-s"><div class="bkg-h">1. Backend off or on</div><div class="bkg-r"><b>Off</b><p>The page calculates everything itself, in your browser. Fast and needs no setup. It uses its own simplified second-order (MP2-style) correction.</p></div><div class="bkg-r"><b>On</b><p>Only the last step, the electron correlation correction, is sent to your server. The other steps (spin-orbit, open-shell levels, drawing) still run in the page. Your server runs a full quantum-chemistry calculation (the reference PySCF server does).</p></div><p class="bkg-n">What you see: the orbital shapes stay the same. Only the size of each shell changes slightly. The difference is biggest for heavy atoms and excited states.</p></section><section class="bkg-s"><div class="bkg-h">2. Ground state or excited state</div><div class="bkg-r"><b>Excited state off</b><p>The server solves the normal (ground) state of the whole atom. You cannot pick a method here. The server uses its own default (MP2 on the reference server).</p></div><div class="bkg-r"><b>Excited state on</b><p>The page tells the server which electron jumps where, and which method you chose. If you leave it on Auto, the server picks its default (MP2).</p></div><p class="bkg-n">Switching Excited state on or off starts a new calculation. Earlier results are kept, so switching back is instant.</p></section><section class="bkg-s"><div class="bkg-h">3. The methods, one by one</div><div class="bkg-r"><b>Auto</b><p>The server chooses. On the reference server this is MP2. Best if you are unsure.</p></div><div class="bkg-r"><b>ΔSCF</b><p>Fastest and most basic. Finds the best single-arrangement orbitals for the excited state, with no correlation correction. Use for a quick look. Handles the largest atoms (about 450 basis functions on the reference server).</p></div><div class="bkg-r"><b>MP2</b><p>The normal choice. ΔSCF plus a second-order correlation correction. Medium speed and good accuracy (up to about 220 basis functions).</p></div><div class="bkg-r"><b>ΔCCSD</b><p>The slowest and most accurate of the single-arrangement methods. ΔSCF plus coupled-cluster (singles and doubles). Small atoms only (about 100 basis functions); heavy atoms fail or time out.</p></div><div class="bkg-r"><b>CASSCF</b><p>Mixes several electron arrangements instead of using just one. Use it when the state is not well described by a single arrangement. Slow (up to about 250 basis functions). Does not work for d–d or f–f jumps.</p></div><div class="bkg-r"><b>TDDFT</b><p>Computes the jump from the normal atom with density-functional theory. A different approach, so use it as a second opinion, not as a “more accurate” MP2. Needs the PySCF server (up to about 200 basis functions). Does not work for d–d or f–f jumps.</p></div><p class="bkg-n">The basis-function limits are those of the reference PySCF server. Your own server may differ.</p></section><section class="bkg-s"><div class="bkg-h">4. Quick pick</div><div class="bkg-r"><b>Not sure</b><p>Auto (MP2).</p></div><div class="bkg-r"><b>Quick look</b><p>ΔSCF.</p></div><div class="bkg-r"><b>Most accuracy, small atom</b><p>ΔCCSD. If it is too slow or fails, use MP2.</p></div><div class="bkg-r"><b>Several arrangements mix</b><p>CASSCF.</p></div><div class="bkg-r"><b>Cross-check a result</b><p>TDDFT.</p></div><div class="bkg-r"><b>d–d or f–f jump</b><p>ΔSCF, MP2 or ΔCCSD. CASSCF and TDDFT do not work for these.</p></div></section><section class="bkg-s"><div class="bkg-h">5. If something goes wrong</div><p class="bkg-n">The page never changes method by itself. If the server fails, times out, rejects the key, or sends an unrealistic answer, the page shows a message and uses its own built-in calculation instead. Every server reply is checked before it is drawn.</p></section></div></details>
           <input class="bk-f" id="bk-url" type="url" inputmode="url" placeholder="https://your-server/qa-manybody" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Backend address">
           <input class="bk-f" id="bk-key" type="password" placeholder="API key (optional)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API key">
+          <div id="bk-method-off" class="bk-n">Turn on <b>Excited state</b> to choose a calculation method.</div>
+          <div id="bk-method-box" hidden><div class="bk-mt">Excited-state method</div><div class="bk-ms" role="group" aria-label="Excited-state method"><button type="button" class="bk-m" data-m="" aria-pressed="false"><b>Auto</b><small>Server chooses (MP2)</small></button><button type="button" class="bk-m" data-m="delta-scf" aria-pressed="false"><b>ΔSCF</b><small>Basic and fast</small></button><button type="button" class="bk-m" data-m="mp2" aria-pressed="false"><b>MP2</b><small>Quick correction</small></button><button type="button" class="bk-m" data-m="delta-ccsd" aria-pressed="false"><b>ΔCCSD</b><small>Careful, slow</small></button><button type="button" class="bk-m" data-m="casscf" aria-pressed="false"><b>CASSCF</b><small>Mixes arrangements</small></button><button type="button" class="bk-m" data-m="tddft" aria-pressed="false"><b>TDDFT</b><small>Jump from normal atom</small></button></div><select hidden id="bk-method" class="bk-f" aria-label="Excited-state method requested from the backend"><option value="">Backend default</option><option value="mp2">MP2 on the state's configuration</option><option value="delta-scf">ΔSCF</option><option value="casscf">CASSCF</option><option value="tddft">TDDFT (TDA, needs the PySCF server)</option><option value="delta-ccsd">ΔCCSD (state-specific)</option></select></div>
           <label class="bk-c"><input type="checkbox" id="bk-rem"><span>Remember key on this device</span></label>
-          <div class="bk-row"><button type="button" class="bk-b pri" id="bk-save">Save &amp; recompute</button><button type="button" class="bk-b" id="bk-clear">Forget</button><button type="button" class="bk-b" id="bk-dl">Get server file</button></div>
+          <div class="bk-row"><button type="button" class="bk-b pri" id="bk-save">Save &amp; recompute</button><button type="button" class="bk-b" id="bk-clear">Forget</button><button type="button" class="bk-b" id="bk-dl">Get server file</button><button type="button" class="bk-b" id="bk-dl-py">Get PySCF server</button></div>
           <div id="bk-msg" role="status" aria-live="polite"></div>
           <div class="bk-n">Your key goes only to this address, as a request header, and is kept for this tab unless you tick Remember (then it is stored unencrypted in this browser: do not tick it on a shared device). Protocol: qa-manybody/1.</div>
         </div>
@@ -4558,12 +4578,21 @@ function openShells(job, so){
     return Array.from(found.values()).sort((a, b)=>b.w - a.w);
   };
   const E0 = pairs[0].E;
-  const levels = pairs.map(p=>{
+  /* one-electron populations of a CI vector: pop[subshell][|m|] = electrons with |m_l| = |m|, summed over spin. The spin-traced density of an M_J eigenstate is
+     axially symmetric, so these numbers (not the full density matrix) fix it exactly. Undefined (null) when the level is degenerate in this block, because the
+     eigensolver then returns an arbitrary mixture of the degenerate states. */
+  const popOf = v=>{
+    const pm = open.map(o=>new Float64Array(o.l + 1));
+    for(let I = 0; I < n; I++){ const w = v[I]*v[I]; if(w < 1e-16) continue; const D = block[I]; for(let q = 0; q < nso; q++) if((D >>> q) & 1) pm[orb[q].s][Math.abs(orb[q].m)] += w; }
+    return pm.map(a=>Array.from(a));
+  };
+  const levels = pairs.map((p, ix)=>{
     const j2 = J2(p.v).reduce((a, x, i)=>a + x*p.v[i], 0), J = Math.round(2*qn(j2))/2, comp = composition(p.v);
-    return { J, L:comp[0].L, S:comp[0].S, purity:comp[0].w, composition:comp.slice(0, 3), E:(p.E - E0)*HARTREE_EV };
+    const deg = pairs.some((q, k)=>k !== ix && Math.abs(q.E - p.E) < 1e-9);
+    return { J, L:comp[0].L, S:comp[0].S, purity:comp[0].w, composition:comp.slice(0, 3), E:(p.E - E0)*HARTREE_EV, deg, pop:deg ? null : popOf(p.v) };
   });
   let lead = 0, significant = 0; for(const c of pairs[0].v){ const w = c*c; if(w > lead) lead = w; if(w >= 0.01) significant++; }
-  return { status:'ok', closed:false, noSpinOrbit:!job.relativistic, open:label, blockSize:n, levels, lead, significant, zeta:zeta.map(z=>z*HARTREE_EV) };
+  return { status:'ok', closed:false, noSpinOrbit:!job.relativistic, open:label, openSubs:open.map(o=>({ n:o.n, l:o.l })), mj:(M2 & 1)/2, blockSize:n, levels, lead, significant, zeta:zeta.map(z=>z*HARTREE_EV) };
 }
 const termLabel = lv=>(Math.round(2*lv.S) + 1) + L_NAME[lv.L] + ' J=' + (Number.isInteger(lv.J) ? lv.J : Math.round(2*lv.J) + '/2');
 
@@ -4737,10 +4766,25 @@ function endpoint(raw){
   return u;
 }
 const newId = ()=>(typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+/* State of the job (additive to qa-manybody/1; omitted = ground state). { kind:'ground'|'excited', label, from:{n,l}, to:{n,l}, intra, occ:{n,l,occ:[..]} }
+   'occ' carries the per-orbital occupation of a same-subshell excitation (d-d, f-f), which the subshell counts alone cannot express. */
+const METHODS = ['mp2', 'delta-scf', 'delta-ccsd', 'casscf', 'tddft'];
+function stateWire(s){
+  if(!s || typeof s !== 'object' || (s.kind !== 'ground' && s.kind !== 'excited')) return undefined;
+  const sub = q=>q && Number.isInteger(q.n) && Number.isInteger(q.l) && q.n >= 1 && q.l >= 0 && q.l < q.n ? { n:q.n, l:q.l } : undefined;
+  const o = { kind:s.kind, label:String(s.label === undefined ? '' : s.label).slice(0, 80) };
+  if(s.kind === 'excited'){
+    o.from = sub(s.from); o.to = sub(s.to); o.intra = s.intra === true;
+    if(METHODS.indexOf(s.method) >= 0) o.method = s.method;   // what the person asked the backend to use; the backend must say what it used (meta.method)
+    const q = s.occ; if(q && sub(q) && Array.isArray(q.occ) && q.occ.length === 2*q.l + 1 && q.occ.every(v=>v === 0 || v === 1 || v === 2)) o.occ = { n:q.n, l:q.l, occ:q.occ.slice() };
+  }
+  return o;
+}
 const wire = job=>{
   const w = { Z:job.Z, relativistic:!!job.relativistic, grid:job.grid, orbs:job.orbs.map(o=>({ n:o.n, l:o.l, count:o.count, E:o.E, P:Array.from(o.P) })) };
   const b = job.budget;   // optional: how much the backend may spend; it answers with what it actually reached (reply.adaptive)
   if(b && typeof b === 'object'){ const pos = v=>Number.isFinite(v) && v > 0 ? v : undefined; w.budget = { maxDet:pos(b.maxDet), maxSeconds:pos(b.maxSeconds), maxMemMB:pos(b.maxMemMB) }; }
+  const st = stateWire(job.state); if(st) w.state = st;
   return w;
 };
 
@@ -4772,6 +4816,16 @@ function validate(job, res, jobId){
   if(res.E_corr !== undefined && res.E_corr !== null && !(Number.isFinite(res.E_corr) && res.E_corr <= 1e-6 && res.E_corr >= -(0.2*Ne + 0.1))) throw new Error('E_corr ' + String(res.E_corr).slice(0, 20) + ' is not a plausible correlation energy');
   if(res.E_total !== undefined && res.E_total !== null && !(Number.isFinite(res.E_total) && res.E_total < 0)) throw new Error('E_total is not a finite negative energy');
   const m = res.meta || {}, txt = v=>String(v === undefined ? '' : v).slice(0, 80);
+  /* State guard: a backend that names a different state than the one asked for (typically the ground state returned for an excited request: variational collapse) is refused.
+     A reply that does not name its state is accepted but reported as unconfirmed, never as verified. */
+  const asked = job.state && job.state.kind === 'excited' ? 'excited' : 'ground';
+  let stateConfirmed = false;
+  if(res.state !== undefined && res.state !== null){
+    const k = typeof res.state === 'object' ? res.state.kind : res.state;
+    if(k !== 'ground' && k !== 'excited') throw new Error('reply state is malformed');
+    if(k !== asked) throw new Error('backend solved the ' + k + ' state, but the ' + asked + ' state was requested');
+    stateConfirmed = true;
+  }
   let adaptive = null;   // optional: what an adaptive (selected-CI) backend actually reached, so the page never shows a truncated wavefunction as exact
   if(res.adaptive !== undefined && res.adaptive !== null){
     const a = res.adaptive; if(typeof a !== 'object') throw new Error('adaptive block is malformed');
@@ -4785,7 +4839,8 @@ function validate(job, res, jobId){
       levels:Array.isArray(a.levels) ? a.levels.slice(0, 12).filter(q=>q && Number.isFinite(q.J) && q.J >= 0 && q.J < 100 && Number.isFinite(q.dE_cm)).map(q=>({ J:q.J, dE_cm:q.dE_cm })) : [] };
   }
   return { status:'ok', source:'backend', E2:Number.isFinite(res.E_corr) ? res.E_corr : 0, E_total:Number.isFinite(res.E_total) ? res.E_total : null, hfWeight:1, lMax:0, skipped:0, shells,
-    meta:{ provider:txt(m.provider), method:txt(m.method), hardware:txt(m.hardware) }, adaptive };
+    meta:{ provider:txt(m.provider), method:String(m.method === undefined ? '' : m.method).slice(0, 160), hardware:txt(m.hardware) }, adaptive, stateConfirmed,
+    warnings:Array.isArray(res.warnings) ? res.warnings.slice(0, 6).map(v=>String(v).slice(0, 200)) : [] };
 }
 
 /* cfg: { endpoint, key, header, scheme, timeoutMs, pollMs }. io: { fetch, signal, sleep } injectable for tests. Resolves a validated correlation-stage result. */
@@ -4831,7 +4886,7 @@ function settings(persist, secret){
     forget(){ wr(persist, K, null); wr(persist, S, null); wr(secret, S, null); }
   };
 }
-return { PROTOCOL, endpoint, validate, run, settings, wire };
+return { PROTOCOL, endpoint, validate, run, settings, wire, stateWire };
 })();
 if(typeof module !== 'undefined') module.exports = QABackends;
 </script>
@@ -6068,6 +6123,109 @@ test('server (QA_SOLVER=adaptive, QA_REL=spin-orbit): the engine runs in the wor
   } finally { await closeIt(s); }
 });
 
+/* ---------------- excited states through the whole engine ---------------- */
+const EXC = { kind: 'excited', label: '2s\u21922p', from: { n: 2, l: 0 }, to: { n: 2, l: 1 }, intra: false };
+const subsC = a => a.map(x => ({ n: x[0], l: x[1], count: x[2] }));
+test('state: wire carries an excited state, omits the ground state, drops malformed input', () => {
+  const j = jobOf(6);
+  assert.strictEqual(QABackends.wire(j).state, undefined, 'no state on a ground-state job');
+  const w = QABackends.wire(Object.assign({}, j, { state: Object.assign({ occ: { n: 3, l: 2, occ: [2, 1, 1, 1, 0] } }, EXC) }));
+  assert.strictEqual(w.state.kind, 'excited'); assert.deepStrictEqual(w.state.to, { n: 2, l: 1 }); assert.deepStrictEqual(w.state.occ.occ, [2, 1, 1, 1, 0]);
+  assert.strictEqual(QABackends.wire(Object.assign({}, j, { state: { kind: 'bogus' } })).state, undefined);
+  assert.strictEqual(QABackends.wire(Object.assign({}, j, { state: { kind: 'excited', from: { n: 2, l: 5 }, occ: { n: 3, l: 2, occ: [9, 9] } } })).state.from, undefined);
+});
+test('state: a backend that returns the ground state for an excited request is refused', () => {
+  const j = Object.assign(jobOf(6, subsC([[1, 0, 2], [2, 0, 1], [2, 1, 3]])), { state: EXC });
+  const ok = Object.assign(goodReply(j, 'a'), { state: { kind: 'excited' } });
+  assert.strictEqual(QABackends.validate(j, ok, 'a').stateConfirmed, true);
+  throwsMsg(() => QABackends.validate(j, Object.assign({}, ok, { state: { kind: 'ground' } }), 'a'), /ground state, but the excited state was requested/);
+  assert.strictEqual(QABackends.validate(j, goodReply(j, 'a'), 'a').stateConfirmed, false, 'no state in the reply = unconfirmed, never verified');
+  const g = jobOf(6); throwsMsg(() => QABackends.validate(g, Object.assign(goodReply(g, 'a'), { state: { kind: 'excited' } }), 'a'), /excited state, but the ground state was requested/);
+});
+test('state: local engine solves excited configurations (own orbitals, correlation, levels), not the ground state', () => {
+  for (const [Z, cfg] of [[6, [[1, 0, 2], [2, 0, 1], [2, 1, 3]]], [2, [[1, 0, 1], [2, 1, 1]]], [10, [[1, 0, 2], [2, 0, 2], [2, 1, 5], [3, 0, 1]]]]) {
+    const r = QAManyBody.analyse(jobOf(Z, subsC(cfg)), null);
+    for (const k of ['spinOrbit', 'openShells', 'correlation']) assert(r[k] && /^(ok|partial)/.test(r[k].status), Z + ' ' + k + ': ' + (r[k] && r[k].status));
+    assert(!r.openShells.closed, Z + ' excited configuration must be an open-shell state');
+  }
+  const g = QAManyBody.analyse(jobOf(6), null, ['correlation']).correlation.E2, x = QAManyBody.analyse(jobOf(6, subsC([[1, 0, 2], [2, 0, 1], [2, 1, 3]])), null, ['correlation']).correlation.E2;
+  assert(Math.abs(g - x) > 1e-4, 'excited correlation energy must differ from the ground state');
+});
+test('state: reference server echoes the state and the client confirms it', async () => {
+  const s = loadServer({ QA_KEY: 'k9', QA_ORIGIN: ORIGIN }, 'sync'), port = await listen(s);
+  try {
+    const j = Object.assign(jobOf(6, subsC([[1, 0, 2], [2, 0, 1], [2, 1, 3]])), { state: EXC });
+    const out = await QABackends.run({ endpoint: 'http://127.0.0.1:' + port + '/', key: 'k9' }, j, {});
+    assert.strictEqual(out.status, 'ok'); assert.strictEqual(out.stateConfirmed, true);
+  } finally { await closeIt(s); }
+});
+
+test('levels: CI populations sum to the electron count, and a J = 0 level is spherical', () => {
+  const os = QAManyBody.analyse(jobOf(6), null, ['spinOrbit', 'openShells']).openShells;
+  assert.strictEqual(os.status, 'ok'); assert.deepStrictEqual(os.openSubs, [{ n: 2, l: 1 }]);
+  for (const lv of os.levels) { if (!lv.pop) { assert(lv.deg); continue; } assert(Math.abs(lv.pop[0].reduce((a, b) => a + b, 0) - 2) < 1e-9, 'sum of pop'); }
+  const g = os.levels[0]; assert.strictEqual(g.J, 0); assert(g.pop, 'ground level must be non-degenerate');
+  assert(Math.abs(g.pop[0][0] - 2 / 3) < 1e-3 && Math.abs(g.pop[0][1] - 4 / 3) < 1e-3, 'J = 0 density is rotationally invariant: ' + g.pop[0]);
+  const j2 = os.levels.find(l => l.J === 2 && l.pop); if (j2) assert(Math.abs(j2.pop[0][0] - 2 / 3) > 1e-3, 'an M_J = 0 component of J = 2 is not spherical');
+});
+test('levels: populations of an excited configuration are defined and conserve electrons (Ne 2p5 3s1)', () => {
+  const os = QAManyBody.analyse(jobOf(10, subsC([[1, 0, 2], [2, 0, 2], [2, 1, 5], [3, 0, 1]])), null, ['spinOrbit', 'openShells']).openShells;
+  assert.strictEqual(os.status, 'ok'); assert.strictEqual(os.openSubs.length, 2);
+  for (const lv of os.levels) if (lv.pop) os.openSubs.forEach((q, i) => assert(Math.abs(lv.pop[i].reduce((a, b) => a + b, 0) - (q.l === 1 ? 5 : 1)) < 1e-9));
+});
+test('levels: the page maps CI populations onto real orbitals (pair +-m shares its population)', () => {
+  const m = html.match(/const MSLOT = \[\[0\][\s\S]*?function ciOccupancy\(rec, s\)\{[\s\S]*?\n  \}\n/); assert(m, 'ciOccupancy not found');
+  const make = OPT => new Function('OPT', m[0] + '\nreturn ciOccupancy;')(OPT);
+  const rec = { stages: { openShells: { closed: false, openSubs: [{ n: 2, l: 1 }, { n: 3, l: 0 }], levels: [{ pop: [[1.0, 3.0], [1]] }, { pop: null }] } } };
+  const p = { n: 2, l: 1, count: 4 };
+  assert.deepStrictEqual(make({ ci: 'hund', basis: 'real', level: 0 })(rec, p), null);
+  assert.deepStrictEqual(make({ ci: 'mj', basis: 'real', level: 0 })(rec, p), [1.5, 1.5, 1.0]);   // px, py (|m| = 1), pz (m = 0)
+  const sph = make({ ci: 'mj', basis: 'real', level: 1 })(rec, p); assert(sph.every(v => Math.abs(v - 4 / 3) < 1e-12), 'degenerate level falls back to spherical');
+  assert.strictEqual(make({ ci: 'sph', basis: 'real', level: 0 })(rec, { n: 1, l: 0, count: 2 }), null, 'closed subshell keeps its own occupancy');
+  assert.strictEqual(make({ ci: 'sph', basis: 'jj', level: 0 })(rec, p), null);
+});
+test('method: wire passes only known methods; the reference server refuses what it cannot run', async () => {
+  const j = Object.assign(jobOf(6, subsC([[1, 0, 2], [2, 0, 1], [2, 1, 3]])), { state: Object.assign({ method: 'tddft' }, EXC) });
+  assert.strictEqual(QABackends.wire(j).state.method, 'tddft');
+  assert.strictEqual(QABackends.wire(Object.assign({}, j, { state: Object.assign({ method: 'rm -rf' }, EXC) })).state.method, undefined);
+  const s = loadServer({ QA_KEY: 'k10', QA_ORIGIN: ORIGIN }, 'sync'), port = await listen(s);
+  try {
+    await assert.rejects(QABackends.run({ endpoint: 'http://127.0.0.1:' + port + '/', key: 'k10' }, j, {}), /HTTP 500/);
+    const ok = await QABackends.run({ endpoint: 'http://127.0.0.1:' + port + '/', key: 'k10' }, Object.assign({}, j, { state: Object.assign({}, EXC, { method: 'mp2' }) }), {});
+    assert.strictEqual(ok.status, 'ok');
+  } finally { await closeIt(s); }
+});
+
+test('pyscf: the real PySCF server solves excited states through the page client (skipped without python3 + pyscf)', async () => {
+  const cp = require('child_process'), probe = cp.spawnSync('python3', ['-c', 'import pyscf, numpy']);
+  if (probe.status !== 0) { console.log('       (skipped: python3 with pyscf is not installed)'); return; }
+  const file = path.join(os.tmpdir(), 'qa_pyscf_server.py'); fs.writeFileSync(file, block('qa-pyscf-server'));
+  const port = 18000 + Math.floor(Math.random() * 2000);
+  const child = cp.spawn('python3', [file], { env: Object.assign({}, process.env, { PORT: String(port), QA_KEY: 'kp', QA_ORIGIN: ORIGIN }), stdio: 'ignore' });
+  try {
+    await new Promise(r => setTimeout(r, 3500));
+    const ep = { endpoint: 'http://127.0.0.1:' + port + '/', key: 'kp' };
+    const j = Object.assign(jobOf(2, subsC([[1, 0, 1], [2, 1, 1]])), { state: { kind: 'excited', label: '1s\u21922p', from: { n: 1, l: 0 }, to: { n: 2, l: 1 }, intra: false } });
+    for (const method of ['mp2', 'delta-scf', 'delta-ccsd']) {
+      const out = await QABackends.run(ep, Object.assign({}, j, { state: Object.assign({}, j.state, { method }) }), {});
+      assert.strictEqual(out.status, 'ok'); assert.strictEqual(out.stateConfirmed, true, method);
+      assert(/pyscf/.test(out.meta.provider), out.meta.provider); assert(out.E_total < -2.0 && out.E_total > -2.3, method + ' E=' + out.E_total);
+      assert.strictEqual(out.shells.length, 2);
+    }
+    for (const method of ['casscf', 'tddft']) {
+      const out = await QABackends.run(ep, Object.assign({}, j, { relativistic: true, state: Object.assign({}, j.state, { method }) }), {});
+      assert(/X2C/.test(out.meta.method) && out.warnings.some(w => /spin-orbit/.test(w)), method + ': ' + out.meta.method);
+      assert(out.E_total < -2.0 && out.E_total > -2.3, method + ' E=' + out.E_total);   // He 1s2p: exact -2.13
+    }
+    const be = Object.assign(jobOf(4, subsC([[1, 0, 2], [2, 0, 1], [2, 1, 1]])), { state: Object.assign({ method: 'casscf' }, EXC) });
+    assert((await QABackends.run(ep, be, {})).E_total < -14.4, 'Be 2s2p CASSCF (used to slip into another configuration)');
+    assert.strictEqual(QABackends.wire(Object.assign({}, j, { state: Object.assign({}, j.state, { method: 'eom-ccsd' }) })).state.method, undefined, 'the client never sends a method nobody implements');
+    const raw = await fetch(ep.endpoint, { method: 'POST', headers: { Authorization: 'Bearer kp', 'Content-Type': 'application/json' }, body: JSON.stringify({ protocol: 'qa-manybody/1', job: Object.assign({}, QABackends.wire(j), { state: { kind: 'excited', method: 'eom-ccsd' } }) }) });
+    assert.strictEqual(raw.status, 500); assert(/not implemented/.test((await raw.json()).status), 'the server must refuse a method it does not implement');
+    assert.strictEqual((await fetch(ep.endpoint, { method: 'POST', body: '{}' })).status, 401, 'no key, no service');
+  } finally { child.kill(); }
+});
+
 (async () => {
   for (const t of tests) {
     try { await t.fn(); passed++; console.log('  ok   ' + t.name); }
@@ -6076,6 +6234,806 @@ test('server (QA_SOLVER=adaptive, QA_REL=spin-orbit): the engine runs in the wor
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })();
+</script>
+<script type="text/plain" id="qa-pyscf-server">
+#!/usr/bin/env python3
+"""
+qa_pyscf_server.py: PySCF backend for protocol qa-manybody/1 (excited-state aware).
+
+    pip install pyscf numpy
+    QA_KEY=secret QA_ORIGIN=https://your-page-origin python3 qa_pyscf_server.py
+
+Environment: PORT (8787), QA_KEY (Bearer key; without it anything that can reach the port may call it),
+QA_ORIGIN (the one origin allowed by CORS), QA_BASIS (default cc-pvtz up to Kr, def2-tzvp above),
+QA_MAXNAO (one basis-function limit for all methods; defaults: delta-scf 450, tddft 200, casscf 250, mp2 220, delta-ccsd 100),
+QA_MAXMEM (MB, default 4000), QA_NROOTS (TDDFT roots, default 40), QA_XC (TDDFT functional; default pbe0, and exact exchange = CIS
+when the electron goes to a higher n).
+
+What it does with a job {Z, grid, orbs[{n,l,count,P}], state?}:
+  * builds the Hund determinant of the requested configuration (ground, or the excited one named by state);
+  * solves THAT state with the requested method, so every number is specific to the state, not borrowed from the ground state:
+        mp2         UHF on the configuration (Delta-SCF with maximum-overlap method), then UMP2          (default)
+        delta-scf   Delta-SCF only (orbital relaxation, no correlation)
+        delta-ccsd  Delta-SCF reference, then UCCSD with the CCSD one-particle density (lambda equations)
+        casscf      state-specific CASSCF on the valence shells, in the D2h symmetry and spin of the requested determinant;
+                    the root is the one that carries the configuration
+        tddft       UKS (PBE0) + Tamm-Dancoff; the root is the one dominated by the requested from->to transition;
+                    density = RELAXED excited-state density (Z-vector). Exact exchange (CIS) for Rydberg-like targets.
+    EOM-CCSD is not offered: PySCF has no excited-state EOM density, and a density is what the page draws.
+  * reduces the state's one-particle density to the page's subshells (see shells()), and answers with the shape of qa-manybody/1.
+
+Guards (each raises instead of answering): the converged state must keep the requested occupation of every subshell (variational collapse),
+a same-spin excited Delta-SCF state must lie above the Aufbau state, a CASSCF/TDDFT root must be dominated by the requested configuration, and every real orbital must keep its requested occupation
+(so a d-d or f-f determinant is the one the page drew, not another with the same counts).
+Relativity: the page's `relativistic` flag switches on scalar (spin-free X2C) relativity. Not included: spin-orbit, state averaging.
+"""
+import hmac
+import json
+import math
+import os
+import sys
+import threading
+import time
+from math import comb
+
+import numpy as np
+import pyscf
+from scipy.sparse.linalg import LinearOperator, minres
+from pyscf import cc, dft, fci, gto, mcscf, mp, scf, symm, tdscf
+from pyscf.data import elements
+from pyscf.fci import cistring
+
+PROTOCOL = 'qa-manybody/1'
+METHODS = ('mp2', 'delta-scf', 'delta-ccsd', 'casscf', 'tddft')
+HARTREE_EV = 27.211386245988
+W_MAX = 0.5          # the page refuses a larger replacement weight
+MAXNAO = {'delta-scf': 450, 'tddft': 200, 'casscf': 250, 'mp2': 220, 'delta-ccsd': 100}
+LETTERS = 'spdfg'
+
+
+class JobError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ occupations
+# page orbital slot (px,py,pz / dxz,dyz,dxy,dx2-y2,dz2 / fz3,...) -> position of that real orbital inside a PySCF shell (m = -l..l; p is x,y,z)
+PAGE_TO_AO = {0: [0], 1: [0, 1, 2], 2: [3, 1, 0, 4, 2], 3: [3, 4, 2, 5, 1, 6, 0]}
+
+
+def spin_slots(job, counts):
+    """Per subshell: (alpha AO slots, beta AO slots). Only an explicit per-orbital pattern (d-d, f-f) fixes which orbitals; otherwise the first ones."""
+    st = job.get('state') or {}
+    occ = st.get('occ') if st.get('kind') == 'excited' else None
+    out = {}
+    for (n, l), (a, b) in counts.items():
+        if occ and occ['n'] == n and occ['l'] == l and l in PAGE_TO_AO:
+            m = PAGE_TO_AO[l]
+            out[(n, l)] = ([m[i] for i, v in enumerate(occ['occ']) if v >= 1], [m[i] for i, v in enumerate(occ['occ']) if v == 2])
+        else:
+            out[(n, l)] = (list(range(a)), list(range(b)))
+    return out
+
+
+def spin_counts(job):
+    """Per subshell: (alpha, beta) electrons of the Hund determinant, or the explicit per-orbital pattern for a same-subshell excitation."""
+    st = job.get('state') or {}
+    occ = st.get('occ') if st.get('kind') == 'excited' else None
+    out = {}
+    for o in job['orbs']:
+        size = 2 * o['l'] + 1
+        c = int(o['count'])
+        if c < 0 or c > 2 * size:
+            raise JobError('bad occupation of %d%s' % (o['n'], LETTERS[o['l']]))
+        a, b = min(c, size), max(0, c - size)
+        if occ and occ['n'] == o['n'] and occ['l'] == o['l']:
+            pat = occ['occ']
+            if sum(pat) != c:
+                raise JobError('occupation pattern does not sum to the subshell count')
+            a, b = sum(1 for v in pat if v >= 1), sum(1 for v in pat if v == 2)
+        out[(o['n'], o['l'])] = (a, b)
+    return out
+
+
+def diffuse(job):
+    """Even-tempered uncontracted functions centred on the extent of every occupied subshell of the job (from the page's own orbitals), because a standard
+    basis cannot represent a Rydberg-like electron (cc-pVTZ and even aug-cc-pVTZ miss the 2p of helium by 0.1 Eh). Exponent ~ 1/(2<r>^2), five functions, ratio 2.5."""
+    g = job['grid']
+    r = np.exp(float(g['x0']) + float(g['h']) * np.arange(int(g['N'])))
+    extra, seen = [], set()
+    for o in job['orbs']:
+        P = np.asarray(o['P'], dtype=float)
+        rm = float(np.sum(P * P * r * r * float(g['h'])))
+        a0 = 0.5 / max(rm, 0.3) ** 2
+        for l in {o['l']}:
+            for k in range(-2, 3):
+                a = a0 * 2.5 ** k
+                key = (l, round(math.log(a), 1))
+                if a > 1e-3 and a < 30 and key not in seen:
+                    seen.add(key)
+                    extra.append([l, [a, 1.0]])
+    return extra
+
+
+def build_mol(job, counts, method='mp2', rel=False, symmetry=False):
+    """All-electron bases only (def2 above Kr needs its core potential, which would remove the shells the page draws): cc-pVTZ up to Kr
+    (cc-pVTZ-DK with scalar relativity), Dyall triple-zeta above."""
+    Z = int(job['Z'])
+    na = sum(a for a, _ in counts.values())
+    nb = sum(b for _, b in counts.values())
+    basis = os.environ.get('QA_BASIS') or (('cc-pvtz-dk' if rel else 'cc-pvtz') if Z <= 36 else 'dyall-v3z')
+    sym = elements.ELEMENTS[Z]
+    try:
+        mol = gto.M(atom='%s 0 0 0' % sym, basis={sym: gto.basis.load(basis, sym) + diffuse(job)}, spin=na - nb, charge=Z - na - nb,
+                    symmetry=symmetry, verbose=0)
+    except Exception as e:
+        raise JobError('cannot build the atom: %s' % e)
+    mol.qa_basis = basis + ' + diffuse'
+    limit = int(os.environ.get('QA_MAXNAO') or MAXNAO[method])
+    if mol.nao > limit:
+        raise JobError('%d basis functions exceed the %s limit of %d (set QA_MAXNAO to raise it)' % (mol.nao, method, limit))
+    need = 8.0 * mol.nao ** 4 / 8 / 1e6   # in-core two-electron integrals, MB
+    mol.max_memory = int(os.environ.get('QA_MAXMEM', 4000))
+    if method in ('delta-ccsd', 'mp2') and need * 4 > mol.max_memory:
+        raise JobError('%s on %d basis functions needs about %d MB (QA_MAXMEM is %d)' % (method, mol.nao, need * 4, mol.max_memory))
+    return mol, na, nb
+
+
+def relativistic(mf, rel):
+    """Spin-free exact two-component (scalar relativity)."""
+    return mf.sfx2c1e() if rel else mf
+
+
+# ------------------------------------------------------------------ radial machinery
+class Radial:
+    """Atom-centred basis split into radial functions R_i(r) (one per contracted shell function) with their (2l+1) AO columns."""
+
+    def __init__(self, mol, r):
+        self.mol, self.r = mol, r
+        pts = np.zeros((len(r), 3))
+        pts[:, 2] = r
+        ao = mol.eval_gto('GTOval_sph', pts)           # on the z axis only the m = 0 member of a shell is non-zero
+        loc = mol.ao_loc_nr()
+        self.funcs = []                                # (l, [AO columns by m], R_i on grid)
+        for ib in range(mol.nbas):
+            l, nctr, nf = mol.bas_angular(ib), mol.bas_nctr(ib), 2 * mol.bas_angular(ib) + 1
+            for c in range(nctr):
+                cols = list(range(loc[ib] + c * nf, loc[ib] + (c + 1) * nf))
+                vals = [np.max(np.abs(ao[:, k])) for k in cols]
+                hot = [k for k, v in zip(cols, vals) if v > 1e-10]
+                if len(hot) != 1:
+                    raise JobError('unexpected AO layout in shell %d' % ib)
+                self.funcs.append((l, cols, ao[:, hot[0]] / math.sqrt(nf / (4 * math.pi)), cols.index(hot[0])))
+        self.S = mol.intor('int1e_ovlp')
+
+    def by_l(self, l):
+        return [f for f in self.funcs if f[0] == l]
+
+    def natural(self, dm, l):
+        """Spherically averaged natural radial orbitals of angular momentum l of the AO density matrix dm (spin summed).
+        Returns occupations (sum = electrons with this l, m summed) and the radial probability densities D_k(r) = (r phi_k)^2 normalised to 1."""
+        fs = self.by_l(l)
+        if not fs:
+            return np.zeros(0), np.zeros((0, len(self.r))), np.zeros((0, len(self.r)))
+        n = len(fs)
+        G = np.zeros((n, n))
+        S = np.zeros((n, n))
+        for i, fi in enumerate(fs):
+            for j, fj in enumerate(fs):
+                G[i, j] = sum(dm[a, b] for a, b in zip(fi[1], fj[1]))
+                S[i, j] = self.S[fi[1][fi[3]], fj[1][fj[3]]]
+        w, V = np.linalg.eigh(S)
+        keep = w > 1e-9
+        X = V[:, keep] / np.sqrt(w[keep])             # S^-1/2 restricted to the non-singular space
+        Y = V[:, keep] * np.sqrt(w[keep])             # S X; the density in the orthonormal basis is Y^T G Y
+        occ, U = np.linalg.eigh(Y.T @ G @ Y)
+        order = np.argsort(-occ)
+        occ, U = occ[order], U[:, order]
+        C = X @ U                                     # phi_k = sum_i C_ik R_i
+        R = np.array([f[2] for f in fs]).T            # (npts, n)
+        phi = R @ C
+        Pk = (self.r[:, None] * phi).T                 # signed r*phi_k, comparable with the page's P(r)
+        return occ, Pk ** 2, Pk
+
+
+def classify(mol, rad, C, e):
+    """Group the MOs of one spin by (l, index) from their angular-momentum character: n = l + 1 + index in order of energy.
+    Returns {(l, idx): [mo indices, lowest energy first]}."""
+    S = rad.S
+    ls = []
+    for k in range(C.shape[1]):
+        w = {}
+        SC = S @ C[:, k]
+        for l in range(5):
+            cols = [c for f in rad.by_l(l) for c in f[1]]
+            if cols:
+                w[l] = float(np.sum(C[cols, k] * SC[cols]))
+        ls.append(max(w, key=w.get))
+    groups = {}
+    for l in set(ls):
+        mos = sorted([k for k in range(C.shape[1]) if ls[k] == l], key=lambda k: e[k])
+        size = 2 * l + 1
+        for g in range(0, len(mos), size):
+            groups[(l, g // size)] = mos[g:g + size]
+    return groups
+
+
+# ------------------------------------------------------------------ the states
+def target_occupation(groups_a, groups_b, counts, nmo):
+    occ = [np.zeros(nmo), np.zeros(nmo)]
+    for (n, l), (a, b) in counts.items():
+        key = (l, n - l - 1)
+        for spin, groups, cnt in ((0, groups_a, a), (1, groups_b, b)):
+            g = groups.get(key)
+            if g is None or len(g) < cnt:
+                raise JobError('no orbital group for %d%s' % (n, LETTERS[l]))
+            for k in g[:cnt]:
+                occ[spin][k] = 1.0
+    return occ
+
+
+def seed_orbitals(mol, rad, job, slots):
+    """Initial occupied orbitals from the page's own numerical subshell functions P_nl(r), fitted onto the radial Gaussians of the basis
+    (weighted least squares in r). Aufbau virtuals are a bad guess for an excited state: the lowest virtual p of lithium is unbound (eps > 0), and a
+    maximum-overlap run started there relaxes into a far more diffuse state. Returns the orthonormal occupied space of each spin, shape (nao, nocc)."""
+    r, h = rad.r, float(job['grid']['h'])
+    sw = np.sqrt(r * h)
+    nao = mol.nao
+    vecs = ([], [])
+    for o in job['orbs']:
+        l = o['l']
+        fs = rad.by_l(l)
+        B = np.array([r * f[2] for f in fs]).T
+        a = np.linalg.lstsq(B * sw[:, None], np.asarray(o['P'], dtype=float) * sw, rcond=1e-9)[0]
+        for spin, ms in enumerate(slots[(o['n'], l)]):
+            for m in ms:
+                v = np.zeros(nao)
+                for coef, f in zip(a, fs):
+                    v[f[1][m]] = coef
+                vecs[spin].append(v)
+    out = []
+    for spin in (0, 1):
+        if not vecs[spin]:
+            out.append(np.zeros((nao, 0)))
+            continue
+        V = np.array(vecs[spin]).T
+        w, U = np.linalg.eigh(V.T @ rad.S @ V)
+        if w.min() < 1e-10:
+            raise JobError('the occupied seed orbitals are linearly dependent')
+        out.append(V @ (U / np.sqrt(w)) @ U.T)       # Loewdin orthonormalisation in the S metric
+    return out
+
+
+def complete(Q, C0, S):
+    """Orthonormal MOs = occupied seeds Q followed by the remaining space spanned by C0, orthogonal to Q."""
+    R = C0 - Q @ (Q.T @ S @ C0) if Q.shape[1] else C0
+    w, U = np.linalg.eigh(R.T @ S @ R)
+    keep = w > 1e-8
+    return np.hstack([Q, R @ (U[:, keep] / np.sqrt(w[keep]))])
+
+
+def uhf(mol, rel):
+    return scf.addons.remove_linear_dep_(relativistic(scf.UHF(mol), rel), threshold=1e-6, lindep=1e-8)
+
+
+def check_slots(mol, rad, mf, slots):
+    """Electrons per (l, real orbital, spin) of the converged determinant must be the requested ones."""
+    dms = mf.make_rdm1()
+    for spin in (0, 1):
+        DS = dms[spin] @ rad.S
+        for l in sorted({l for _, l in slots}):
+            for m in range(2 * l + 1):
+                want = sum(1 for (n, ll), s in slots.items() if ll == l and m in s[spin])
+                got = sum(DS[f[1][m], f[1][m]] for f in rad.by_l(l))
+                if abs(got - want) > 0.3:
+                    raise JobError('the converged determinant did not keep the requested %s orbital occupation' % LETTERS[l])
+
+
+def delta_scf(mol, rad, job, slots, rel):
+    mf0 = uhf(mol, rel)   # Aufbau state of this spin: reference energy only
+    mf0.max_cycle = 300
+    mf0.kernel()
+    Q = seed_orbitals(mol, rad, job, slots)
+    C = [complete(Q[0], mf0.mo_coeff[0], rad.S), complete(Q[1], mf0.mo_coeff[1], rad.S)]
+    nmo = min(C[0].shape[1], C[1].shape[1], mf0.mo_coeff[0].shape[1])   # never more MOs than the linear-dependency-free basis has
+    C = [C[0][:, :nmo], C[1][:, :nmo]]
+    occ = [np.zeros(nmo), np.zeros(nmo)]
+    for spin in (0, 1):
+        occ[spin][:Q[spin].shape[1]] = 1.0
+    mf = scf.addons.mom_occ(uhf(mol, rel), C, occ)
+    mf.max_cycle = 300
+    mf.kernel(mf.make_rdm1(C, occ))
+    if not mf.converged:
+        raise JobError('the Delta-SCF state did not converge')
+    check_slots(mol, rad, mf, slots)
+    return mf, mf0, abs(mf.e_tot - mf0.e_tot) > 1e-7
+
+
+def dm_ao(mf):
+    d = mf.make_rdm1()
+    return d[0] + d[1]
+
+
+def mo_to_ao(C, dm_mo):
+    return C @ dm_mo @ C.T
+
+
+def correlated_to_ao(mf, d):
+    """PySCF's MP2/CCSD densities list the occupied orbitals first, then the virtuals. After a maximum-overlap run the occupied orbitals are not
+    the lowest ones, so the columns of mo_coeff have to be put in that same order."""
+    out = 0
+    for spin in (0, 1):
+        C, occ = mf.mo_coeff[spin], mf.mo_occ[spin]
+        C = np.hstack([C[:, occ > 0], C[:, occ == 0]])
+        out = out + mo_to_ao(C, d[spin])
+    return out
+
+
+def state_mp2(mf):
+    m = mp.UMP2(mf)
+    m.kernel()
+    d = m.make_rdm1()
+    return correlated_to_ao(mf, d), m.e_corr, m.e_tot
+
+
+def state_ccsd(mf):
+    if sum(mf.mol.nelec) == 1:   # nothing to correlate
+        return dm_ao(mf), 0.0, mf.e_tot
+    c = cc.UCCSD(mf)
+    c.max_cycle = 150
+    try:
+        c.kernel()
+        if not c.converged:
+            raise JobError('CCSD did not converge')
+        c.solve_lambda()
+        if not c.converged_lambda:
+            raise JobError('the CCSD lambda equations did not converge')
+    except np.linalg.LinAlgError:
+        raise JobError('CCSD broke down for this state (near-degenerate hole state); try delta-scf or casscf')
+    d = c.make_rdm1()
+    return correlated_to_ao(mf, d), c.e_corr, c.e_tot
+
+
+def active_shells(counts, excited_to):
+    nmax = max(n for (n, l) in counts)
+    act = {(l, n - l - 1) for (n, l) in counts if n == nmax and l <= 1}
+    for (n, l), (a, b) in counts.items():
+        if 0 < a + b < 2 * (2 * l + 1):
+            act.add((l, n - l - 1))
+    act |= {(l, nmax - l - 1) for l in (0, 1) if nmax - l - 1 >= 0}
+    if excited_to:
+        act.add((excited_to[1], excited_to[0] - excited_to[1] - 1))
+    return sorted(act)
+
+
+def target_irrep(mol, slots, rad):
+    """D2h irrep of the requested determinant: the product (XOR of the ids) of the irreps of all its spin orbitals."""
+    ids = symm.label_orb_symm(mol, mol.irrep_id, mol.symm_orb, np.eye(mol.nao)[:, [rad.by_l(l)[0][1][m] for l in range(4) if rad.by_l(l) for m in range(2 * l + 1)]], s=rad.S, check=False)
+    table, k = {}, 0
+    for l in range(4):
+        if rad.by_l(l):
+            for m in range(2 * l + 1):
+                table[(l, m)] = int(ids[k])
+                k += 1
+    ir = 0
+    for (n, l), pair in slots.items():
+        for ms in pair:
+            for m in ms:
+                ir ^= table[(l, m)]
+    return ir
+
+
+def state_casscf(mol, rad, mf, counts, slots, state, rel):
+    """The CI is restricted to the D2h irrep and the spin of the requested determinant, so a state of another symmetry cannot take over
+    during the orbital optimisation (Be 2s2p 3P used to slip this way)."""
+    if state.get('intra'):
+        raise JobError('CASSCF cannot target one determinant of a same-subshell excitation; use delta-scf, mp2 or delta-ccsd')
+    to = state.get('to') or {}
+    ga = classify(mol, rad, mf.mo_coeff[0], mf.mo_energy[0])
+    act = active_shells(counts, (to['n'], to['l']) if to else None)
+    cas = [k for key in act for k in ga.get(key, [])]
+    if not cas or len(cas) > 13:
+        raise JobError('active space of %d orbitals is not supported' % len(cas))
+    ncas = len(cas)
+    na_act = sum(counts.get((k[1] + k[0] + 1, k[0]), (0, 0))[0] for k in act)
+    nb_act = sum(counts.get((k[1] + k[0] + 1, k[0]), (0, 0))[1] for k in act)
+    if comb(ncas, na_act) * comb(ncas, nb_act) > 400000:
+        raise JobError('active space CI is too large')
+    spans, pos = [], 0
+    for key in act:
+        size = len(ga.get(key, []))
+        spans.append((key, pos, pos + size))
+        pos += size
+    wfnsym = target_irrep(mol, slots, rad)
+    ms = (na_act - nb_act) / 2.0
+    want = {key: sum(counts.get((key[1] + key[0] + 1, key[0]), (0, 0))) for key in act}
+    sa = cistring.make_strings(range(ncas), na_act)
+    sb = cistring.make_strings(range(ncas), nb_act)
+
+    def weight(c):
+        c = np.asarray(c).reshape(len(sa), len(sb))
+        oa = np.array([[bin(int(x) >> lo & ((1 << (hi - lo)) - 1)).count('1') for _, lo, hi in spans] for x in sa])
+        ob = np.array([[bin(int(x) >> lo & ((1 << (hi - lo)) - 1)).count('1') for _, lo, hi in spans] for x in sb])
+        target = np.array([want[key] for key, _, _ in spans])
+        ok = np.all(oa[:, None, :] + ob[None, :, :] == target, axis=2)
+        return float(np.sum(c[ok] ** 2))
+
+    def new_mc(cls, nroots):
+        ref = relativistic(scf.ROHF(mol), rel)
+        mc = cls(ref, ncas, (na_act, nb_act))
+        mc.verbose = 0
+        mc.fcisolver = fci.solver(mol, singlet=False, symm=True)
+        mc.fcisolver.wfnsym = wfnsym
+        fci.addons.fix_spin_(mc.fcisolver, shift=0.5, ss=ms * (ms + 1))
+        mc.fcisolver.nroots = nroots
+        return mc
+
+    mci = new_mc(mcscf.CASCI, 8)
+    mo = mcscf.addons.sort_mo(mci, mf.mo_coeff[0], [k + 1 for k in cas], base=1)
+    nc = mci.ncore
+    mo = np.hstack([symm.addons.symmetrize_space(mol, mo[:, a:b], s=rad.S, check=False) for a, b in [(0, nc)] + [(nc + lo, nc + hi) for _, lo, hi in spans] + [(nc + ncas, mo.shape[1])] if b > a])
+    mci.kernel(mo)
+    cis = mci.ci if isinstance(mci.ci, list) else [mci.ci]
+    weights = [weight(c) for c in cis]
+    hits = [i for i, w in enumerate(weights) if w >= 0.5]
+    if not hits:
+        raise JobError('no CASSCF root of this symmetry is dominated by the requested configuration (best weight %.2f)' % max(weights))
+    root = hits[0]
+    mc = new_mc(mcscf.CASSCF, max(root + 1, 1))
+    if root:
+        mc = mcscf.state_specific_(mc, state=root)
+    else:
+        mc.fcisolver.nroots = 1
+    mc.max_cycle_macro = 100
+    mc.conv_tol = 1e-8
+    mc.kernel(mo)
+    if not mc.converged:
+        mc.conv_tol, mc.conv_tol_grad, mc.max_cycle_macro = 1e-6, 1e-3, 200
+        mc.kernel(mc.mo_coeff)
+        if not mc.converged:
+            raise JobError('CASSCF did not converge for this state; try delta-ccsd or mp2')
+    ci = mc.ci[root] if isinstance(mc.ci, list) else mc.ci
+    w = weight(ci)
+    if w < 0.5:
+        raise JobError('the optimised CASSCF root left the requested configuration (weight %.2f)' % w)
+    d = mc.fcisolver.make_rdm1(ci, ncas, mc.nelecas)
+    core = mc.mo_coeff[:, :mc.ncore]
+    act_c = mc.mo_coeff[:, mc.ncore:mc.ncore + ncas]
+    dm = 2 * core @ core.T + act_c @ d @ act_c.T
+    e = mc.e_states[root] if getattr(mc, 'e_states', None) is not None and root else mc.e_tot
+    return dm, None, float(e), {'casscf_root': root, 'config_weight': round(w, 3), 'cas': [ncas, na_act + nb_act]}
+
+
+def ground_counts(counts, st):
+    """Occupation of the configuration the excited state was made from: undo the from -> to move, Hund spin."""
+    f, t = (st['from']['n'], st['from']['l']), (st['to']['n'], st['to']['l'])
+    tot = {k: a + b for k, (a, b) in counts.items()}
+    tot[f] = tot.get(f, 0) + 1
+    tot[t] = tot.get(t, 0) - 1
+    if tot[t] < 0:
+        raise JobError('inconsistent excitation')
+    return {(n, l): (min(c, 2 * l + 1), max(0, c - (2 * l + 1))) for (n, l), c in tot.items() if c > 0}
+
+
+class _GotZ(Exception):
+    pass
+
+
+def relaxed_density(mf, td, xy):
+    """Relaxed TDA density: ground density + unrelaxed difference density + the Z-vector (orbital response) part, per spin.
+    PySCF solves the Z-vector equations inside its excited-state gradient and does not return them, so they are taken from its CPHF call."""
+    from pyscf.grad import tduks as g
+    got, real = {}, g.ucphf.solve
+
+    def spy(fvind, mo_energy, mo_occ, h1, *a, **k):
+        got.update(fvind=fvind, e=mo_energy, occ=mo_occ, h1=h1)
+        raise _GotZ
+
+    g.ucphf.solve = spy
+    try:
+        g.grad_elec(g.Gradients(td), xy, verbose=0)
+    except _GotZ:
+        pass
+    finally:
+        g.ucphf.solve = real
+    if 'h1' not in got:
+        raise JobError('could not obtain the TDDFT orbital response')
+    gaps = [(e[o == 0][:, None] - e[o > 0]) for e, o in zip(got['e'], got['occ'])]
+    gap = np.hstack([x.ravel() for x in gaps])
+    rhs = -np.hstack([np.asarray(h).ravel() for h in got['h1']])
+
+    def A(z):
+        return gap * z + got['fvind'](z.reshape(1, -1)).ravel()
+
+    zz, _ = minres(LinearOperator((gap.size, gap.size), matvec=A, dtype=float), rhs, rtol=1e-10, maxiter=300)
+    resid = np.linalg.norm(A(zz) - rhs) / max(np.linalg.norm(rhs), 1e-12)
+    if resid > 1e-3:
+        raise JobError('the TDDFT orbital-response equations did not converge (residual %.1e)' % resid)
+    n0 = gaps[0].size
+    got['z'] = [zz[:n0], zz[n0:]]
+    d0 = mf.make_rdm1()
+    out = []
+    for spin in (0, 1):
+        C = mf.mo_coeff[spin]
+        o, v = C[:, mf.mo_occ[spin] > 0], C[:, mf.mo_occ[spin] == 0]
+        x = np.asarray(xy[0][spin])
+        z = v @ np.asarray(got['z'][spin]).reshape(v.shape[1], o.shape[1]) @ o.T
+        out.append(d0[spin] + v @ (x.T @ x) @ v.T - o @ (x @ x.T) @ o.T + 0.25 * (z + z.T))
+    return out
+
+
+def state_tddft(mol, rad, job, state, kind, rel, xc):
+    target = None
+    if kind == 'excited':
+        target = next((o for o in job['orbs'] if (o['n'], o['l']) == (state['to']['n'], state['to']['l'])), None) if state.get('to') else None
+        if target is None:
+            raise JobError('TDDFT needs a from->to transition between different subshells')
+    mf = scf.addons.remove_linear_dep_(relativistic(dft.UKS(mol), rel), threshold=1e-6, lindep=1e-8)
+    mf.xc = xc
+    mf.grids.level = 4
+    mf.max_cycle = 300
+    mf.kernel()
+    if not mf.converged:
+        raise JobError('the DFT reference did not converge')
+    d0 = mf.make_rdm1()
+    if kind != 'excited':
+        return d0[0] + d0[1], None, float(mf.e_tot), {}
+    if state.get('intra') or not state.get('from') or not state.get('to'):
+        raise JobError('TDDFT needs a from->to transition between different subshells')
+    td = tdscf.TDA(mf)
+    td.nstates = int(os.environ.get('QA_NROOTS', 40))
+    td.kernel()
+    ga = classify(mol, rad, mf.mo_coeff[0], mf.mo_energy[0])
+    gb = classify(mol, rad, mf.mo_coeff[1], mf.mo_energy[1])
+    fr, to = state['from'], state['to']
+    kf = (fr['l'], fr['n'] - fr['l'] - 1)
+    nocc = (int(np.sum(mf.mo_occ[0] > 0)), int(np.sum(mf.mo_occ[1] > 0)))
+    # the target is the page's own P_to(r): virtual orbitals of an exact-exchange reference are not Rydberg orbitals one by one,
+    # so the particle orbital of each root (hole in the requested shell) is projected onto that shape
+    T = seed_orbitals(mol, rad, {'grid': job['grid'], 'orbs': [target]}, {(target['n'], target['l']): (list(range(2 * target['l'] + 1)), [])})[0]
+    # From a closed-shell reference the roots are singlets (X_beta = X_alpha) or Ms = 0 triplets (X_beta = -X_alpha). The other methods solve the
+    # parallel-spin (Hund) determinant, so a triplet is wanted whenever the requested configuration has two unpaired electrons.
+    closed = nocc[0] == nocc[1] and np.allclose(mf.mo_energy[0], mf.mo_energy[1], atol=1e-6)
+    counts = spin_counts(job)
+    want_triplet = closed and sum(a - b for a, b in counts.values()) == 2
+    best, bw, spin_name = None, -1.0, None
+    for i, (xy, _) in enumerate(zip(td.xy, td.e)):
+        name = None
+        if closed:
+            name = 'triplet' if np.vdot(np.asarray(xy[0][0]), np.asarray(xy[0][1])) < 0 else 'singlet'
+            if want_triplet and name != 'triplet':
+                continue
+        w = 0.0
+        for spin, groups in ((0, ga), (1, gb)):
+            X = np.asarray(xy[0][spin])
+            holes = [io for io in groups.get(kf, []) if io < nocc[spin]]
+            if holes:
+                part = mf.mo_coeff[spin][:, nocc[spin]:] @ X[holes].T
+                w += float(np.sum((T.T @ rad.S @ part) ** 2))
+        if w > bw + 1e-3:          # degenerate or equal candidates: keep the lowest
+            best, bw, spin_name = i, w, name
+    if bw < 0.5:
+        raise JobError('no TDDFT root is dominated by the %d%s -> %d%s transition (best weight %.2f)' % (fr['n'], LETTERS[fr['l']], to['n'], LETTERS[to['l']], bw))
+    dm = relaxed_density(mf, td, td.xy[best])
+    return dm[0] + dm[1], None, float(mf.e_tot + td.e[best]), {'tda_root': best, 'transition_weight': round(min(bw, 1.0), 3), 'excitation_eV': round(float(td.e[best]) * HARTREE_EV, 4), 'xc': xc, 'spin': spin_name or 'open-shell reference'}
+
+
+# ------------------------------------------------------------------ reduction to the page's subshells
+def shells(job, rad, dm):
+    """The page replaces a fraction w of subshell (n,l) by a normalised radial density rho. Here:
+       - per angular momentum l the spin-summed density is split into spherically averaged natural radial orbitals;
+       - the K most occupied ones (K = subshells of that l in the job) span the occupied subspace and the rest is promoted density; each relaxed shell is
+         the page's own P_nl projected on that subspace (Gram-Schmidt in n order), which stays well defined when occupations are equal;
+       - rho_s = relaxed shell + its share of the promoted density, normalised;  w_s = 1 - overlap^2 with the page's shell + promoted fraction, capped at W_MAX.
+       Promoted density of an angular momentum that has no subshell in the job (d polarisation of carbon, ...) is not attributable and is dropped."""
+    g = job['grid']
+    N, x0, h = int(g['N']), float(g['x0']), float(g['h'])
+    r = np.exp(x0 + h * np.arange(N))
+    out, notes = [], []
+    for l in sorted({o['l'] for o in job['orbs']}):
+        mine = sorted([o for o in job['orbs'] if o['l'] == l], key=lambda o: o['n'])
+        occ, D, Pk = rad.natural(dm, l)
+        K = len(mine)
+        if len(occ) < K:
+            raise JobError('basis too small for the %s shells' % LETTERS[l])
+        ip = lambda a, b: float(np.sum(a * b * r * h))                 # integral of a(r) b(r) dr on the page's grid
+        top = sorted(range(len(occ)), key=lambda k: -occ[k])[:K]       # the occupied subspace; inside it equal occupations leave the orbitals arbitrary,
+        virt = [k for k in range(len(occ)) if k not in top]             # so the shells are fixed by the page's own shapes, not by the eigenvectors
+        ev = float(sum(max(occ[k], 0.0) for k in virt))
+        Dv = sum((max(occ[k], 0.0) * D[k] for k in virt), np.zeros(N))
+        phis = []                                                       # relaxed shell functions: projection of P_nl on the subspace, Gram-Schmidt in n order
+        for o in mine:
+            P = np.asarray(o['P'], dtype=float)
+            v = sum((ip(P, Pk[k]) * Pk[k] for k in top), np.zeros(N))
+            for q in phis:
+                v = v - ip(v, q) * q
+            nv = math.sqrt(max(ip(v, v), 0.0))
+            if nv < 1e-4:
+                raise JobError('the solved state has no orbital resembling %d%s: it did not keep the requested occupation (variational collapse)' % (o['n'], LETTERS[l]))
+            phis.append(v / nv)
+        pops = [float(sum(max(occ[k], 0.0) * ip(q, Pk[k]) ** 2 for k in top)) for q in phis]
+        depl = []
+        for o, n_s in zip(mine, pops):
+            if abs(n_s - o['count']) > 0.45:
+                raise JobError('the solved state holds %.2f electrons in %d%s, not the requested %d: it did not keep the requested occupation (variational collapse)' % (n_s, o['n'], LETTERS[l], o['count']))
+            depl.append(max(0.0, o['count'] - n_s))
+        tot_depl = sum(depl)
+        for idx, o in enumerate(mine):
+            share = (ev * depl[idx] / tot_depl) if tot_depl > 1e-12 else ev / K
+            num = pops[idx] * phis[idx] ** 2 + (share * Dv / ev if ev > 1e-12 else 0.0)
+            rho = num / ip(num, np.ones(N))
+            P = np.asarray(o['P'], dtype=float)
+            ovl = ip(P, phis[idx])
+            w = min(W_MAX, max(0.0, (1.0 - ovl * ovl) + depl[idx] / max(o['count'], 1)))
+            out.append({'n': o['n'], 'l': o['l'], 'w': round(float(w), 6), 'rho': [float(v) for v in rho]})
+    return out, notes
+
+
+def solve(job):
+    t0 = time.time()
+    st = job.get('state') or {}
+    kind = 'excited' if st.get('kind') == 'excited' else 'ground'
+    method = st.get('method') or 'mp2'
+    if method not in METHODS:
+        raise JobError('method %s is not implemented here (available: %s). EOM-CCSD has no excited-state density in PySCF.' % (method, ', '.join(METHODS)))
+    counts = spin_counts(job)
+    slots = spin_slots(job, counts)
+    rel = bool(job.get('relativistic'))
+    mol, na, nb = build_mol(job, counts, method, rel)
+    g = job['grid']
+    r = np.exp(float(g['x0']) + float(g['h']) * np.arange(int(g['N'])))
+    rad = Radial(mol, r)
+    extra, e_corr, warn = {}, None, []
+    e_aufbau = None
+    if method == 'tddft':
+        if kind == 'excited':   # the reference is the configuration the excitation starts from, not the excited one
+            if st.get('intra') or not st.get('from') or not st.get('to'):
+                raise JobError('TDDFT needs a from->to transition between different subshells')
+            mol, _, _ = build_mol(job, ground_counts(counts, st), method, rel)
+            rad = Radial(mol, r)
+        # a Rydberg-like target (higher n) needs the full long-range exchange: semi-local and global hybrids put it several eV too low
+        rydberg = kind == 'excited' and st['to']['n'] > st['from']['n']
+        xc = os.environ.get('QA_XC') or ('hf' if rydberg else 'pbe0')
+        dm, e_corr, e_tot, extra = state_tddft(mol, rad, job, st, kind, rel, xc)
+        name = 'CIS (TDA with exact exchange)' if xc == 'hf' else 'UKS-%s TDA' % xc.upper()
+        method_txt = name + ', relaxed (Z-vector) density' if kind == 'excited' else 'UKS-' + xc.upper()
+    else:
+        mf, mf0, moved = delta_scf(mol, rad, job, slots, rel)
+        e_ref_det = None
+        if st.get('intra') and st.get('occ'):   # compare with the page's ground (Hund) determinant of the same configuration
+            plain = dict(job, state=None)
+            e_ref_det = delta_scf(mol, rad, plain, spin_slots(plain, counts), rel)[0].e_tot
+            moved = True
+        e_aufbau = mf0.e_tot
+        if method == 'delta-scf':
+            dm, e_corr, e_tot = dm_ao(mf), 0.0, mf.e_tot
+            method_txt = 'UHF' + (' Delta-SCF (MOM)' if moved else '')
+        elif method == 'mp2':
+            dm, e_corr, e_tot = state_mp2(mf)
+            method_txt = 'UMP2 on ' + ('a Delta-SCF (MOM) reference' if moved else 'UHF') + ', unrelaxed density'
+        elif method == 'delta-ccsd':
+            dm, e_corr, e_tot = state_ccsd(mf)
+            method_txt = 'UCCSD on ' + ('a Delta-SCF (MOM) reference' if moved else 'UHF') + ', lambda density'
+        else:
+            dm, e_corr, e_tot, extra = state_casscf(build_mol(job, counts, method, rel, symmetry='D2h')[0], rad, mf, counts, slots, st, rel)
+            method_txt = 'state-specific CASSCF(%d,%d)' % (extra['cas'][1], extra['cas'][0])
+        if e_ref_det is not None:
+            d = round(float(mf.e_tot - e_ref_det) * HARTREE_EV, 4) + 0.0
+            extra['dE_vs_ground_determinant_eV'] = d
+            if abs(d) < 0.001:
+                warn.append('this determinant is degenerate with the ground determinant (a rotation of the same state in a free atom)')
+        if kind == 'excited' and not moved:
+            warn.append('this configuration is the lowest determinant of its spin multiplicity')
+    sh, notes = shells(job, rad, dm)
+    reply = {
+        'protocol': PROTOCOL, 'status': 'ok', 'state': {'kind': kind},
+        'shells': sh, 'E_total': float(e_tot),
+        'meta': {'provider': 'pyscf-' + pyscf.__version__, 'method': method_txt + ', ' + mol.qa_basis + (', scalar X2C' if rel else ', non-relativistic'), 'hardware': 'cpu, %d threads' % (os.cpu_count() or 1)},
+        'seconds': round(time.time() - t0, 2),
+    }
+    if e_corr is not None:
+        reply['E_corr'] = float(min(e_corr, 0.0))
+    if e_aufbau is not None and kind == 'excited' and mf.e_tot - e_aufbau > -1e-3:   # below it = the reference run missed the lowest determinant
+        reply['state']['dE_vs_lowest_same_spin_eV'] = round(float(mf.e_tot - e_aufbau) * HARTREE_EV, 4) + 0.0
+    reply['state'].update(extra)
+    if rel:
+        warn.append('relativity is scalar (spin-free X2C); spin-orbit coupling is not included')
+    if warn:
+        reply['warnings'] = warn
+    return reply
+
+
+# ------------------------------------------------------------------ HTTP (same wire behaviour as the Node reference server, synchronous mode)
+KEY = os.environ.get('QA_KEY', '')
+ORIGIN = os.environ.get('QA_ORIGIN', '')
+LOCK = threading.Lock()
+
+
+def make_handler():
+    from http.server import BaseHTTPRequestHandler
+
+    class H(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, *a):
+            pass
+
+        def _cors(self):
+            h = {}
+            if ORIGIN and self.headers.get('Origin') == ORIGIN:
+                h['Access-Control-Allow-Origin'] = ORIGIN
+                h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type'
+                h['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
+                h['Access-Control-Max-Age'] = '600'
+                if self.headers.get('Access-Control-Request-Private-Network'):
+                    h['Access-Control-Allow-Private-Network'] = 'true'
+            return h
+
+        def _send(self, code, obj=None):
+            body = b'' if code == 204 or obj is None else json.dumps(obj).encode()
+            self.send_response(code)
+            for k, v in self._cors().items():
+                self.send_header(k, v)
+            if body:
+                self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_OPTIONS(self):
+            self._send(204)
+
+        def do_GET(self):
+            self._send(405, {'error': 'POST only'})
+
+        def do_DELETE(self):
+            self._send(204)
+
+        def do_POST(self):
+            if KEY and not hmac.compare_digest((self.headers.get('Authorization') or '').encode(), ('Bearer ' + KEY).encode()):
+                return self._send(401, {'error': 'bad key'})
+            n = int(self.headers.get('Content-Length') or 0)
+            if n > 64_000_000:
+                return self._send(413, {'error': 'too large'})
+            try:
+                q = json.loads(self.rfile.read(n))
+            except Exception:
+                return self._send(400, {'error': 'bad json'})
+            if q.get('protocol') != PROTOCOL:
+                return self._send(400, {'error': 'protocol', 'supported': [PROTOCOL]})
+            job = q.get('job')
+            try:
+                N = job['grid']['N']
+                if not (0 < N < 1e6) or not isinstance(job['orbs'], list) or len(job['orbs']) > 40:
+                    raise ValueError
+            except Exception:
+                return self._send(400, {'error': 'bad job'})
+            job_id = q.get('jobId') if isinstance(q.get('jobId'), str) else None
+            try:
+                with LOCK:
+                    reply = solve(job)
+                if job_id:
+                    reply['jobId'] = job_id[:64]
+                self._send(200, reply)
+            except JobError as e:
+                self._send(500, {'protocol': PROTOCOL, 'status': 'failed: ' + str(e)[:300]})
+            except Exception as e:  # never leak a traceback to the caller
+                sys.stderr.write('solver error: %r\n' % (e,))
+                self._send(500, {'protocol': PROTOCOL, 'status': 'failed: solver error'})
+    return H
+
+
+def main():
+    from http.server import ThreadingHTTPServer
+    port = int(os.environ.get('PORT', 8787))
+    srv = ThreadingHTTPServer(('127.0.0.1' if not os.environ.get('QA_HOST') else os.environ['QA_HOST'], port), make_handler())
+    print('qa-manybody/1 PySCF backend on http://%s:%d/  (methods: %s)' % (srv.server_address[0], srv.server_address[1], ', '.join(METHODS)))
+    if not KEY:
+        print('warning: QA_KEY is not set, so anything that can reach this port may use it', file=sys.stderr)
+    srv.serve_forever()
+
+
+if __name__ == '__main__':
+    main()
 </script>
 <script type="text/plain" id="qa-reference-server">
 /* Reference backend for protocol qa-manybody/1. It answers with the app's own second-order solver, so it proves the wiring; to use a GPU,
@@ -6112,6 +7070,8 @@ function solveAdaptive(job, ctl){
   });
 }
 async function solve(job, ctl){
+  const wanted = job.state && job.state.method;
+  if(wanted && wanted !== 'mp2') throw new Error('this reference server runs second-order perturbation theory only; ' + wanted + ' needs a quantum-chemistry backend: use the PySCF server (Get PySCF server in the backend box)');
   if(SOLVER === 'adaptive'){ if(typeof QAAdaptive === 'undefined') throw new Error('QAAdaptive is missing from this file'); return solveAdaptive(job, ctl || {}); }
   if(SOLVER !== 'mp2') throw new Error('unknown QA_SOLVER ' + SOLVER);
                         // <- replace: must return { E_total?, E_corr?, shells:[{n,l,w,rho:number[N]}], meta }
@@ -6154,7 +7114,7 @@ const server = http.createServer((req, res)=>{
       const j = q.job, N = j && j.grid && j.grid.N; if(!(N > 0 && N < 1e6) || !Array.isArray(j.orbs) || j.orbs.length > 40) return send(400, { error:'bad job' });
       j.orbs.forEach(o=>{ o.P = Float64Array.from(o.P); if(o.P.length !== N) throw new Error('P length'); });
       const jobId = typeof q.jobId === 'string' ? q.jobId.slice(0, 64) : undefined;
-      const ctl = {}, work = async ()=>Object.assign({ protocol:PROTOCOL, status:'ok', jobId }, await solve(j, ctl));
+      const ctl = {}, work = async ()=>Object.assign({ protocol:PROTOCOL, status:'ok', jobId, state:{ kind:j.state && j.state.kind === 'excited' ? 'excited' : 'ground' } }, await solve(j, ctl));
       if(!ASYNC){ res.on('close', ()=>{ if(!res.writableEnded && ctl.cancel) ctl.cancel(); }); return send(200, await work()); }
       sweep(); if(jobs.size >= JOB_LIMIT) return send(503, { protocol:PROTOCOL, status:'failed: too many jobs' });
       const id = crypto.randomUUID(), rec = { state:'pending', t:Date.now(), reply:null, ctl }; jobs.set(id, rec);
@@ -7658,12 +8618,12 @@ return { makeShape, rngOf, maxY2, radialSampler, sampleOrbital, P_RAD, radialR, 
 })();
 
 const TRUE_MODE = (function(){
-  const OPT = { color:'orbital', basis:'real', norm:'orbital', iso:null, isoOrb:null, cut:0, quality:'auto', exp:0, gamma:0.45 };
+  const OPT = { color:'orbital', basis:'real', ci:'hund', level:0, norm:'orbital', iso:null, isoOrb:null, cut:0, quality:'auto', exp:0, gamma:0.45 };
   try{ Object.assign(OPT, (JSON.parse(localStorage.getItem('qa2')||'{}').trueMode)||{}); }catch(e){}
   (function sanitize(){   // stored settings can be old, hand-edited or from another version: never trust them
     const num = (v, lo, hi, d)=>{ v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     const pick = (v, list, d)=>list.indexOf(v) >= 0 ? v : d;
-    OPT.color = pick(OPT.color, ['orbital', 'shell', 'phase'], 'orbital'); OPT.basis = pick(OPT.basis, ['real', 'jj'], 'real');
+    OPT.color = pick(OPT.color, ['orbital', 'shell', 'phase'], 'orbital'); OPT.basis = pick(OPT.basis, ['real', 'jj'], 'real'); OPT.ci = pick(OPT.ci, ['hund', 'sph', 'mj'], 'hund'); OPT.level = num(Math.round(Number(OPT.level)), 0, 7, 0);
     OPT.norm = pick(OPT.norm, ['orbital', 'physical'], 'orbital'); OPT.quality = pick(OPT.quality, ['auto', 'fast', 'balanced', 'high', 'max'], 'auto');
     OPT.cut = OPT.cut ? 1 : 0; OPT.exp = num(OPT.exp, -1, 1, 0); OPT.gamma = num(OPT.gamma, 0.2, 1, 0.45);
     if(typeof OPT.iso !== 'string' || !/^\d+_\d$/.test(OPT.iso)) OPT.iso = null;
@@ -7764,13 +8724,24 @@ const TRUE_MODE = (function(){
   const orbitalRGB = k=>hsv((k*0.381966011) % 1, 0.72, 1.0);   // golden-angle hues: neighbouring orbitals never share a colour
   let ctx = null;   // active only while buildAtom is creating geometry
 
+  /* State of the many-body job for a picked excited state (null = ground). Same-count excitations (d-d, f-f) share the ground configuration's subshell
+     counts, so the per-orbital occupation travels with the state and is part of the cache key. */
+  function stateOf(x){
+    if(!x || !x.from || !x.to) return null;
+    const sh = q=>q.n + 'spdfg'[q.l], ov = x.overrideOcc;
+    const st = { kind:'excited', label:sh(x.from) + '\u2192' + sh(x.to), from:{ n:x.from.n, l:x.from.l }, to:{ n:x.to.n, l:x.to.l }, intra:x.kind === 'intra' };
+    if(ov && Array.isArray(ov.occ)) st.occ = { n:ov.n, l:ov.l, occ:ov.occ.slice() };
+    if(bkOn() && bk.method) st.method = bk.method;
+    st.tag = st.label + (st.method ? '@' + st.method : '') + (st.occ ? ':' + st.occ.occ.join('') : '');
+    return st;
+  }
   /* collect the occupied orbitals (Hund occupancy, self-consistent Z_eff, colours) and apply the Show filter */
   function analyse(el, subs, excitedInfo){
-    const ov = excitedInfo && excitedInfo.overrideOcc, all = [], jj = jjActive(excitedInfo), rec = MB.get(el.Z, subs); let k = 0;
+    const ov = excitedInfo && excitedInfo.overrideOcc, all = [], jj = jjActive(excitedInfo), rec = MB.get(el.Z, subs, stateOf(excitedInfo)); let k = 0; curRec = rec;
     subInfo = [];
     subs.forEach(s=>{
       const spinor = jj && s.l > 0;
-      const occ = spinor ? jjOccupancy(s.l, s.count) : (ov && ov.n === s.n && ov.l === s.l) ? ov.occ : hundOccupancy(s.l, s.count);
+      const occ = spinor ? jjOccupancy(s.l, s.count) : ciOccupancy(rec, s) || ((ov && ov.n === s.n && ov.l === s.l) ? ov.occ : hundOccupancy(s.l, s.count));
       const z0 = TrueCore.zeffFor(subs, el.Z, s.n, s.l);
       const si = { key:s.n + '_' + s.l, n:s.n, l:s.l, count:s.count, Zeff:drawnHandle(rec, s, z0, 0), orbs:[] }; subInfo.push(si);
       occ.forEach((e, oi)=>{
@@ -7839,7 +8810,7 @@ const TRUE_MODE = (function(){
   const MB = (function(){
     const cache = new Map(), LIMIT = 40;
     let worker = null, busy = null, noWorker = '', listener = null;
-    const keyOf = (Z, subs)=>(bkOn() ? 'B' + bk.endpoint + '|' : '') + (TrueCore.isRelativistic() ? 'R' : 'N') + (TrueCore.isExactExchange() ? 'H' : 'L') + Z + ':' + subs.map(s=>s.n + '.' + s.l + '.' + s.count).join(',');
+    const keyOf = (Z, subs, st)=>(bkOn() ? 'B' + bk.endpoint + '|' : '') + (st ? 'X' + st.tag + '|' : '') + (TrueCore.isRelativistic() ? 'R' : 'N') + (TrueCore.isExactExchange() ? 'H' : 'L') + Z + ':' + subs.map(s=>s.n + '.' + s.l + '.' + s.count).join(',');
     function problem(rec, text){ if(rec.problems.indexOf(text) < 0){ rec.problems.push(text); console.warn('[True mode] Z=' + rec.Z + ': ' + text); } }
     function makeJob(rec){
       if(SCF.waiting(rec.subs, rec.Z)) return 'wait';   // orbitals still being solved in the background
@@ -7849,7 +8820,9 @@ const TRUE_MODE = (function(){
         grid = grid || { x0:q.tab.x0, h:q.tab.h, N:q.tab.N };
         orbs.push({ n:s.n, l:s.l, count:s.count, E:q.E, P:q.tab.P });
       }
-      return { Z:rec.Z, relativistic:TrueCore.isRelativistic(), grid, orbs };
+      const job = { Z:rec.Z, relativistic:TrueCore.isRelativistic(), grid, orbs };
+      if(rec.state) job.state = rec.state;   // excited state: the backend is told, not left to infer it from the counts
+      return job;
     }
     function accept(rec, stage, result){
       rec.stages[stage] = result;
@@ -7904,10 +8877,10 @@ const TRUE_MODE = (function(){
         if(worker) worker.postMessage({ id:rec.key, job, stages:['correlation'] }); else onMainThread(rec, job, ['correlation']);
       });
     }
-    function get(Z, subs){
-      const key = keyOf(Z, subs); let rec = cache.get(key);
+    function get(Z, subs, st){
+      const key = keyOf(Z, subs, st); let rec = cache.get(key);
       if(rec){ cache.delete(key); cache.set(key, rec); return rec; }
-      rec = { key, Z, subs, stages:{}, done:false, problems:[], tables:new Map(), handles:[] };
+      rec = { key, Z, subs, state:st || null, stages:{}, done:false, problems:[], tables:new Map(), handles:[] };
       cache.set(key, rec); if(cache.size > LIMIT) drop(cache.get(cache.keys().next().value));
       start(rec); return rec;
     }
@@ -7919,11 +8892,21 @@ const TRUE_MODE = (function(){
      like an orbital. Returns the lookup handle for TrueCore, or the Hartree-Fock handle z0 while nothing is to be added. */
   (function bkUI(){
     const q = id=>document.getElementById(id); if(!q('bk-box')) return;
-    const fill = ()=>{ q('bk-on').checked = !!bk.on; q('bk-url').value = bk.endpoint || ''; q('bk-key').value = bk.key || ''; q('bk-rem').checked = !!bk.remember; };
+    const fill = ()=>{ q('bk-on').checked = !!bk.on; q('bk-url').value = bk.endpoint || ''; q('bk-key').value = bk.key || ''; q('bk-rem').checked = !!bk.remember; q('bk-method').value = bk.method || ''; };
     const say = t=>{ q('bk-msg').textContent = t; };
     fill();
+    const sync = ()=>{   // method cards exist only while an excited state is shown
+      q('bk-method-box').hidden = !state.excited; q('bk-method-off').hidden = !!state.excited;
+      q('bk-box').querySelectorAll('.bk-m').forEach(b=>{ const on = b.dataset.m === q('bk-method').value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    };
+    window.qaSyncMethod = sync; sync();
+    q('bk-box').querySelectorAll('.bk-m').forEach(b=>{ b.onclick = ()=>{
+      q('bk-method').value = b.dataset.m; bk.method = b.dataset.m; try{ BKS.save(bk); }catch(e){} sync();
+      say(bkOn() ? 'Method set. Recalculating…' : 'Method saved. It is used once a backend is connected.');
+      if(bkOn() && typeof render === 'function') render({ keepView:true });
+    }; });
     q('bk-save').onclick = ()=>{
-      const c = { on:q('bk-on').checked, endpoint:q('bk-url').value.trim(), key:q('bk-key').value, remember:q('bk-rem').checked };
+      const c = { on:q('bk-on').checked, endpoint:q('bk-url').value.trim(), key:q('bk-key').value, remember:q('bk-rem').checked, method:q('bk-method').value };
       if(c.on || c.endpoint){ try{ QABackends.endpoint(c.endpoint); }catch(e){ say(e.message); return; } }
       bk = c; try{ BKS.save(c); }catch(e){} say((c.on ? 'Saved. Recomputing with your backend…' : 'Saved. Backend is off.') + (c.remember && c.key ? ' The key is stored unencrypted on this device.' : ''));
       if(typeof render === 'function') render();
@@ -7934,7 +8917,12 @@ const TRUE_MODE = (function(){
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
       say('Run it with: QA_KEY=… QA_ORIGIN=' + location.origin + ' node qa-compute-server.js, then enter http://127.0.0.1:8787/ above (QA_ASYNC=1 for long jobs).');
     };
-    q('bk-clear').onclick = ()=>{ bk = { on:false }; try{ BKS.forget(); }catch(e){} fill(); say('Backend settings and key removed.'); if(typeof render === 'function') render(); };
+    q('bk-dl-py').onclick = ()=>{   // excited-state backend: MP2, Delta-SCF, Delta-CCSD, CASSCF, TDDFT on the state's own configuration
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([document.getElementById('qa-pyscf-server').textContent], { type:'text/x-python' })); a.download = 'qa_pyscf_server.py';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      say('Run it with: pip install pyscf numpy, then QA_KEY=… QA_ORIGIN=' + location.origin + ' python3 qa_pyscf_server.py, and enter http://127.0.0.1:8787/ above.');
+    };
+    q('bk-clear').onclick = ()=>{ bk = { on:false }; try{ BKS.forget(); }catch(e){} fill(); sync(); say('Backend settings and key removed.'); if(typeof render === 'function') render(); };
   })();
   let handleSeq = 0;
   function drawnHandle(rec, s, z0, j){
@@ -7970,6 +8958,18 @@ const TRUE_MODE = (function(){
   }
   const jjName = (l, slot)=>{ const low = slot < l, mj = low ? slot : slot - l; return 'j=' + (low ? 2*l - 1 : 2*l + 1) + '/2 m=±' + (2*mj + 1) + '/2'; };
   const jjActive = excitedInfo=>OPT.basis === 'jj' && !excitedInfo;
+  /* Occupation of each real orbital of an open subshell from a CI level of the many-body stage (null = keep the Hund determinant). Slot -> |m_l| follows the
+     orbital names of ORB_P/D/F (z-named orbital is m = 0); a pair +-m shares its population, which reproduces the axial density exactly. */
+  const MSLOT = [[0], [1, 1, 0], [1, 1, 2, 2, 0], [0, 1, 1, 2, 2, 3, 3]];
+  function ciOccupancy(rec, s){
+    if(OPT.ci === 'hund' || OPT.basis === 'jj' || !rec || !rec.stages || !MSLOT[s.l]) return null;
+    const os = rec.stages.openShells; if(!os || os.closed || !os.levels || !os.openSubs) return null;
+    const si = os.openSubs.findIndex(q=>q.n === s.n && q.l === s.l); if(si < 0) return null;
+    const lv = os.levels[Math.min(OPT.level, os.levels.length - 1)], slots = MSLOT[s.l];
+    if(OPT.ci === 'sph' || !lv.pop) return slots.map(()=>s.count/slots.length);
+    return slots.map(m=>lv.pop[si][m]/(m === 0 ? 1 : 2));
+  }
+  let curRec = null;
 
   /* ---------- text of the True mode panel ---------- */
   const esc = t=>String(t).replace(/[&<>"]/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -7994,13 +8994,21 @@ const TRUE_MODE = (function(){
       const g = os.levels[0];
       if(os.closed) line('State: all subshells closed, <sup>1</sup>S<sub>0</sub>.');
       else{
-        line('State of ' + os.open.join(' ').replace(/\^(\d+)/g, '<sup>$1</sup>') + ': ground ' + (os.noSpinOrbit ? 'term ' + term(g.S, g.L) : 'level ' + term(g.S, g.L, g.J)) + ' (' + (100*g.purity).toFixed(1) + ' % ' + term(g.S, g.L) +
+        line('State of ' + os.open.join(' ').replace(/\^(\d+)/g, '<sup>$1</sup>') + (excitedInfo ? ': lowest level of this excited configuration ' : ': ground ') + (os.noSpinOrbit ? 'term ' + term(g.S, g.L) : 'level ' + term(g.S, g.L, g.J)) + ' (' + (100*g.purity).toFixed(1) + ' % ' + term(g.S, g.L) +
           g.composition.slice(1).filter(c=>c.w >= 0.005).map(c=>', ' + (100*c.w).toFixed(1) + ' % ' + term(c.S, c.L)).join('') + '); ' + 'a superposition of determinants from a space of ' + os.blockSize + ' (M<sub>J</sub> = ' + (Number.isInteger(g.J) ? '0' : '1/2') + '): largest weight ' + (100*os.lead).toFixed(1) +
           ' %, ' + os.significant + ' with ≥1 %.');
         if(os.levels.length > 1 && !os.noSpinOrbit) line('Next levels (eV): ' + os.levels.slice(1, 6).map(x=>term(x.S, x.L, x.J) + ' ' + eV(x.E)).join(', ') + '. Coulomb + spin-orbit in one configuration; F<sup>k</sup>, G<sup>k</sup> × ' + QAManyBody.F_SCREEN + ' (empirical screening).');
       }
     }
-    if(os && os.levels && !os.closed && OPT.basis !== 'jj') line('Drawn: one Hund-occupancy determinant of real orbitals, not the superposition above.');
+    if(os && os.levels && !os.closed && OPT.basis !== 'jj'){
+      const lv = os.levels[Math.min(OPT.level, os.levels.length - 1)], name = os.noSpinOrbit ? term(lv.S, lv.L) : term(lv.S, lv.L, lv.J);
+      if(OPT.ci === 'hund') line('Drawn: one Hund-occupancy determinant of real orbitals, not the superposition above. Pick a CI level (above) to draw the wavefunction itself.');
+      else{
+        const one = OPT.ci === 'mj' && lv.pop;
+        line('Drawn: CI level ' + name + ' (' + eV(lv.E) + ' eV above the lowest level of this configuration), ' + (one ? 'its M<sub>J</sub> = ' + half(os.mj) + ' component, orbital populations taken from the CI vector (axially symmetric about z)' :
+          (OPT.ci === 'mj' ? 'spherical average: this level is degenerate in the computed block, so a single M<sub>J</sub> component is not defined' : 'spherical average over M<sub>J</sub>, the density of the free atom')) + '. The shapes are the Hartree–Fock orbitals weighted by the CI populations; the radial correlation correction is unchanged.');
+      }
+    }
     if(subs.reduce((a, s)=>a + s.count, 0) > 1) line('Individual orbitals are not unique; only the summed density is physical.');
     if(so && so.shells && so.shells.length){
       const sel = orbs.length && new Set(orbs.map(o=>o.key)).size === 1 ? orbs[0] : null;
@@ -8014,6 +9022,13 @@ const TRUE_MODE = (function(){
       if(!co.shells.length) line('Correlation: none (one electron).');
       else line('Correlation (second-order, all electrons, l ≤ ' + co.lMax + '): E = ' + co.E2.toFixed(4) + ' E<sub>h</sub>; Hartree–Fock weight in the first-order wavefunction ' + (100*co.hfWeight).toFixed(1) +
         ' %; drawn densities include the excited fraction (up to ' + (100*Math.max(...co.shells.map(x=>x.w))).toFixed(1) + ' % per subshell).' + (co.skipped ? ' ' + co.skipped + ' near-degenerate excitations left out.' : ''));
+    }
+    if(excitedInfo && rec.state){
+      const bkd = co && co.source === 'backend';
+      line('Excited state ' + esc(rec.state.label) + (rec.state.intra ? ' (same subshell)' : '') + ': orbitals, spin-orbit, levels and correlation are computed for this configuration, not taken from the ground state' +
+        (bkd ? (co.stateConfirmed ? '; your backend confirmed it solved the excited state.' : '. ⚠ Your backend received the excited state but did not confirm it solved it (no state in its reply).') : '.') +
+        (bkd ? ' Densities and energy above are from the backend method named there; the levels are local single-configuration theory.' : ' Single-configuration, perturbative: no state-specific relaxation of the correlated density, and nothing like TDDFT or EOM-CC.'));
+      if(bkd) (co.warnings || []).forEach(w=>line('Backend note: ' + esc(w) + '.'));
     }
     const lib = (typeof QA_LIBRARY !== 'undefined') && QA_LIBRARY[rec.Z];
     if(lib && !excitedInfo){
@@ -8030,7 +9045,16 @@ const TRUE_MODE = (function(){
     return out.join('');
   }
   let shown = null;   // what the panel currently describes
+  function rebuildLevels(rec){
+    const box = gid('true-level'); if(!box) return;
+    const os = rec && rec.stages && rec.stages.openShells, on = OPT.ci !== 'hund' && os && !os.closed && os.levels && OPT.basis !== 'jj';
+    box.style.display = on ? '' : 'none'; if(!on){ box.innerHTML = ''; return; }
+    const seen = new Set(), items = [];
+    os.levels.forEach((lv, i)=>{ const key = lv.E.toFixed(6) + term(lv.S, lv.L, os.noSpinOrbit ? undefined : lv.J); if(seen.has(key) || items.length >= 6) return; seen.add(key); items.push({ i, label:term(lv.S, lv.L, os.noSpinOrbit ? undefined : lv.J) + ' ' + eV(lv.E) + ' eV' }); });
+    box.innerHTML = items.map(x=>chip(x.label, x.i, OPT.level === x.i)).join('');
+  }
   function readout(A, subs, excitedInfo){
+    rebuildLevels(A.rec);
     const orbs = A.orbs;
     shown = { A, subs, excitedInfo };
     let info = 'Cloud edge (99.95 % of the largest orbital): ' + A.Rg.toFixed(2) + ' a₀ = ' + (A.Rg*A0_ANG).toFixed(2) + ' Å.';
@@ -8157,7 +9181,7 @@ const TRUE_MODE = (function(){
     const pk = gid('true-picker'); if(!pk) return;
     pk.querySelectorAll('[data-g]').forEach(box=>{
       box.querySelectorAll('.exchip').forEach(c=>{
-        const g = box.dataset.g, v = g === 'color' ? OPT.color : g === 'basis' ? OPT.basis : g === 'norm' ? OPT.norm : g === 'cut' ? String(OPT.cut) : OPT.quality;
+        const g = box.dataset.g, v = g === 'color' ? OPT.color : g === 'basis' ? OPT.basis : g === 'ci' ? OPT.ci : g === 'norm' ? OPT.norm : g === 'cut' ? String(OPT.cut) : OPT.quality;
         const on = c.dataset.k === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       });
     });
@@ -8176,6 +9200,8 @@ const TRUE_MODE = (function(){
       if(id === 'true-iso-orb'){ OPT.isoOrb = k === '' ? null : +k; save(); render({keepView:true}); return; }
       if(g === 'color'){ if(OPT.color !== k){ OPT.color = k; save(); syncChips(); render({keepView:true}); } return; }
       if(g === 'norm'){ if(OPT.norm !== k){ OPT.norm = k; save(); syncChips(); render({keepView:true}); } return; }
+      if(id === 'true-level'){ OPT.level = +k; save(); render({keepView:true}); return; }
+      if(g === 'ci'){ if(OPT.ci !== k){ OPT.ci = k; save(); syncChips(); render({keepView:true}); } return; }
       if(g === 'basis'){ if(OPT.basis !== k){ OPT.basis = k; OPT.isoOrb = null; save(); syncChips(); render({keepView:true}); } return; }
       if(g === 'cut'){ OPT.cut = +k; } else if(g === 'q'){ OPT.quality = k; }
       save(); syncChips(); applyLive();
@@ -8185,11 +9211,12 @@ const TRUE_MODE = (function(){
     syncChips();
   })();
 
-  const occupancy = (s, excitedInfo)=>jjActive(excitedInfo) && s.l > 0 ? jjOccupancy(s.l, s.count) : null;
+  const occupancy = (s, excitedInfo)=>jjActive(excitedInfo) && s.l > 0 ? jjOccupancy(s.l, s.count) : ciOccupancy(curRec, s);
   return { build, begin, end, selected, colorFor, occupancy, supported, unsupported, OPT, syncChips };
 })();
 
 function syncTrueUI(){
+  if(window.qaSyncMethod) window.qaSyncMethod();
   const pk = document.getElementById('true-picker'); if(!pk) return;
   pk.style.display = (state.trueMode && state.mode !== 'molecule') ? '' : 'none';
   const n = document.getElementById('true-4d');
@@ -9194,7 +10221,7 @@ function setMode(mode){
   elementGrid.querySelectorAll('.etile').forEach(t=>t.classList.remove('hidden'));
   moleculeList.querySelectorAll('.mtile').forEach(t=>t.classList.remove('hidden'));
   btnExcited.classList.toggle('disabled', mode==='molecule');
-  if(mode==='molecule' && state.excited){ state.excited=false; btnExcited.classList.remove('on'); }
+  if(mode==='molecule' && state.excited){ state.excited=false; btnExcited.classList.remove('on'); syncTrueUI(); }
   render();
   refreshActiveTiles();
 }
@@ -9316,7 +10343,7 @@ const HC = { view:3, theme:'prism', peel:99, peelAll:true, ver:0, off:new Set() 
     QA2.hardApply(meshes, HC);
   });
 })();
-toggleBtn('btn-excited', on=>{ state.excited = on; render(); refreshExPicker(); });
+toggleBtn('btn-excited', on=>{ state.excited = on; render(); refreshExPicker(); syncTrueUI(); });
 toggleBtn('btn-4d-blur', on=>{ FOURD.blur = on; });
 toggleBtn('btn-4d-play', on=>{ FOURD.running = on; document.querySelector('#btn-4d-play span').textContent = on ? 'TIME FLOWING' : 'TIME FROZEN'; if(FOURD.syncUI) FOURD.syncUI(); });
 document.getElementById('btn-4d-speed').addEventListener('click', ()=>{
@@ -11133,7 +12160,7 @@ const RAD = (function(){
    '@media(max-width:900px){#rad-card{bottom:calc(var(--dock-h) + 92px);transition:bottom .32s cubic-bezier(.4,0,.2,1)}body:not(.panel-collapsed) #rad-card,body:not(.toolbar-collapsed) #rad-card{bottom:calc(var(--dock-h) + var(--sheet-h) + 92px)}}',
    '.rc-bar{all:unset;box-sizing:border-box;width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 12px;cursor:pointer;color:var(--hi)}',
    '.rc-bar:focus-visible{outline:2px solid var(--cx2);outline-offset:-2px;border-radius:16px}',
-   '.rc-ico{width:30px;height:30px;padding:5px;border-radius:9px;flex-shrink:0;color:#ffd24a;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.3)}',
+   '.rc-ico{width:30px;height:30px;padding:5px;border-radius:9px;flex-shrink:0;color:var(--cx2);background:var(--cx-18);border:1px solid var(--cx-40)}',
    '.rc-ttl{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}',
    '.rc-ttl b{font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.06em}',
    '.rc-ttl small{font-size:.6rem;letter-spacing:.2em;color:var(--lo);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -11174,6 +12201,17 @@ const RAD = (function(){
    '.rc-fine{font-size:.66rem;line-height:1.5;color:var(--vlo)}',
    '.rc-lim{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:.68rem;line-height:1.5;color:var(--lo)}.rc-lim>b{display:block;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px;color:var(--mid)}',
    '.rc-lim ul{margin:0;padding-left:16px}.rc-lim li{margin:0 0 4px}.rc-lim strong{color:var(--mid);font-weight:600;margin-right:4px}',
+   'html[data-theme="glass"] #rad-card{background:rgba(28,28,30,.86);border-color:var(--glass-border);border-radius:20px;box-shadow:var(--g-shadow)}',
+   'html[data-theme="glass"] .rc-bar:focus-visible{border-radius:20px}',
+   'html[data-theme="glass"] .rc-ttl b{font-weight:600}',
+   'html[data-theme="glass"] .rc-eq{background:var(--g-well);border-color:var(--g-line-soft);border-radius:14px}',
+   'html[data-theme="glass"] .rc-st,html[data-theme="glass"] .rc-clk span,html[data-theme="glass"] .rc-rad,html[data-theme="glass"] .rc-path,html[data-theme="glass"] .rc-chip{background:var(--glass-bg);border-color:var(--g-line-soft);border-radius:12px}',
+   'html[data-theme="glass"] .rc-chip{border-radius:20px}',
+   'html[data-theme="glass"] .rc-go{background:var(--cx-btn);box-shadow:none;border-radius:12px;font-weight:600}',
+   'html[data-theme="glass"] .rc-tgl{background:var(--glass-bg);border-color:var(--g-line-soft);border-radius:12px}',
+   'html[data-theme="glass"] .rc-tgl[aria-pressed="true"] i{background:var(--cx-btn)}',
+   'html[data-theme="glass"] .rc-lim,html[data-theme="glass"] .rc-more .rc-n{border-color:var(--g-line-soft)}',
+   '@media(prefers-reduced-motion:reduce){.rc-eq.in{animation:none}.rc-chev,.rc-chip,#rad-card{transition:none}}',
    '@media(pointer:coarse){.rc-bar{min-height:52px}.rc-go,.rc-tgl{min-height:46px}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -11183,7 +12221,7 @@ const RAD = (function(){
    +'<div class="rc-body" id="rc-body"><div class="rc-chips" id="rc-chips"></div>'
    +'<div class="rc-path" id="rc-path" aria-label="Decay chain so far"></div>'
    +'<div class="rc-eq" id="rc-eq" aria-live="polite" aria-atomic="true"></div><div class="rc-stats" id="rc-stats"></div><div class="rc-rad" id="rc-rad"></div>'
-   +'<div class="rc-act"><button class="rc-go" id="rp-now" type="button">Decay now</button><button class="rc-tgl" id="rp-auto" type="button" aria-pressed="true"><i></i><span>Auto</span></button><button class="rc-tgl" id="rp-exact" type="button" aria-pressed="true"><i></i><span>Exact</span></button></div>'
+   +'<div class="rc-act"><button class="rc-go" id="rp-now" type="button" title="Trigger one decay right now">Decay now</button><button class="rc-tgl" id="rp-auto" type="button" aria-pressed="true" title="On: keeps decaying by itself. Off: paused, use Decay now"><i></i><span>Auto</span></button><button class="rc-tgl" id="rp-exact" type="button" aria-pressed="true" title="On: waits follow the real half-life. Off: a decay every few seconds"><i></i><span>Exact</span></button></div>'
    +'<div class="rc-clk" id="rc-clk"></div><div class="rc-cnt2"><span class="rc-cnt" id="rp-n"></span></div>'
    +'<details class="rc-more"><summary>Physics &amp; legend</summary><div class="rc-n" id="rc-note"></div>'
    +'<div class="rc-leg" id="rc-leg"></div>'
