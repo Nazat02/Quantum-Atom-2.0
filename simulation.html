@@ -2588,7 +2588,7 @@ function create(THREE, renderer, opt){
   }
   const orig = renderer.render.bind(renderer);
   let enabled = false, irOn = false, ready = false, W = 0, H = 0, t0 = performance.now();
-  let rt0, lv = [], overlayTex = null, overlayCv = null;
+  let rt0, rtR = null, lv = [], overlayTex = null, overlayCv = null;
   const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const fsGeo = new THREE.PlaneGeometry(2, 2);
   const fsScene = new THREE.Scene();
@@ -2619,12 +2619,13 @@ function create(THREE, renderer, opt){
 
   /* ---- composite: dark ink on white paper with halos ---------------- */
   const compMat = new THREE.ShaderMaterial({
-    uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null},
+    uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null}, tR:{value:null}, uRk:{value:0},
       uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0}, uV3:{value:0}, uL:{value:-20}, uSp:{value:1}, uQ:{value:0}, uG:{value:0}, uRot:{value:new THREE.Vector2()},
       uPc:{value:new THREE.Vector3(1.0,0.13,0.0)}, uNc:{value:new THREE.Vector3(0.13,0.33,1.0)} },
     vertexShader:VS, depthTest:false, depthWrite:false,
     fragmentShader:`
-      uniform sampler2D tS, t1, t2, t3, t4;
+      uniform sampler2D tS, t1, t2, t3, t4, tR;
+      uniform float uRk;
       uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp, uIR, uV3, uL, uSp, uQ, uG; uniform vec2 uRot; uniform vec3 uPc, uNc; varying vec2 vUv;
 
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -2709,6 +2710,17 @@ function create(THREE, renderer, opt){
         ring *= 0.35 + 1.1*fbm(vec3(q*5.5 + 3.0, uTime*0.1));
         v += ring * (0.055 + 0.035*uZ);
         v -= 0.10 * a4 * (1.0 - halo);                 // outer black haze
+
+        /* PER-NUCLEON RINGS: every proton / neutron (and the nucleus as a whole) gets its own white halo and drifting black / white
+           rings, drawn by the page into tR (r = white, g = black, b = the nucleon's own core, which stays clean). */
+        if(uRk > 0.0){
+          vec3 rr = texture2D(tR, uv).rgb;
+          float keep = 1.0 - clamp(rr.b, 0.0, 1.0);
+          float wr = clamp(rr.r, 0.0, 1.0) * keep, dr = clamp(rr.g, 0.0, 1.0) * keep;
+          v = mix(v, 1.0, wr * 0.80 * uRk);
+          v -= dr * 0.28 * uRk;
+          halo = max(halo, wr * uRk);
+        }
 
         /* BEYOND THE NUCLEUS. First the picture clears to calm white; then, the deeper you go,
            the vacuum wakes up: energy fluctuations grow as the scale shrinks (dE ~ hbar*c/dx) and
@@ -2847,7 +2859,7 @@ function create(THREE, renderer, opt){
       minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat,
       type:type, depthBuffer:false, stencilBuffer:false });
   }
-  function dispose(){ if(rt0) rt0.dispose(); lv.forEach(l=>{ l.a.dispose(); l.b.dispose(); }); lv = []; rt0 = null; ready = false; }
+  function dispose(){ if(rtR){ rtR.dispose(); rtR = null; } if(rt0) rt0.dispose(); lv.forEach(l=>{ l.a.dispose(); l.b.dispose(); }); lv = []; rt0 = null; ready = false; }
   function build(w, h){
     dispose();
     const gl = renderer.getContext(), ext = renderer.extensions;
@@ -2855,6 +2867,7 @@ function create(THREE, renderer, opt){
     const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
     rt0 = new THREE.WebGLRenderTarget(w, h, { minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat, type:type, depthBuffer:true, stencilBuffer:false });
     for(let i=1;i<=4;i++){ const d = Math.pow(2, i); lv.push({ a:makeRT(w/d, h/d, type), b:makeRT(w/d, h/d, type), w:Math.max(2,(w/d)|0), h:Math.max(2,(h/d)|0) }); }
+    rtR = makeRT(w/2, h/2, type);
     W = w; H = h; ready = true;
   }
 
@@ -2876,6 +2889,10 @@ function create(THREE, renderer, opt){
     renderer.setRenderTarget(rt0); renderer.setClearColor(0x000000, 0); renderer.autoClear = true; renderer.clear(true, true, true);
     orig(scene, camera);
     scene.background = prevBg;
+
+    /* 1a · per-nucleon ring buffer (half resolution): the page hands over a scene that draws rings around every nucleon */
+    let ringOn = 0;
+    if(opt.getRings && rtR){ let rs = null; try{ rs = opt.getRings(); }catch(e){} if(rs){ renderer.setRenderTarget(rtR); renderer.setClearColor(0x000000, 0); renderer.autoClear = true; renderer.clear(true, true, true); orig(rs, camera); ringOn = 1; } }
 
     /* 1b · a 2-D canvas (the deep-dive vacuum) merged in additively */
     const ov = opt.getOverlay ? opt.getOverlay() : null;
@@ -2899,7 +2916,7 @@ function create(THREE, renderer, opt){
 
     /* 3 · ink on paper */
     const u = compMat.uniforms;
-    u.tS.value = rt0.texture; u.t1.value = lv[0].b.texture; u.t2.value = lv[1].b.texture; u.t3.value = lv[2].b.texture; u.t4.value = lv[3].b.texture;
+    u.tR.value = rtR ? rtR.texture : null; u.uRk.value = ringOn; u.tS.value = rt0.texture; u.t1.value = lv[0].b.texture; u.t2.value = lv[1].b.texture; u.t3.value = lv[2].b.texture; u.t4.value = lv[3].b.texture;
     u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h; u.uL.value = vL; u.uSp.value = vSp; u.uQ.value = vQ; u.uG.value = vG; u.uV3.value = (opt.getVacuum3D && opt.getVacuum3D()) ? 1 : 0; if(opt.getVacuumView){ const vw = opt.getVacuumView(); u.uRot.value.set(vw.yaw, vw.pitch); }
     pass(compMat, null);
 
@@ -11936,7 +11953,54 @@ renderLoop.push(dt=>{
    Declared after the deep-dive code on purpose: its callbacks read deepActive, viewNowL and deepCanvas.
    Past the nucleus the page's own 3-D scene is gone, so hyper mode must also (1) merge the deep-dive canvas in
    and (2) pass the vacuum depth, otherwise the picture never changes beyond the colliders. */
+
+/* HYPER: rings round every nucleon and round the whole nucleus. One instanced billboard per nucleon (plus one for the nucleus) is drawn into
+   a side buffer that the Hyper compositor reads; the rings follow each nucleon's vibration and fade with depth like the nucleus itself. */
+const RINGS = (function(){
+  const MAXI = 320, sc = new THREE.Scene(), root = new THREE.Group(); sc.add(root);
+  const base = new THREE.PlaneBufferGeometry(2, 2), geo = new THREE.InstancedBufferGeometry();
+  geo.setIndex(base.index); geo.setAttribute('position', base.getAttribute('position'));
+  const aC = new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3), 3), aD = new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3), 3);
+  if(aC.setUsage){ aC.setUsage(THREE.DynamicDrawUsage); aD.setUsage(THREE.DynamicDrawUsage); }
+  geo.setAttribute('aC', aC); geo.setAttribute('aD', aD); geo.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{ uFog:{value:0}, uPh:{value:0} }, transparent:true, depthTest:false, depthWrite:false,
+    blending:THREE.CustomBlending, blendEquation:THREE.MaxEquation, blendSrc:THREE.OneFactor, blendDst:THREE.OneFactor,
+    vertexShader:`attribute vec3 aC; attribute vec3 aD; uniform float uFog; varying vec2 vP; varying vec3 vD; varying float vF;
+      void main(){ vP = position.xy; vD = aD; vec4 mv = modelViewMatrix * vec4(aC, 1.0);
+        float d = max(-mv.z, 0.0) * uFog; vF = exp(-d*d);
+        mv.xy += position.xy * aD.x * 5.0; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader:`uniform float uPh; varying vec2 vP; varying vec3 vD; varying float vF;
+      void main(){
+        float x = length(vP) * 5.0;                                    /* distance in nucleon radii (nucleus radii for the whole-nucleus ring) */
+        if(x > 5.0) discard;
+        float own = 1.0 - smoothstep(0.82, 1.2, x);                    /* the nucleon's own body: kept free of other nucleons' rings */
+        float halo = smoothstep(0.8, 1.15, x) * (1.0 - smoothstep(1.25, 1.9, x));  /* soft white halo right against the cloud */
+        float r1 = exp(-pow((x - 1.75) / 0.34, 2.0));                  /* ring 1: soft white, close in */
+        float r2 = exp(-pow((x - 2.35) / 0.38, 2.0));                  /* ring 2: soft dark, just outside */
+        float edge = 1.0 - smoothstep(3.0, 4.0, x);
+        gl_FragColor = vec4((halo * 0.75 + r1 * 0.35) * vF, r2 * 0.32 * edge * vF, own * (1.0 - vD.z), 1.0);
+      }`
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; root.add(mesh);
+  return function(){
+    if(!NUC || !NUC.group || !NUC.group.parent || !NUC.group.visible || deepActive || state.mode !== 'atom' || state.fourD) return null;
+    const current = NUC, m = current.meta, n = Math.min(m.length, MAXI - 1), t = NJIT.uTime.value, amp = NJIT.uAmp.value, dyn = NJIT.uDyn.value;
+    for(let i=0;i<n;i++){
+      const c = m[i]; nucOffset(c.center, c.h, t, amp, dyn, _off);
+      aC.setXYZ(i, c.center[0] + _off.x, c.center[1] + _off.y, c.center[2] + _off.z);
+      aD.setXYZ(i, current.nucleonR, (c.h*0.7) % 1, 0);
+    }
+    const outside = camera.position.z > current.nucRadius*1.25;       // the whole-nucleus ring only exists seen from outside
+    aC.setXYZ(n, 0, 0, 0); aD.setXYZ(n, outside ? current.nucRadius : 0, 0.5, 1);
+    aC.needsUpdate = aD.needsUpdate = true; geo.instanceCount = n + 1;
+    mat.uniforms.uPh.value = performance.now()/1000*0.45; mat.uniforms.uFog.value = scene.fog ? scene.fog.density : 0;
+    NUC.group.updateWorldMatrix(true, false); root.matrixAutoUpdate = false; root.matrix.copy(NUC.group.matrixWorld); root.matrixWorldNeedsUpdate = true;   // follows the nucleus wherever the atom is placed, scaled or rotated
+    return sc;
+  };
+})();
 const HYPER = QAHyper.create(THREE, renderer, {
+  getRings: RINGS,
   getZoom:()=>{
     const lz = Math.log(Math.max(1e-3, camera.position.z/Math.max(1,fitZ)));
     const t0 = Math.min(1, Math.max(0, 0.5 - lz/4)), ph0 = lz*3.0;
