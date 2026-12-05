@@ -1774,7 +1774,7 @@ html:root .tg-h:first-of-type{margin-top:10px;}
     <button class="tbtn tg disabled" id="btn-ir" type="button" aria-pressed="false" title="Infrared look (works on top of Hyper realistic): black background, red-orange glowing clouds, halos and vacuum fluctuations"><svg class="ti" aria-hidden="true"><use href="#i-ir"/></svg><span class="tl">IR mode</span><small class="td">Needs Hyper realistic · red-orange glow</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-true" type="button" title="Real orbital shapes (Hartree–Fock |ψ|², not stylised) in every render style"><svg class="ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="tl">True mode</span><small class="td">True orbital shapes, any style</small><span class="dot"></span></button>
     <div id="true-picker" role="group" aria-label="True mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
-      <div class="cnote" id="true-4d" style="display:none">True mode shows the 3D atom. Switch 4D / N-D off to see it.</div>
+      <div class="cnote" id="true-4d" style="display:none">4D / N-D: every time slice and every extra-axis copy uses the real orbitals. Volumetric is drawn as a True point cloud here, because a ray-marched volume cannot be cloned per slice.</div>
       <div class="cnote">Pick any render style above (Smooth, Real image, Ultra, Surface, Hard, Volumetric…): True mode gives it the real Schrödinger orbital shapes.</div>
       <div class="cnote">Show</div>
       <div class="ex-chips" id="true-iso"></div>
@@ -1835,6 +1835,19 @@ html:root .tg-h:first-of-type{margin-top:10px;}
       <div class="ex-chips" data-g="src"><button type="button" class="exchip on" data-k="total" aria-pressed="true">Total</button><button type="button" class="exchip" data-k="nucleus" aria-pressed="false">Nucleus</button><button type="button" class="exchip" data-k="electrons" aria-pressed="false">Electrons</button></div>
       <div class="cnote">Colour scale</div>
       <div class="ex-chips" data-g="scale"><button type="button" class="exchip on" data-k="abs" aria-pressed="true">Absolute</button><button type="button" class="exchip" data-k="auto" aria-pressed="false">Auto</button></div>
+      <div class="cnote">Line brightness</div>
+      <div class="ex-chips" data-g="bright"><button type="button" class="exchip on" data-k="floor" aria-pressed="true">Lift weak lines</button><button type="button" class="exchip" data-k="exact" aria-pressed="false">Exact strength</button></div>
+      <div class="cnote">Line spacing</div>
+      <div class="ex-chips" data-g="space"><button type="button" class="exchip on" data-k="flux" aria-pressed="true">Equal flux: spacing = strength</button><button type="button" class="exchip" data-k="even" aria-pressed="false">Even seeding</button></div>
+      <div class="cnote">Strength map: a slice through the nucleus coloured by field magnitude, drawn over the cloud</div>
+      <div class="ex-chips" data-g="map"><button type="button" class="exchip on" data-k="off" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="xz" aria-pressed="false">x–z</button><button type="button" class="exchip" data-k="yz" aria-pressed="false">y–z</button><button type="button" class="exchip" data-k="xy" aria-pressed="false">x–y</button></div>
+      <div class="ex-chips" data-g="mapq"><button type="button" class="exchip on" data-k="E" aria-pressed="true">Map |E|</button><button type="button" class="exchip" data-k="B" aria-pressed="false">Map |B|</button></div>
+      <div class="cnote">Spin state (True mode, determinant view)</div>
+      <div class="ex-chips" data-g="spin"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High spin</button><button type="button" class="exchip" data-k="low" aria-pressed="false">Low spin / singlet</button></div>
+      <div class="cnote">Spin direction (Auto: +z; in an applied field, the lowest-energy state)</div>
+      <div class="ex-chips" data-g="axis"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="+z" aria-pressed="false">+z</button><button type="button" class="exchip" data-k="-z" aria-pressed="false">−z</button><button type="button" class="exchip" data-k="+x" aria-pressed="false">+x</button><button type="button" class="exchip" data-k="+y" aria-pressed="false">+y</button></div>
+      <div class="cnote">Applied magnetic field along z (True mode): closed shells show the field they induce against it; open shells settle into their lowest Zeeman state</div>
+      <div class="ex-chips" data-g="applied"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="1" aria-pressed="false">1 T</button></div>
       <div class="clabel" style="margin-top:12px"><span>Field density</span><b id="em-dens-val">1.5×</b></div>
       <div class="cline"><button class="cbtn" id="em-dens-minus" type="button" aria-label="Decrease field density">−</button><input type="range" id="em-dens" min="0.5" max="4" step="0.1" value="1.5" aria-label="Field line density"><button class="cbtn" id="em-dens-plus" type="button" aria-label="Increase field density">+</button></div>
       <div class="cnote">More field lines, more rings. Higher = denser, heavier on weak devices.</div>
@@ -3223,6 +3236,284 @@ root.QAHyper = { create };
   return { C, createAtomFields, makeRadialMap, groundTerm, slaterZeff, parseSpin, logNorm, _ringField: ringField, _Y2: Y2 };
 });
 
+</script>
+<script id="qa-truefield">
+/* QATrueField: E and B of the density True mode draws. Pure functions (no DOM, no three.js).
+ *  rho(x) = sum_i occ_i R_i(r)^2 Y_i(n)^2 is expanded in real spherical harmonics and Poisson's equation is solved exactly channel by channel:
+ *      Phi_LM(r) = 4 pi/(2L+1) [ r^-(L+1) int_0^r rho_LM s^(L+2) ds + r^L int_r^inf rho_LM s^(1-L) ds ]
+ *  E = nucleus + (-electrons).  B = spin magnetisation M z (B = mu0 M z - mu0/4pi grad d(Phi_M)/dz) + curl A of the orbital current + nuclear dipole.
+ *  Inputs in Bohr radii; outputs in V/m and tesla; spin / m_l axis = +z. */
+(function(root, factory){ if(typeof module === 'object' && module.exports) module.exports = factory(); else root.QATrueField = factory(); })(typeof self !== 'undefined' ? self : this, function(){
+'use strict';
+const PI = Math.PI, A0 = 5.29177210903e-11, E_AU = 5.14220674763e11, MU0 = 1.25663706212e-6, QE = 1.602176634e-19, HBAR = 1.054571817e-34, ME = 9.1093837015e-31, MUB = 9.2740100783e-24, MUN = 5.0507837461e-27, GS = 2.00231930436;
+const LMAX = 8;
+const CH = []; for(let L = 0; L <= LMAX; L++) for(let M = -L; M <= L; M++) CH.push([L, M]);
+const NORM = CH.map(([L, M])=>{ const m = Math.abs(M); let f = 1; for(let k = L - m + 1; k <= L + m; k++) f *= k; return Math.sqrt((2*L + 1)/(4*PI)/f*(m ? 2 : 1)); });
+/* all real harmonics at the unit vector (x,y,z); sin^m(theta) e^{im phi} = (x + iy)^m, so there is no pole singularity */
+function harmonics(x, y, z, out, lmax){
+  const LM = lmax === undefined ? LMAX : lmax;
+  let re = 1, im = 0, pmm = 1;
+  for(let m = 0; m <= LM; m++){
+    if(m){ const a = re*x - im*y; im = re*y + im*x; re = a; pmm *= 2*m - 1; }
+    let p0 = 0, p1 = pmm;
+    for(let L = m; L <= LM; L++){
+      if(L > m){ const p2 = ((2*L - 1)*z*p1 - (L + m - 1)*p0)/(L - m); p0 = p1; p1 = p2; }
+      const c = L*L + L;
+      out[c + m] = NORM[c + m]*p1*re; if(m) out[c - m] = NORM[c - m]*p1*im;
+    }
+  }
+  return out;
+}
+function gaussLegendre(n){
+  const x = [], w = [];
+  for(let i = 0; i < n; i++){ let z = Math.cos(PI*(i + 0.75)/(n + 0.5)), d = 0;
+    for(let it = 0; it < 60; it++){ let p1 = 1, p2 = 0; for(let j = 1; j <= n; j++){ const p3 = p2; p2 = p1; p1 = ((2*j - 1)*z*p2 - (j - 1)*p3)/j; } d = n*(z*p1 - p2)/(z*z - 1); const dz = p1/d; z -= dz; if(Math.abs(dz) < 1e-15) break; }
+    x.push(z); w.push(2/((1 - z*z)*d*d)); }
+  return { x, w };
+}
+let QUAD = null;
+function quad(){
+  if(QUAD) return QUAD; const gl = gaussLegendre(20), NP = 40, pts = [];
+  for(let i = 0; i < 20; i++) for(let j = 0; j < NP; j++){ const ct = gl.x[i], st = Math.sqrt(1 - ct*ct), ph = 2*PI*j/NP, x = st*Math.cos(ph), y = st*Math.sin(ph);
+    pts.push({ x, y, z:ct, w:gl.w[i]*2*PI/NP, Y:Float64Array.from(harmonics(x, y, ct, new Float64Array(CH.length))) }); }
+  return (QUAD = pts);
+}
+/* projection of an angular function f(x,y,z) on the real harmonics */
+function project(f){
+  const c = new Float64Array(CH.length);
+  for(const p of quad()){ const v = f(p.x, p.y, p.z)*p.w; for(let k = 0; k < c.length; k++) c[k] += v*p.Y[k]; }
+  for(let k = 0; k < c.length; k++) if(Math.abs(c[k]) < 1e-11) c[k] = 0;
+  return c;
+}
+
+/* Theta_lm(theta) with the Condon-Shortley phase: Y_lm = Theta_lm e^{i m phi}, z = cos(theta) */
+function theta(l, m, z){
+  const am = Math.abs(m); let pmm = 1; const s = Math.sqrt(Math.max(0, 1 - z*z)); for(let k = 1; k <= am; k++) pmm *= (2*k - 1)*s;
+  let p0 = 0, p1 = pmm; for(let n = am + 1; n <= l; n++){ const p2 = ((2*n - 1)*z*p1 - (n + am - 1)*p0)/(n - am); p0 = p1; p1 = p2; }
+  let f = 1; for(let k = l - am + 1; k <= l + am; k++) f *= k;
+  return (m > 0 && (m & 1) ? -1 : 1)*Math.sqrt((2*l + 1)/(4*PI)/f)*p1;
+}
+/* orbs: [{ R(r) (a0^-3/2), ang(x,y,z) (real Y or sqrt|Omega|^2), occ, spin (<S> carried, along opts.spinAxis), l }] */
+/* ---- exact states of one open subshell l^N: determinants in the m basis, an exact (L, S) term, optional spin-orbit + Zeeman diagonalisation ---- */
+const pcnt = x=>{ let c = 0; while(x){ x &= x - 1; c++; } return c; };
+function jacobi(M){   // symmetric eigenproblem: { w, V } with eigenvectors in the columns of V
+  const n = M.length, A = M.map(r=>r.slice()), V = M.map((_, i)=>M.map((__, j)=>i === j ? 1 : 0));
+  for(let sw = 0; sw < 80; sw++){
+    let off = 0; for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++) off += A[i][j]*A[i][j]; if(off < 1e-24) break;
+    for(let p = 0; p < n; p++) for(let q = p + 1; q < n; q++){
+      if(Math.abs(A[p][q]) < 1e-300) continue;
+      const th = (A[q][q] - A[p][p])/(2*A[p][q]), t = (th < 0 ? -1 : 1)/(Math.abs(th) + Math.sqrt(th*th + 1)), c = 1/Math.sqrt(t*t + 1), s = t*c;
+      for(let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c*a - s*b; A[k][q] = s*a + c*b; }
+      for(let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c*a - s*b; A[q][k] = s*a + c*b; }
+      for(let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c*a - s*b; V[k][q] = s*a + c*b; }
+    }
+  }
+  return { w:A.map((r, i)=>r[i]), V };
+}
+/** o: { S, A (cm^-1, spin-orbit L.S), B (tesla) } -> lowest state of the term (L = the largest allowed for spin S) in that field;
+ *  or { S, basis:true, sgn } -> the stretched state |L, M_L = L; S, M_S = sgn*S>. Returns up/dn/flip in the layout create({ ci }) takes, or null. */
+function termState(l, N, o){
+  const n2 = 2*l + 1, nso = 2*n2, K = 100, ix = (m, s)=>2*(m + l) + s, S2t = Math.round(2*o.S);
+  if(!(N >= 1 && N < nso) || S2t < 0 || S2t > N || S2t > nso - N || (N - S2t) % 2) return null;
+  const hop = (mask, p, q)=>{ if(!((mask >> q) & 1)) return null; let s = pcnt(mask & ((1 << q) - 1)) & 1; const m2 = mask & ~(1 << q); if((m2 >> p) & 1) return null; s ^= pcnt(m2 & ((1 << p) - 1)) & 1; return [m2 | (1 << p), s ? -1 : 1]; };
+  const apply = (vec, terms)=>{ const out = new Map(); vec.forEach((c, mask)=>{ for(const t of terms){ const r = hop(mask, t[0], t[1]); if(r) out.set(r[0], (out.get(r[0]) || 0) + c*t[2]*r[1]); } }); return out; };
+  const Lm = [], Lp = [], Sm = [], Sp = [];
+  for(let m = -l; m <= l; m++){ for(let s = 0; s < 2; s++){ if(m > -l) Lm.push([ix(m - 1, s), ix(m, s), Math.sqrt((l + m)*(l - m + 1))]); if(m < l) Lp.push([ix(m + 1, s), ix(m, s), Math.sqrt((l - m)*(l + m + 1))]); } Sm.push([ix(m, 1), ix(m, 0), 1]); Sp.push([ix(m, 0), ix(m, 1), 1]); }
+  const add = (a, b, f)=>{ const r = new Map(a); b.forEach((c, k)=>r.set(k, (r.get(k) || 0) + f*c)); return r; };
+  const nrm = v=>{ let s = 0; v.forEach(c=>{ s += c*c; }); return Math.sqrt(s); };
+  const scl = (v, f)=>{ const r = new Map(); v.forEach((c, k)=>{ if(Math.abs(c*f) > 1e-14) r.set(k, c*f); }); return r; };
+  const dets = [];
+  for(let mask = 0; mask < (1 << nso); mask++){ if(pcnt(mask) !== N) continue; let ML = 0, S2 = 0; for(let k = 0; k < nso; k++) if((mask >> k) & 1){ ML += (k >> 1) - l; S2 += (k & 1) ? -1 : 1; } dets.push({ mask, ML, S2 }); }
+  const withS = dets.filter(d=>d.S2 === S2t); if(!withS.length) return null;
+  let top = -1e9; withS.forEach(d=>{ if(d.ML > top) top = d.ML; });
+  /* the term: scan M_L downwards for the first joint eigenvector of L^2 and S^2 with L = M_L and the requested S (a genuinely new term, not a descendant) */
+  let v0 = null, L = 0, deg = 0; const sTarget = (S2t/2)*(S2t/2 + 1);
+  for(let ML = top; ML >= 0 && !v0; ML--){
+    const sb = withS.filter(d=>d.ML === ML); if(!sb.length) continue;
+    const at = new Map(sb.map((d, i)=>[d.mask, i])), n = sb.length, Mx = Array.from({ length:n }, ()=>new Array(n).fill(0));
+    sb.forEach((d, j)=>{ const e = new Map([[d.mask, 1]]), L2 = add(apply(apply(e, Lp), Lm), e, ML*(ML + 1)), Q = add(apply(apply(e, Sp), Sm), e, sTarget);
+      const O = add(L2, Q, K); O.forEach((c, mk)=>{ const i = at.get(mk); if(i !== undefined) Mx[i][j] += c; }); });
+    for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const a = 0.5*(Mx[i][j] + Mx[j][i]); Mx[i][j] = Mx[j][i] = a; }
+    const E = jacobi(Mx), tgt = ML*(ML + 1) + K*sTarget, hit = []; E.w.forEach((w, c)=>{ if(Math.abs(w - tgt) < 1e-6) hit.push(c); });
+    if(hit.length){ deg = hit.length; L = ML; v0 = new Map(); sb.forEach((d, i)=>v0.set(d.mask, E.V[i][hit[0]])); v0 = scl(v0, 1/nrm(v0)); }
+  }
+  if(!v0) return null;
+  const nL = 2*L + 1, nS = S2t + 1, S = o.S, basis = [];   // basis[iL][iS]: M_L = L - iL, M_S = S - iS, standard phases
+  let vl = v0;
+  for(let iL = 0; iL < nL; iL++){
+    let vs = vl; basis.push([]);
+    for(let iS = 0; iS < nS; iS++){ basis[iL].push(vs); if(iS < nS - 1){ const w = apply(vs, Sm); vs = scl(w, 1/nrm(w)); } }
+    if(iL < nL - 1){ const w = apply(vl, Lm); vl = scl(w, 1/nrm(w)); }
+  }
+  const psi = new Map(); let energy = 0, mJ = null;
+  if(o.basis){ const iS = o.sgn < 0 ? nS - 1 : 0; basis[0][iS].forEach((c, k)=>psi.set(k, c)); mJ = L + (o.sgn < 0 ? -S : S); }
+  else {
+    const A = o.A || 0, zB = 0.466864*(o.B || 0), gs = 2.00232, dim = nL*nS, H = Array.from({ length:dim }, ()=>new Array(dim).fill(0)), id = (a, b)=>a*nS + b;
+    for(let iL = 0; iL < nL; iL++) for(let iS = 0; iS < nS; iS++){
+      const ML = L - iL, MS = S - iS, i = id(iL, iS); H[i][i] = A*ML*MS + zB*(ML + gs*MS);
+      if(iL > 0 && iS < nS - 1){ const j = id(iL - 1, iS + 1), h = 0.5*A*Math.sqrt(L*(L + 1) - ML*(ML + 1))*Math.sqrt(S*(S + 1) - MS*(MS - 1)); H[i][j] += h; H[j][i] += h; }
+    }
+    const E = jacobi(H); let k0 = 0; E.w.forEach((w, k)=>{ if(w < E.w[k0] - 1e-12) k0 = k; }); energy = E.w[k0];
+    for(let iL = 0; iL < nL; iL++) for(let iS = 0; iS < nS; iS++){ const c = E.V[id(iL, iS)][k0]; basis[iL][iS].forEach((x, k)=>psi.set(k, (psi.get(k) || 0) + c*x)); }
+  }
+  const ev = (p, q)=>{ let s = 0; psi.forEach((c, mask)=>{ const r = hop(mask, p, q); if(r){ const d = psi.get(r[0]); if(d) s += d*r[1]*c; } }); return s; };
+  const up = [], dn = [], flip = [];
+  for(let m = -l; m <= l; m++){ up.push(ev(ix(m, 0), ix(m, 0))); dn.push(ev(ix(m, 1), ix(m, 1))); if(m < l) flip.push(ev(ix(m, 0), ix(m + 1, 1))); }
+  return { l, N, L, S, up, dn, flip, energy, mJ, degenerate:deg, dim:nL*nS };
+}
+
+function create(opts){
+  const orbs = opts.orbs, Z = opts.Z, sgn = opts.antimatter ? -1 : 1, rMax = opts.rMax || 100, rMin = 1e-5/Z, Rn = (opts.nuclearRadiusM || 1.2e-15)/A0, muNuc = (opts.nuclearG || 0)*MUN*(opts.nuclearI || 0);
+  const N = 2400, x0 = Math.log(rMin), h = Math.log(rMax/rMin)/(N - 1), r = new Float64Array(N); for(let i = 0; i < N; i++) r[i] = Math.exp(x0 + i*h);
+  const R2 = orbs.map(o=>{ const a = new Float64Array(N); for(let i = 0; i < N; i++){ const v = o.R(r[i]); a[i] = v*v; } return a; });
+  const ang = orbs.map(o=>project((x, y, z)=>{ const v = o.ang(x, y, z); return v*v; }));
+  function source(){ return CH.map(()=>null); }
+  function addTo(src, coef, radial){ for(let k = 0; k < CH.length; k++){ if(!coef[k]) continue; const a = src[k] || (src[k] = new Float64Array(N)); for(let i = 0; i < N; i++) a[i] += coef[k]*radial[i]; } }
+  const rho = source(), mag = [source(), source(), source()], jx = source(), jy = source();
+  const axis = opts.spinAxis || [0, 0, 1], MU_S = -GS*MUB/(A0*A0*A0), J_AU = -QE*HBAR/ME/(A0*A0*A0*A0);
+  const over = (R, f)=>R.map(f);
+  orbs.forEach((o, q)=>{
+    if(o.occ) addTo(rho, ang[q].map(v=>v*o.occ), R2[q]);
+    if(o.spin) for(let k = 0; k < 3; k++) if(axis[k]) addTo(mag[k], ang[q].map(v=>v*MU_S*o.spin*axis[k]), R2[q]);           // magnetisation, A/m
+  });
+  /* exact one-body density matrix of a CI level: blocks of { R, l, up[], dn[], flip[] } (index m + l) */
+  (opts.ci || []).forEach(c=>{
+    const l = c.l, R = new Float64Array(N); for(let i = 0; i < N; i++){ const v = c.R(r[i]); R[i] = v*v; }
+    const sz = (x, y, z)=>{ let t = 0; for(let m = -l; m <= l; m++){ const th = theta(l, m, z); t += 0.5*(c.up[m+l] - c.dn[m+l])*th*th; } return t; };
+    const sperp = z=>{ let t = 0; for(let m = -l; m < l; m++) t += c.flip[m+l]*theta(l, m, z)*theta(l, m + 1, z); return t; };
+    const lz = z=>{ let t = 0; for(let m = -l; m <= l; m++){ const th = theta(l, m, z); t += m*(c.up[m+l] + c.dn[m+l])*th*th; } return t; };
+    const sin = z=>Math.sqrt(Math.max(1e-30, 1 - z*z));
+    if(c.sv){ for(let k = 0; k < 3; k++) addTo(mag[k], project((x, y, z)=>{ let t = 0; for(let m = -l; m <= l; m++){ const th = theta(l, m, z); t += c.sv[k][m+l]*th*th; } return t; }).map(v=>v*MU_S), R); }   // product state: spin vector carried by each m orbital
+    else addTo(mag[2], project(sz).map(v=>v*MU_S), R);
+    if(c.rho){ const nrho = z=>{ let t = 0; for(let m = -l; m <= l; m++){ const th = theta(l, m, z); t += (c.up[m+l] + c.dn[m+l])*th*th; } return t; }; addTo(rho, project((x, y, z)=>nrho(z)), R); }   // block also carries its own (axisymmetric) density
+    if(!c.sv) addTo(mag[0], project((x, y, z)=>sperp(z)*x/sin(z)).map(v=>v*MU_S), R);   // <S_x> = s_perp cos(phi)
+    if(!c.sv) addTo(mag[1], project((x, y, z)=>sperp(z)*y/sin(z)).map(v=>v*MU_S), R);
+    const radial = R.map((v, i)=>v/r[i]);                                     // j_phi = sum n_m m |psi_m|^2 / (r sin theta)
+    addTo(jx, project((x, y, z)=>-y*lz(z)/(sin(z)*sin(z))).map(v=>v*J_AU), radial);
+    addTo(jy, project((x, y, z)=>x*lz(z)/(sin(z)*sin(z))).map(v=>v*J_AU), radial);
+  });
+  /* applied field B0 z: diamagnetic current j = -(e^2/2me) (B0 x r) n(r). Exact to first order only for a spherical (S-state) density. */
+  const spherical = rho.every((a, k)=>!a || k === 0 || a.every((v, i)=>Math.abs(v)*r[i]*r[i] < 1e-8));
+  if(opts.applied){   // diamagnetic current of the FULL density, any shape (gauge origin on the nucleus); the paramagnetic part is the Zeeman-aligned open-shell block / M_J level supplied by the caller
+    const amp = -QE*QE*opts.applied/(2*ME*A0*A0);
+    const dia = (angD, radial)=>{ addTo(jx, project((x, y, z)=>-y*angD(x, y, z)).map(v=>v*amp), radial); addTo(jy, project((x, y, z)=>x*angD(x, y, z)).map(v=>v*amp), radial); };
+    orbs.forEach((o, q)=>{ if(o.occ) dia((x, y, z)=>{ const v = o.ang(x, y, z); return v*v*o.occ; }, R2[q].map((v, i)=>v*r[i])); });
+    (opts.ci || []).forEach(c=>{ if(!c.rho) return; const l = c.l, R = new Float64Array(N); for(let i = 0; i < N; i++){ const v = c.R(r[i]); R[i] = v*v*r[i]; }
+      dia((x, y, z)=>{ let t = 0; for(let m = -l; m <= l; m++){ const th = theta(l, m, z); t += (c.up[m+l] + c.dn[m+l])*th*th; } return t; }, R); });
+  }
+  function solve(src){
+    const list = [];
+    for(let k = 0; k < CH.length; k++){
+      const a = src[k]; if(!a) continue; const L = CH[k][0];
+      let mx = 0; for(let i = 0; i < N; i++) mx = Math.max(mx, Math.abs(a[i])*r[i]*r[i]); if(!(mx > 0)) continue;
+      const I1 = new Float64Array(N), I2 = new Float64Array(N), V = new Float64Array(N), D = new Float64Array(N);
+      const f1 = i=>a[i]*Math.pow(r[i], L + 3), f2 = i=>a[i]*Math.pow(r[i], 2 - L);                      // times ds = s dx
+      const g1 = new Float64Array(N), g2 = new Float64Array(N); for(let i = 0; i < N; i++){ g1[i] = f1(i); g2[i] = f2(i); }
+      const step = (g, i)=>i > 0 && i < N - 2 ? h*(-g[i-1] + 13*g[i] + 13*g[i+1] - g[i+2])/24 : 0.5*h*(g[i] + g[i+1]);   // 4th order cumulative rule, interval i..i+1
+      I1[0] = g1[0]/(L + 3);
+      for(let i = 1; i < N; i++) I1[i] = I1[i-1] + step(g1, i - 1);
+      for(let i = N - 2; i >= 0; i--) I2[i] = I2[i+1] + step(g2, i);
+      const c = 4*PI/(2*L + 1);
+      for(let i = 0; i < N; i++){ const p = Math.pow(r[i], -(L + 1)), q = Math.pow(r[i], L); V[i] = c*(p*I1[i] + q*I2[i]); D[i] = c*(-(L + 1)*p/r[i]*I1[i] + (L ? L*q/r[i]*I2[i] : 0)); }
+      const D2 = new Float64Array(N); for(let i = 0; i < N; i++) D2[i] = -2*D[i]/r[i] + L*(L + 1)*V[i]/(r[i]*r[i]) - 4*PI*a[i];   // radial Poisson equation
+      list.push({ k, L, V, D, D2 });
+    }
+    list.lmax = list.reduce((a, c)=>Math.max(a, c.L), 0);
+    return list;
+  }
+  const P = { rho:solve(rho), mag:mag.map(solve), jx:solve(jx), jy:solve(jy) };
+  const Y = new Float64Array(CH.length), Ya = new Float64Array(CH.length), Yb = new Float64Array(CH.length), G = [new Float64Array(CH.length), new Float64Array(CH.length), new Float64Array(CH.length)];
+  /* F = -grad Phi (Phi in units of source * a0^2) */
+  function minusGrad(list, x, y, z){
+    const out = [0, 0, 0]; if(!list.length) return out;
+    let rr = Math.hypot(x, y, z); if(rr < rMin){ if(rr < 1e-12){ x = 0; y = 0; z = rMin; } else { const s = rMin/rr; x *= s; y *= s; z *= s; } rr = rMin; }
+    const nx = x/rr, ny = y/rr, nz = z/rr, d = 1e-5, lm = list.lmax, nc = (lm + 1)*(lm + 1);
+    harmonics(nx, ny, nz, Y, lm);
+    for(let ax = 0; ax < 3; ax++){   // surface gradient of every harmonic (central difference along the tangent)
+      const dx = ax === 0 ? d : 0, dy = ax === 1 ? d : 0, dz = ax === 2 ? d : 0;
+      const ax_ = nx + dx, ay = ny + dy, az = nz + dz, bx = nx - dx, by = ny - dy, bz = nz - dz, la = 1/Math.sqrt(ax_*ax_ + ay*ay + az*az), lb = 1/Math.sqrt(bx*bx + by*by + bz*bz);
+      harmonics(ax_*la, ay*la, az*la, Ya, lm); harmonics(bx*lb, by*lb, bz*lb, Yb, lm);
+      const g = G[ax]; for(let k = 0; k < nc; k++) g[k] = (Ya[k] - Yb[k])/(2*d);
+    }
+    let t = (Math.log(rr) - x0)/h, outside = rr > rMax; t = Math.min(N - 1.000001, Math.max(0, t));
+    const i = Math.floor(t), f = t - i;
+    for(const c of list){
+      let v, dv;
+      if(outside){ const s = Math.pow(rMax/rr, c.L + 1); v = c.V[N-1]*s; dv = -(c.L + 1)*v/rr; }
+      else {   // cubic Hermite in x = ln r (value and exact slope at both ends), so second derivatives of the field stay smooth
+        const v0 = c.V[i], v1 = c.V[i+1], m0 = c.D[i]*r[i]*h, m1 = c.D[i+1]*r[i+1]*h, f2 = f*f, f3 = f2*f;
+        v = (2*f3 - 3*f2 + 1)*v0 + (f3 - 2*f2 + f)*m0 + (3*f2 - 2*f3)*v1 + (f3 - f2)*m1;
+        const d0 = c.D[i], d1 = c.D[i+1], n0 = c.D2[i]*r[i]*h, n1 = c.D2[i+1]*r[i+1]*h;
+        dv = (2*f3 - 3*f2 + 1)*d0 + (f3 - 2*f2 + f)*n0 + (3*f2 - 2*f3)*d1 + (f3 - f2)*n1;
+      }
+      const k = c.k, a = dv*Y[k], b = v/rr;
+      out[0] -= a*nx + b*G[0][k]; out[1] -= a*ny + b*G[1][k]; out[2] -= a*nz + b*G[2][k];
+    }
+    return out;
+  }
+  function density(list, x, y, z){   // value of a source expansion (interpolated)
+    const rr = Math.max(rMin, Math.hypot(x, y, z)); if(rr >= rMax) return 0;
+    const t = (Math.log(rr) - x0)/h, i = Math.min(N - 2, Math.floor(t)), f = t - i; harmonics(x/rr, y/rr, z/rr, Y);
+    let s = 0; for(let k = 0; k < CH.length; k++){ const a = list[k]; if(!a) continue; const p0 = a[Math.max(0, i - 1)], p1 = a[i], p2 = a[i+1], p3 = a[Math.min(N - 1, i + 2)];
+      s += (p1 + 0.5*f*(p2 - p0 + f*(2*p0 - 5*p1 + 4*p2 - p3 + f*(3*(p1 - p2) + p3 - p0))))*Y[k]; }
+    return s;
+  }
+  function E(x, y, z){
+    const rr = Math.max(1e-12, Math.hypot(x, y, z)), q = rr < Rn ? Z*Math.pow(rr/Rn, 3) : Z, fn = q/(rr*rr*rr), e = minusGrad(P.rho, x, y, z);
+    return [sgn*E_AU*(fn*x - e[0]), sgn*E_AU*(fn*y - e[1]), sgn*E_AU*(fn*z - e[2])];
+  }
+  const nucOn = opts.source !== 'electrons', elOn = opts.source !== 'nucleus';
+  function Enuc(x, y, z){ const rr = Math.max(1e-12, Math.hypot(x, y, z)), q = rr < Rn ? Z*Math.pow(rr/Rn, 3) : Z, f = sgn*E_AU*q/(rr*rr*rr); return [f*x, f*y, f*z]; }
+  function Bnuc(x, y, z){
+    if(!muNuc) return [0, 0, 0];
+    const rr = Math.max(1e-12, Math.hypot(x, y, z));
+    if(rr < Rn) return [0, 0, sgn*MU0*muNuc/(2*PI*Math.pow(Rn*A0, 3))];
+    const c = z/rr, k = sgn*MU0*muNuc/(4*PI*Math.pow(rr*A0, 3)); return [k*3*c*x/rr, k*3*c*y/rr, k*(3*c*z/rr - 1)];
+  }
+  function Bel(x, y, z){
+    const B = [0, 0, 0];
+    for(let c = 0; c < 3; c++){   // B = mu0 M - mu0/4pi sum_c d_c F_c  (F_c = -grad of the potential of M_c)
+      if(!P.mag[c].length) continue;
+      const d = Math.max(1e-6, 2e-3*Math.hypot(x, y, z)), p = [x, y, z], q = [x, y, z]; p[c] += d; q[c] -= d;
+      const a = minusGrad(P.mag[c], p[0], p[1], p[2]), b = minusGrad(P.mag[c], q[0], q[1], q[2]), k = MU0/(4*PI)/(2*d);
+      for(let i = 0; i < 3; i++) B[i] -= sgn*k*(a[i] - b[i]);
+      B[c] += sgn*MU0*density(mag[c], x, y, z);
+    }
+    if(P.jx.length || P.jy.length){   // A = mu0/4pi Phi_J (a0^2), B = curl A (1/a0)
+      const fx = minusGrad(P.jx, x, y, z), fy = minusGrad(P.jy, x, y, z), k = sgn*MU0/(4*PI)*A0;
+      B[0] += k*fy[2]; B[1] -= k*fx[2]; B[2] += k*(fx[1] - fy[0]);
+    }
+    return B;
+  }
+  const add = (a, b)=>[a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  let electrons = 0; { const a = rho[0]; if(a) for(let i = 1; i < N; i++) electrons += 0.5*h*(a[i]*r[i]**3 + a[i-1]*r[i-1]**3)*Math.sqrt(4*PI); }
+  return {
+    E: opts.source === 'nucleus' ? Enuc : opts.source === 'electrons' ? (x, y, z)=>{ const a = E(x, y, z), b = Enuc(x, y, z); return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } : E,
+    B: (x, y, z)=>add(nucOn ? Bnuc(x, y, z) : [0, 0, 0], elOn ? Bel(x, y, z) : [0, 0, 0]),
+    info:{ electrons, channels:P.rho.map(c=>CH[c.k]), spinSources:P.mag.reduce((a, q)=>a + q.length, 0), spherical, currentSources:P.jx.length + P.jy.length, nuclearMoment:muNuc }
+  };
+}
+
+/* Field line through p, integrated with the midpoint rule along sign*field/|field|. stop(point) ends it; returns points and field magnitudes. */
+function trace(field, p, sign, o){
+  const pts = [p.slice()], mag = []; let q = p.slice(), closed = false, travelled = 0;
+  const dir = a=>{ const v = field(a[0], a[1], a[2]), m = Math.hypot(v[0], v[1], v[2]); return m > o.minField ? [sign*v[0]/m, sign*v[1]/m, sign*v[2]/m, m] : null; };
+  let k1 = dir(q); if(!k1) return { pts:[], mag:[], closed };
+  mag.push(k1[3]);
+  for(let s = 0; s < o.steps; s++){
+    const r = Math.hypot(...q), h = Math.max(o.hMin, o.hRel*r), at = (k, f)=>[q[0] + k[0]*h*f, q[1] + k[1]*h*f, q[2] + k[2]*h*f];
+    const k2 = dir(at(k1, 0.5)); if(!k2) break;   // midpoint (RK2): the lines are smooth and this is half the field evaluations of RK4
+    q = [q[0] + h*k2[0], q[1] + h*k2[1], q[2] + h*k2[2]]; travelled += h;
+    const nr = Math.hypot(...q);
+    if(nr < o.rIn || nr > o.rOut) break;
+    k1 = dir(q); if(!k1) break;
+    pts.push(q); mag.push(k1[3]);
+    if(o.loop && travelled > 6*h && Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < h*0.9){ closed = true; break; }
+  }
+  return { pts, mag, closed };
+}
+return { create, trace, harmonics, project, CH, termState };
+});
 </script>
 <script>
 (function(){
@@ -5031,10 +5322,28 @@ function openShells(job, so){
     for(let I = 0; I < n; I++){ const w = v[I]*v[I]; if(w < 1e-16) continue; const D = block[I]; for(let q = 0; q < nso; q++) if((D >>> q) & 1) pm[orb[q].s][Math.abs(orb[q].m)] += w; }
     return pm.map(a=>Array.from(a));
   };
+  /* full one-body density matrix of an M_J eigenstate, per open subshell (single configuration: no terms between subshells):
+     up[m+l] = <n_{m up}>, dn[m+l] = <n_{m down}>, flip[m+l] = <a+_{m up} a_{m+1 down}> (the only off-diagonal element allowed by M_J). Gives the exact current and spin density. */
+  const dmOf = v=>{
+    let first = 0;
+    return open.map((o, s)=>{
+      const l = o.l, up = new Array(2*l + 1).fill(0), dn = new Array(2*l + 1).fill(0), flip = new Array(2*l).fill(0), base_ = first; first += 4*l + 2;
+      for(let I = 0; I < n; I++){
+        const D = block[I]; if(!v[I]) continue;
+        for(let m = -l; m <= l; m++){
+          const u = base_ + 2*(m + l), d = u + 1;
+          if((D >>> u) & 1) up[m + l] += v[I]*v[I];
+          if((D >>> d) & 1) dn[m + l] += v[I]*v[I];
+          if(m < l){ const q = d + 2; if(((D >>> q) & 1) && !((D >>> u) & 1)){ const D1 = D ^ (1 << q), J = index.get(D1 | (1 << u)); if(J !== undefined) flip[m + l] += v[J]*v[I]*((popBelow(D, q) + popBelow(D1, u)) & 1 ? -1 : 1); } }
+        }
+      }
+      return { up, dn, flip };
+    });
+  };
   const levels = pairs.map((p, ix)=>{
     const j2 = J2(p.v).reduce((a, x, i)=>a + x*p.v[i], 0), J = Math.round(2*qn(j2))/2, comp = composition(p.v);
     const deg = pairs.some((q, k)=>k !== ix && Math.abs(q.E - p.E) < 1e-9);
-    return { J, L:comp[0].L, S:comp[0].S, purity:comp[0].w, composition:comp.slice(0, 3), E:(p.E - E0)*HARTREE_EV, deg, pop:deg ? null : popOf(p.v) };
+    return { J, L:comp[0].L, S:comp[0].S, purity:comp[0].w, composition:comp.slice(0, 3), E:(p.E - E0)*HARTREE_EV, deg, pop:deg ? null : popOf(p.v), dm:deg ? null : dmOf(p.v) };
   });
   let lead = 0, significant = 0; for(const c of pairs[0].v){ const w = c*c; if(w > lead) lead = w; if(w >= 0.01) significant++; }
   return { status:'ok', closed:false, noSpinOrbit:!job.relativistic, open:label, openSubs:open.map(o=>({ n:o.n, l:o.l })), mj:(M2 & 1)/2, blockSize:n, levels, lead, significant, zeta:zeta.map(z=>z*HARTREE_EV) };
@@ -5271,6 +5580,13 @@ function validate(job, res, jobId){
     if(k !== asked) throw new Error('backend solved the ' + k + ' state, but the ' + asked + ' state was requested');
     stateConfirmed = true;
   }
+  let spin = null;   // optional: the spin the backend actually solved; drives the magnetic field
+  const sp = res.state && res.state.spin_qn;
+  if(sp !== undefined && sp !== null){
+    const half = v=>Number.isFinite(v) && Number.isInteger(2*v);
+    if(!(half(sp.S) && half(sp.Ms) && sp.S >= 0 && sp.S <= Ne/2 && Math.abs(sp.Ms) <= sp.S && Number.isInteger(sp.S - sp.Ms))) throw new Error('state.spin_qn is not a valid { S, Ms }');
+    spin = { S:sp.S, Ms:sp.Ms }; if(res.state.spin_source === 'occupations') spin.source = 'occupations';   // derived from the occupations, not solved
+  }
   let adaptive = null;   // optional: what an adaptive (selected-CI) backend actually reached, so the page never shows a truncated wavefunction as exact
   if(res.adaptive !== undefined && res.adaptive !== null){
     const a = res.adaptive; if(typeof a !== 'object') throw new Error('adaptive block is malformed');
@@ -5284,7 +5600,7 @@ function validate(job, res, jobId){
       levels:Array.isArray(a.levels) ? a.levels.slice(0, 12).filter(q=>q && Number.isFinite(q.J) && q.J >= 0 && q.J < 100 && Number.isFinite(q.dE_cm)).map(q=>({ J:q.J, dE_cm:q.dE_cm })) : [] };
   }
   return { status:'ok', source:'backend', E2:Number.isFinite(res.E_corr) ? res.E_corr : 0, E_total:Number.isFinite(res.E_total) ? res.E_total : null, hfWeight:1, lMax:0, skipped:0, shells,
-    meta:{ provider:txt(m.provider), method:String(m.method === undefined ? '' : m.method).slice(0, 160), hardware:txt(m.hardware) }, adaptive, stateConfirmed,
+    meta:{ provider:txt(m.provider), method:String(m.method === undefined ? '' : m.method).slice(0, 160), hardware:txt(m.hardware) }, adaptive, stateConfirmed, spin,
     warnings:Array.isArray(res.warnings) ? res.warnings.slice(0, 6).map(v=>String(v).slice(0, 200)) : [] };
 }
 
@@ -7402,6 +7718,13 @@ def solve(job):
     if e_aufbau is not None and kind == 'excited' and mf.e_tot - e_aufbau > -1e-3:   # below it = the reference run missed the lowest determinant
         reply['state']['dE_vs_lowest_same_spin_eV'] = round(float(mf.e_tot - e_aufbau) * HARTREE_EV, 4) + 0.0
     reply['state'].update(extra)
+    # the spin actually solved: a TDA singlet / Ms = 0 triplet from a closed shell, otherwise the Ms of the determinant that was used
+    if extra.get('spin') == 'singlet':
+        reply['state']['spin_qn'] = {'S': 0, 'Ms': 0}
+    elif extra.get('spin') == 'triplet' and mol.spin == 0:
+        reply['state']['spin_qn'] = {'S': 1, 'Ms': 0}
+    else:
+        reply['state']['spin_qn'] = {'S': abs(mol.spin) / 2, 'Ms': abs(mol.spin) / 2}
     if rel:
         warn.append('relativity is scalar (spin-free X2C); spin-orbit coupling is not included')
     if warn:
@@ -7546,6 +7869,12 @@ async function solve(job, ctl){
   if(co.status.indexOf('ok') !== 0 && co.status.indexOf('partial') !== 0) throw new Error(co.status);
   return { E_corr:co.E2, shells:co.shells.map(s=>({ n:s.n, l:s.l, w:s.w, rho:Array.from(s.rho) })), meta:{ provider:'reference-server', method:'MP2 (QAManyBody)', hardware:'cpu' } };
 }
+/* This server's second-order method is closed-shell and does not solve for spin. It reports the spin the occupations imply (maximum multiplicity of the
+   configuration it was given) and labels it spin_source:'occupations', so the page never presents it as a solved spin. A solver that does solve it omits spin_source. */
+function occupationSpin(j){
+  let U = 0; for(const o of j.orbs){ if(!(Number.isInteger(o.count) && Number.isInteger(o.l) && o.l >= 0)) return {}; const cap = 2*(2*o.l + 1), c = Math.max(0, Math.min(cap, o.count)); U += c <= cap/2 ? c : cap - c; }
+  return { spin_qn:{ S:U/2, Ms:U/2 }, spin_source:'occupations' };
+}
 const sweep = ()=>{ const t = Date.now(); for(const [id, j] of jobs) if(t - j.t > JOB_TTL) jobs.delete(id); };
 const server = http.createServer((req, res)=>{
   const cors = {};
@@ -7581,7 +7910,7 @@ const server = http.createServer((req, res)=>{
       const j = q.job, N = j && j.grid && j.grid.N; if(!(N > 0 && N < 1e6) || !Array.isArray(j.orbs) || j.orbs.length > 40) return send(400, { error:'bad job' });
       j.orbs.forEach(o=>{ o.P = Float64Array.from(o.P); if(o.P.length !== N) throw new Error('P length'); });
       const jobId = typeof q.jobId === 'string' ? q.jobId.slice(0, 64) : undefined;
-      const ctl = {}, work = async ()=>Object.assign({ protocol:PROTOCOL, status:'ok', jobId, state:{ kind:j.state && j.state.kind === 'excited' ? 'excited' : 'ground' } }, await solve(j, ctl));
+      const ctl = {}, work = async ()=>Object.assign({ protocol:PROTOCOL, status:'ok', jobId, state:Object.assign({ kind:j.state && j.state.kind === 'excited' ? 'excited' : 'ground' }, occupationSpin(j)) }, await solve(j, ctl));
       if(!ASYNC){ res.on('close', ()=>{ if(!res.writableEnded && ctl.cancel) ctl.cancel(); }); return send(200, await work()); }
       sweep(); if(jobs.size >= JOB_LIMIT) return send(503, { protocol:PROTOCOL, status:'failed: too many jobs' });
       const id = crypto.randomUUID(), rec = { state:'pending', t:Date.now(), reply:null, ctl }; jobs.set(id, rec);
@@ -8326,10 +8655,39 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
 
 const NJIT = { uJit:{value:0}, uTime:{value:0}, uDyn:{value:0.6}, uAmp:{value:0}, uZit:{value:0}, uZAmp:{value:0} };
 let zitTarget = 0, zitCur = 0;     // Zitterbewegung strength, driven by the Jitter slider (setJit); eased so it never pops
+/* ---------- fission deformation: sphere -> elongated, necked -> two rounded fragments ----------
+   Each nucleon is translated rigidly as a function of its rest position, so the body, quark, gluon, pion and ring layers stay
+   together. The GLSL in jitterPatch() and fisAdd() below are twins: change both together. Illustrative shape, not a
+   potential-energy-surface calculation. */
+const FIS_MAXN = 10;                       // keep equal to the shader loop bound; most prompt neutrons that can be removed from the drawing
+Object.assign(NJIT, {
+  uFisOn:{value:0}, uFisSplit:{value:0}, uFisEps:{value:0},
+  uFisAxis:{value:new THREE.Vector3(1,0,0)},
+  uFisShape:{value:new THREE.Vector4(0,1,0,1)},     // cut position, elongation, neck depth, neck width
+  uFisBall:{value:new THREE.Vector4(1,0.5,1,1)},    // rest sphere radius, volume fraction below the cut, fragment radii (heavy, light)
+  uFisHeavy:{value:new THREE.Vector4(0,1,1,0)},     // centre on the axis, axial stretch, radial stretch, unused
+  uFisLight:{value:new THREE.Vector4(0,1,1,0)},
+  uFisGone:{value:Array.from({length:FIS_MAXN},()=>new THREE.Vector3(1e9,1e9,1e9))}
+});
+const fisGone = c => NJIT.uFisSplit.value > 0 && NJIT.uFisGone.value.some(g => Math.hypot(c[0]-g.x, c[1]-g.y, c[2]-g.z) < NJIT.uFisEps.value);
+function fisAdd(c, o){
+  if(!NJIT.uFisOn.value) return;
+  const a=NJIT.uFisAxis.value, sh=NJIT.uFisShape.value, v=NJIT.uFisSplit.value;
+  const s=c[0]*a.x+c[1]*a.y+c[2]*a.z, rx=c[0]-a.x*s, ry=c[1]-a.y*s, rz=c[2]-a.z*s;
+  const d=(s-sh.x)/sh.w, rk=(1-sh.z*Math.exp(-d*d))/Math.sqrt(sh.y);
+  // fragment target: volume-preserving map of a spherical cap onto a full ball, so each half is round and evenly filled
+  const B=NJIT.uFisBall.value, heavy=s<sh.x, f=heavy ? NJIT.uFisHeavy.value : NJIT.uFisLight.value, Rf=heavy ? B.z : B.w;
+  const x=Math.max(-0.999, Math.min(0.999, s/B.x)), F=(2+3*x-x*x*x)/4;
+  const q=Math.max(0, Math.min(1, heavy ? F/B.y : (F-B.y)/(1-B.y))), y=2*Math.sin(Math.asin(2*q-1)/3);
+  const s1=s*sh.y, s2=f.x+Rf*y*f.y;
+  const k2=Math.min(2.5, Rf*Math.sqrt(Math.max(0,1-y*y))/(B.x*Math.sqrt(1-x*x)))*f.z;
+  const sp=s1+(s2-s1)*v, kr=rk+(k2-rk)*v;
+  o.x+=a.x*sp+rx*kr-c[0]; o.y+=a.y*sp+ry*kr-c[1]; o.z+=a.z*sp+rz*kr-c[2];
+}
 function nucJitterPatch(mat){
   mat.onBeforeCompile = sh=>{
     Object.assign(sh.uniforms, NJIT);
-    sh.vertexShader = 'uniform float uJit;\nuniform float uTime;\nuniform float uDyn;\nuniform float uAmp;\nuniform float uZit;\nuniform float uZAmp;\nattribute vec3 aC;\nattribute vec3 aQ;\nattribute float aH;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+    sh.vertexShader = 'uniform float uJit;\nuniform float uTime;\nuniform float uDyn;\nuniform float uAmp;\nuniform float uZit;\nuniform float uZAmp;\nattribute vec3 aC;\nattribute vec3 aQ;\nattribute float aH;\nuniform float uFisOn;\nuniform float uFisSplit;\nuniform float uFisEps;\nuniform vec3 uFisAxis;\nuniform vec4 uFisShape;\nuniform vec4 uFisBall;\nuniform vec4 uFisHeavy;\nuniform vec4 uFisLight;\nuniform vec3 uFisGone['+FIS_MAXN+'];\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       float _ph = dot(position, vec3(12.9898,78.233,37.719));
       vec3 _w = vec3(sin(uTime*1.7+_ph), sin(uTime*1.3+_ph*1.7+2.1), sin(uTime*2.1+_ph*0.6+4.2));
@@ -8356,6 +8714,20 @@ function nucJitterPatch(mat){
       vec3 _dn = _d / max(length(_d), 1e-6);
       float _w2 = uTime*49.0 + dot(_dn, vec3(12.9898,78.233,37.719));
       transformed += _isQ*uZit*uZAmp*_bt*(cos(_w2)*_e1 + sin(_w2)*_e2);
+      if(uFisOn > 0.5){                       // fission deformation, twin of fisAdd()
+        float _s = dot(aC, uFisAxis); vec3 _rad = aC - uFisAxis*_s;
+        float _k = (_s - uFisShape.x)/uFisShape.w;
+        float _rk = (1.0 - uFisShape.z*exp(-_k*_k))/sqrt(uFisShape.y);
+        bool _hv = _s < uFisShape.x;
+        vec4 _f = _hv ? uFisHeavy : uFisLight; float _Rf = _hv ? uFisBall.z : uFisBall.w;
+        float _x = clamp(_s/uFisBall.x, -0.999, 0.999), _F = (2.0 + 3.0*_x - _x*_x*_x)/4.0;
+        float _q = clamp(_hv ? _F/uFisBall.y : (_F - uFisBall.y)/(1.0 - uFisBall.y), 0.0, 1.0);
+        float _y = 2.0*sin(asin(2.0*_q - 1.0)/3.0);
+        float _k2 = min(2.5, _Rf*sqrt(max(0.0, 1.0 - _y*_y))/(uFisBall.x*sqrt(1.0 - _x*_x)))*_f.z;
+        float _sp = mix(_s*uFisShape.y, _f.x + _Rf*_y*_f.y, uFisSplit);
+        transformed += uFisAxis*_sp + _rad*mix(_rk, _k2, uFisSplit) - aC;
+        if(uFisSplit > 0.0) for(int i=0;i<10;i++) if(distance(aC, uFisGone[i]) < uFisEps) transformed = vec3(1e6);
+      }
     `);
     sh.uniforms.uBrK = BRU.uBrK;
     sh.fragmentShader = 'uniform float uBrK;\n' + sh.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.a *= uBrK;\n#include <fog_fragment>');
@@ -8376,6 +8748,7 @@ function nucOffset(c, h, t, amp, dyn, o){          // CPU twin of the nucleon-mo
     const w=t*38+h*40, k=zt*NJIT.uZAmp.value*(0.75+0.25*Math.cos(t*3.1+h))*0.35, cw=Math.cos(w)*k, sw=Math.sin(w)*k;
     o.x += cw*e1x+sw*e2x; o.y += cw*e1y+sw*e2y; o.z += cw*e1z+sw*e2z;
   }
+  fisAdd(c, o);
 }
 
 let NJITK = 0.25;
@@ -8426,8 +8799,10 @@ function updatePions(dt){
   const m=NUC.meta, t=NJIT.uTime.value, amp=NJIT.uAmp.value, dyn=NJIT.uDyn.value;
   for(let k=0;k<pn.st.length;k++){
     const s=pn.st[k]; s.t+=dt*(0.15+1.4*dyn)/s.dur; if(s.t>=1) spawnPion(s,pn.pairs,m,false);
-    const u=Math.max(0,Math.min(1,s.t)), I=s.t<0?0:Math.pow(Math.sin(Math.PI*u),0.7);
-    const A=m[s.a], B=m[s.b];
+    const u=Math.max(0,Math.min(1,s.t)), A=m[s.a], B=m[s.b];
+    const cut=NJIT.uFisShape.value.x, ax_=NJIT.uFisAxis.value, side=n=>n.center[0]*ax_.x+n.center[1]*ax_.y+n.center[2]*ax_.z<cut;
+    const broken=NJIT.uFisSplit.value>0.15 && (side(A)!==side(B) || fisGone(A.center) || fisGone(B.center));
+    const I=s.t<0||broken?0:Math.pow(Math.sin(Math.PI*u),0.7);
     nucOffset(A.center,A.h,t,amp,dyn,_off); nucOffset(B.center,B.h,t,amp,dyn,_o2);
     const ax=A.center[0]+_off.x, ay=A.center[1]+_off.y, az=A.center[2]+_off.z;
     const x=ax+(B.center[0]+_o2.x-ax)*u, y=ay+(B.center[1]+_o2.y-ay)*u, z=az+(B.center[2]+_o2.z-az)*u;
@@ -9102,11 +9477,12 @@ const TRUE_MODE = (function(){
   const A0_ANG = 0.529177210903;
   const gid = id=>document.getElementById(id);
   let live = null, token = 0, subInfo = [];
+  let offscreen = false;   // true while detached() builds an extra atom: no panel text, no live-volume ownership
   const isMobile = ()=>window.matchMedia('(max-width:900px)').matches;
   const qKey = ()=>OPT.quality === 'auto' ? (isMobile() ? 'fast' : 'balanced') : OPT.quality;
   const rgbOf = hex=>[(hex>>16 & 255)/255, (hex>>8 & 255)/255, (hex & 255)/255];
   function save(){ try{ const o = JSON.parse(localStorage.getItem('qa2')||'{}'); o.trueMode = OPT; localStorage.setItem('qa2', JSON.stringify(o)); }catch(e){} }
-  function status(t){ const e = gid('true-status'); if(e) e.textContent = t; }
+  function status(t){ if(offscreen) return; const e = gid('true-status'); if(e) e.textContent = t; }
 
   const VS = `
     varying vec3 vOrigin; varying vec3 vDir;
@@ -9177,9 +9553,13 @@ const TRUE_MODE = (function(){
     try{ toast('True mode could not compile on this GPU; switched off'); }catch(e){}
     syncTrueUI(); render({keepView:true});
   }
+  const extras = new Set();                                  // volume materials of detached atoms follow the same sliders
   function applyLive(){
-    if(!live) return;
-    const u = live.mat.uniforms;
+    if(live) applyTo(live.mat);
+    extras.forEach(applyTo);
+  }
+  function applyTo(mat){
+    const u = mat.uniforms;
     u.uEmit.value = 6*Math.pow(10, OPT.exp); u.uAbs.value = 0.8; u.uGamma.value = OPT.gamma;
     u.uStepRel.value = QUAL[qKey()] || QUAL.balanced; u.uCut.value = OPT.cut ? 1 : 0;
   }
@@ -9250,7 +9630,7 @@ const TRUE_MODE = (function(){
       TrueCore.injectScf(p.key, entries || []);
       if(err) console.warn('[True mode] orbital solver: ' + err);
       waiters.splice(0).forEach(f=>f());
-      if(!inflight.size && state.trueMode && state.mode === 'atom' && !state.fourD) render({ keepView:true });
+      if(!inflight.size && state.trueMode && state.mode === 'atom') render({ keepView:true });   // 3D, 4D and N-D all rebuild once the self-consistent orbitals arrive
     }
     function onMain(p){
       setTimeout(()=>{ try{ finish(p, TrueCore.solveScf(p).entries); }catch(e){ finish(p, [], e.message); } }, 40);   // after the status text has painted
@@ -9522,6 +9902,7 @@ const TRUE_MODE = (function(){
     box.innerHTML = items.map(x=>chip(x.label, x.i, OPT.level === x.i)).join('');
   }
   function readout(A, subs, excitedInfo){
+    if(offscreen) return;                                    // the panel keeps describing the atom the person selected
     rebuildLevels(A.rec);
     const orbs = A.orbs;
     shown = { A, subs, excitedInfo };
@@ -9539,7 +9920,7 @@ const TRUE_MODE = (function(){
       const ord = subInfo.slice().sort((a, b)=>TrueCore.meanR(b.n, b.l, b.Zeff) - TrueCore.meanR(a.n, a.l, a.Zeff));
       info += ' Size order by ⟨r⟩ (outer → inner): ' + ord.slice(0, 7).map(q=>q.n + 'spdf'[q.l]).join(' > ') + (ord.length > 7 ? ' > …' : '') + '.';
     }
-    if(state.volumetric) info += (OPT.norm === 'physical' ? ' Brightness: one common scale (real ratio between orbitals).' : ' Brightness: each orbital scaled to its own peak, so it is not to scale between orbitals.') + (OPT.gamma < 0.995 ? ' Display curve γ = ' + OPT.gamma.toFixed(2) + ' (compressed); set γ = 1 for the linear density.' : '');
+    if(state.volumetric && !state.fourD) info += (OPT.norm === 'physical' ? ' Brightness: one common scale (real ratio between orbitals).' : ' Brightness: each orbital scaled to its own peak, so it is not to scale between orbitals.') + (OPT.gamma < 0.995 ? ' Display curve γ = ' + OPT.gamma.toFixed(2) + ' (compressed); set γ = 1 for the linear density.' : '');
     info += report(A.rec, subs, orbs, excitedInfo);
     const ie = gid('true-info');
     if(ie){   // two separate bars: notices (warnings, long addresses) and the calculation text
@@ -9552,7 +9933,7 @@ const TRUE_MODE = (function(){
   }
   /* a finished stage refreshes the panel; the finished record rebuilds the cloud with the new densities */
   MB.onUpdate(rec=>{
-    if(!shown || shown.A.rec !== rec || !state.trueMode || state.mode !== 'atom' || state.fourD) return;
+    if(!shown || shown.A.rec !== rec || !state.trueMode || state.mode !== 'atom') return;
     if(rec.done) render({ keepView:true }); else readout(shown.A, shown.subs, shown.excitedInfo);
   });
 
@@ -9570,7 +9951,7 @@ const TRUE_MODE = (function(){
     status(SCF.waiting(subs, el.Z) ? 'Solving self-consistent orbitals…' : 'Real Schrödinger orbitals · ' + A.orbs.length + ' orbitals');
   }
   function end(){ ctx = null; }
-  const active = ()=>!!(ctx && state.trueMode && !state.fourD);
+  const active = ()=>!!(ctx && state.trueMode);   // dimension-independent: 4D / N-D slices are built by buildAtom, so they sample the same real |psi|^2
   const selected = (s, oi)=>!ctx || ctx.sel.has(s.n + '_' + s.l + '_' + oi);
   function colorFor(n, l, oi, fallback){
     if(!ctx || OPT.color !== 'orbital') return fallback;
@@ -9609,7 +9990,7 @@ const TRUE_MODE = (function(){
   /* Volumetric + True: build the ray-marched volume */
   function build(el, subs, excitedInfo, extent){
     const A = analyse(el, subs, excitedInfo);
-    token++; live = null;
+    if(!offscreen){ token++; live = null; }
     const grp = buildVolume(A.orbs, extent, OPT.color === 'phase', A.Rg);
     readout(A, subs, excitedInfo);
     return grp;
@@ -9634,16 +10015,21 @@ const TRUE_MODE = (function(){
     mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false;
     const sz = new THREE.Vector2();
     mesh.onBeforeRender = (r, sc, cam)=>{ r.getDrawingBufferSize(sz); mat.uniforms.uPixAng.value = 2*Math.tan(cam.fov*Math.PI/360)/Math.max(1, sz.y); };
-    const my = ++token; live = { mat, job, mesh };
-    mat.addEventListener('dispose', ()=>{ tex.dispose(); if(token === my) token++; if(live && live.mat === mat) live = null; });
-    applyLive();
+    const extra = offscreen, my = extra ? 0 : ++token;
+    let disposed = false;
+    if(extra) extras.add(mat); else live = { mat, job, mesh };
+    const stale = ()=>disposed || (!extra && my !== token);   // each detached volume solves to completion independently
+    mat.addEventListener('dispose', ()=>{ disposed = true; extras.delete(mat); tex.dispose(); if(!extra && token === my) token++; if(live && live.mat === mat) live = null; });
+    applyTo(mat);
+    mesh.userData.drawnRadius = extent;                       // the box is larger than the cloud it contains
     const t0 = performance.now();
     status('Solving ' + orbs.length + ' orbital' + (orbs.length > 1 ? 's' : '') + '…');
     (function step(){
-      if(my !== token) return;
+      if(stale()) return;
       const done = job.run(12);
       if(!done){ status('Solving ' + orbs.length + ' orbitals… ' + Math.round(job.progress*100) + '%'); setTimeout(step, 0); return; }
-      tex.needsUpdate = true; mesh.visible = true;
+      tex.needsUpdate = true; mesh.visible = true; mesh.userData.solved = true;
+      if(extra) return;
       status('Ready · ' + orbs.length + ' orbitals · ' + NR + '×' + NT + '×' + NP + ' grid · ' + Math.round(performance.now() - t0) + ' ms');
       setTimeout(()=>{ try{ const pr = renderer.properties.get(mat).currentProgram; if(my === token && pr && pr.diagnostics && pr.diagnostics.runnable === false) failShader(); }catch(e){} }, 900);
     })();
@@ -9668,9 +10054,10 @@ const TRUE_MODE = (function(){
         const on = c.dataset.k === v; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       });
     });
-    const vo = gid('true-vol-only'); if(vo) vo.style.display = state.volumetric ? '' : 'none';
-    const pc = pk.querySelector('[data-k="phase"]'); if(pc) pc.style.display = state.volumetric ? '' : 'none';
-    if(!state.volumetric && OPT.color === 'phase') OPT.color = 'orbital';
+    const rayOn = state.volumetric && !state.fourD;   // ray-march controls only exist for the 3D volume; 4D / N-D draw True point clouds
+    const vo = gid('true-vol-only'); if(vo) vo.style.display = rayOn ? '' : 'none';
+    const pc = pk.querySelector('[data-k="phase"]'); if(pc) pc.style.display = rayOn ? '' : 'none';
+    if(!rayOn && OPT.color === 'phase') OPT.color = 'orbital';
     gid('true-exp').value = OPT.exp; gid('true-gamma').value = OPT.gamma;
     gid('true-exp-v').textContent = Math.pow(10, OPT.exp).toFixed(2) + '×'; gid('true-gamma-v').textContent = OPT.gamma.toFixed(2) + (OPT.gamma >= 0.995 ? ' (linear |ψ|²)' : '');
   }
@@ -9695,7 +10082,18 @@ const TRUE_MODE = (function(){
   })();
 
   const occupancy = (s, excitedInfo)=>jjActive(excitedInfo) && s.l > 0 ? jjOccupancy(s.l, s.count) : ciOccupancy(curRec, s);
-  return { build, begin, end, selected, colorFor, occupancy, supported, unsupported, OPT, syncChips };
+  /* Run a builder for an additional atom and leave every piece of on-screen True-mode state as it was. */
+  function detached(fn){
+    const keep = { subInfo, curRec, preA, ctx, iso:OPT.iso, isoOrb:OPT.isoOrb, off:offscreen };
+    offscreen = true;
+    try{ return fn(); }
+    finally{ ({ subInfo, curRec, preA, ctx } = keep); OPT.iso = keep.iso; OPT.isoOrb = keep.isoOrb; offscreen = keep.off; }
+  }
+  /* the exact orbitals (self-consistent / backend-correlated radial tables, occupancies) the True-mode cloud is drawn from, for the EM field */
+  function fieldData(el, subs, excitedInfo){
+    return detached(()=>{ const A = analyse(el, subs, excitedInfo); return { all:A.all, Rg:A.Rg, rec:A.rec, ci:OPT.ci, level:OPT.level, jj:jjActive(excitedInfo) }; });
+  }
+  return { fieldData, detached, build, begin, end, selected, colorFor, occupancy, supported, unsupported, OPT, syncChips };
 })();
 
 function syncTrueUI(){
@@ -9703,7 +10101,7 @@ function syncTrueUI(){
   const pk = document.getElementById('true-picker'); if(!pk) return;
   pk.style.display = (state.trueMode && state.mode !== 'molecule') ? '' : 'none';
   const n = document.getElementById('true-4d');
-  if(n) n.style.display = state.fourD ? '' : 'none';
+  if(n) n.style.display = (state.fourD && state.volumetric) ? '' : 'none';
   TRUE_MODE.syncChips();
 }
 
@@ -9720,10 +10118,11 @@ function buildAtom(Z){
   /* True mode: one physical scale for the whole atom. The cloud is drawn ctxScale scene units per Bohr radius, so 1 fm = ctxScale*1e-15/a0 units
      and the nucleus, nucleons and quarks keep their real size relative to the cloud edge. Standard mode keeps the artistic size. */
   const A0_M = 5.29177210903e-11; let nucUPF = 0; REAL_M_PER_UNIT = 0; ZOOM_MIN_Z = ZOOM_MIN_STD; window.QA_SCALE_NOTE = '';
-  if(state.trueMode && !state.fourD && window.__TRUE_HOOK && window.__TRUE_HOOK.sceneScale){
+  if(state.trueMode && window.__TRUE_HOOK && window.__TRUE_HOOK.sceneScale){   // real nucleus-to-cloud scale in 3D, 4D and N-D (the 4D view glides onto the live nucleus, so the dive reaches it)
     try{ const sc = window.__TRUE_HOOK.sceneScale(el, subs, excitedInfo, Math.max(...subs.map(s=>subshellOuterRadius(s.n,s.l)))); if(sc > 0 && isFinite(sc)) nucUPF = sc*1e-15/A0_M; }
     catch(err){ console.warn('[True scale]', err); nucUPF = 0; }
   }
+  state.nucUPF = nucUPF;   // single source of truth for the real nucleus scale (0 = standard artistic size); 4D / N-D markers and zoom read it
   NUC = buildNucleusGroup(el.Z, shownN(el), 'cloud', state.density, nucUPF);
   NUC.group.traverse(o=>{ if(o.material && (o.isPoints||o.isLineSegments)) nucJitterPatch(o.material); });   // same living shimmer as the Nucleus Explorer
   g.add(NUC.group);
@@ -9737,8 +10136,8 @@ function buildAtom(Z){
     addNucleusLocator();
   }
 
-  if(state.trueMode && !TRUE_MODE.supported() && state.volumetric){ TRUE_MODE.unsupported(); }
-  if(state.trueMode && state.volumetric && TRUE_MODE.supported()){   // Volumetric + True: ray-marched |psi|^2 volume
+  if(state.trueMode && !TRUE_MODE.supported() && state.volumetric && !state.fourD){ TRUE_MODE.unsupported(); }
+  if(state.trueMode && state.volumetric && !state.fourD && TRUE_MODE.supported()){   // Volumetric + True (3D only): ray-marched |psi|^2 volume; 4D / N-D need cloneable point shells instead
     try{
       state.densityScale = 1;
       g.add(TRUE_MODE.build(el, subs, excitedInfo, Math.max(...subs.map(s=>subshellOuterRadius(s.n,s.l)))));
@@ -10022,6 +10421,46 @@ function fdAxisTex(ch){
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70);
   return (_axTex[ch] = new THREE.CanvasTexture(c));
 }
+/* ---- 4D / N-D DRAW BUDGET -------------------------------------------------------------------------------------------
+   Every time slice, history sample and parallel copy clones ALL of the atom's shell objects (a haze + core pair per orbital,
+   up to ~120 objects for a heavy atom), so draw calls and drawn points grow with  atom size x slices x copies.  Two levers keep
+   that inside the device budget (POINT_BUDGET follows phone/desktop and Smart Quality) without thinning the atom you are looking at:
+   1. fdThin: copies and history slices keep an evenly spread subset of the ORBITALS (whole haze+core pairs) when their object
+      cap would be exceeded; the live atom always keeps every orbital.
+   2. fdFitBudget: if the total drawn points still exceed the budget, every non-live clone draws only a prefix of its points
+      (they are in random order, so a prefix is a uniform sub-sample) and its sprites grow to keep the same coverage. */
+const fdScale = () => Math.max(0.35, Math.min(1.5, POINT_BUDGET/6e6));          // 1 on desktop, ~0.4 on phones, follows Smart Quality
+function fdThin(list, cap){
+  if(!list || list.length <= cap) return list;
+  const groups = []; let last = null;
+  list.forEach(o=>{ const k = o.geometry ? o.geometry.uuid : o.uuid; if(last && last.k === k) last.list.push(o); else groups.push(last = {k, list:[o]}); });   // an orbital = consecutive objects sharing one geometry
+  const per = Math.max(1, list.length/groups.length), take = Math.max(3, Math.floor(cap/per));
+  if(groups.length <= take) return list;
+  const out = [];
+  for(let i=0;i<take;i++) out.push.apply(out, groups[Math.round(i*(groups.length-1)/(take-1))].list);   // evenly spread; first and outermost orbital always kept
+  return out;
+}
+function fdFitBudget(root, live){
+  const B = pointBudget(), inLive = new Set(); live.traverse(o=>inLive.add(o));
+  const cnt = o => { const g = o.geometry, n = g.attributes.position.count; return g.drawRange.count === Infinity ? n : Math.min(n, g.drawRange.count); };
+  let total = 0, liveN = 0, objs = 0; const rest = [];
+  root.traverse(o=>{ if(!fdIsShell(o)) return; objs++; if(!o.isPoints) return; const n = cnt(o); total += n; if(inLive.has(o)) liveN += n; else rest.push(o); });
+  const info = { budget:B, points:total, before:total, objects:objs, lod:1, thinned:!!FOURD.thinned };
+  if(total > B && rest.length){
+    const f = Math.max(0.05, Math.min(1, (B - liveN)/Math.max(1, total - liveN))), grow = Math.min(2.2, 1/Math.sqrt(f)), sized = new Map();
+    let after = liveN;
+    rest.forEach(o=>{
+      const n = cnt(o), g = new THREE.BufferGeometry(), A = o.geometry.attributes;
+      for(const k in A) g.setAttribute(k, A[k]);
+      const m = Math.max(60, Math.floor(n*f)); g.setDrawRange(0, m); after += m;
+      o.geometry = g;
+      if(o.material.isPointsMaterial){ o.material.size *= grow; sized.set(o.material, grow); }
+    });
+    ND_G.shells.forEach(r=>{ const k = sized.get(r.m); if(k) r.s0 *= k; });   // the zoom compensation scales from the new base size
+    info.lod = f; info.points = after;
+  }
+  return info;
+}
 function ndGhostShell(c, frac){                                           // a cheap sub-sample of a shell: same buffers, shorter draw range
   if(!c.isPoints) return fdCloneShell(c, 1, true);
   const g = new THREE.BufferGeometry(), A = c.geometry.attributes;
@@ -10031,17 +10470,20 @@ function ndGhostShell(c, frac){                                           // a c
 }
 function fdAddBranches(root, base, cont, extent, gap, half, tint){
   const L = ndLayout(state.dim), G = extent*2.7, x0 = -half-gap*0.7, x1 = half+gap*0.95;
-  const tplN = Math.max(1, ((cont ? FOURD._tpl : base.children.filter(fdIsShell)) || []).length);
   const nCopies = Math.max(0, L.copies.length - 1);
-  const BUDGET = 900;                                                     // max cloned shell objects for all branch copies (heavy atoms x many copies would otherwise explode)
+  const BUDGET = Math.max(300, Math.round(900*fdScale()));                // max cloned shell objects for all branch copies (a phone gets fewer than a desktop)
+  const tplFull = (cont ? FOURD._tpl : base.children.filter(fdIsShell)) || [];
+  const tplUse = fdThin(tplFull, Math.max(6, Math.floor(BUDGET / Math.max(1, nCopies*2))));   // at least 2 slices per copy must fit; heavy atoms keep a spread of orbitals per copy
+  if(tplUse.length < tplFull.length) FOURD.thinned = true;
+  const tplN = Math.max(1, tplUse.length);
   const perCopy = Math.max(1, Math.floor(BUDGET / Math.max(1, nCopies * tplN)));
   const NB = Math.max(2, Math.min(L.copies.length > 9 ? 6 : 12, perCopy));
   const NJ = Math.max(1, Math.min(FD_N, perCopy));
   ND_G.list = []; ND_G.shells = []; ND_G.sprites = []; ND_G.bfK = Math.pow(Math.max(0.35, 1/Math.sqrt(L.copies.length)), -0.4);
-  const tpl = (cont ? FOURD._tpl : base.children.filter(fdIsShell)) || [];
+  const tpl = tplUse;
   const track = o => { FOURD.axisObjs.push(o); o.visible = FOURD.axisOn; root.add(o); return o; };
   const lineMat = op => { const m = new THREE.LineBasicMaterial({color:tint, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false}); fdFadeItem(m); return m; };
-  const glow = (x,y,z,sc,op) => { const d = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX, color:tint, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false}), false)); d.scale.setScalar(sc); d.position.set(x,y,z); root.add(d); ND_G.sprites.push({o:d, s0:sc}); fdFadeItem(d.material); return d; };
+  const glow = (x,y,z,sc,op) => { const d = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX, color:tint, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false}), false)); const scr = fdMarker(d, sc, sc > extent*0.18 ? 0.05 : 0.04); d.position.set(x,y,z); root.add(d); if(!scr) ND_G.sprites.push({o:d, s0:sc}); fdFadeItem(d.material); return d; };
   for(const cp of L.copies){
     if(cp.w === 0) continue;                                              // the centre copy is the original 4D lattice
     const wy = cp.y*G, wz = cp.z*G, bk = 1/(1+0.5*cp.w);
@@ -10069,8 +10511,10 @@ function fdAddBranches(root, base, cont, extent, gap, half, tint){
   /* Dimensional motion blur (the 5D+ counterpart of 4D's time blur): the live atom is smeared along every extra axis by
      trailing, fading ghosts that slide back and forth through that dimension. More axes = more directions of smear. */
   const frac = Math.min(0.3, 1.2/(3*Math.max(1,L.E)));
-  const shellsOf = base.children.filter(fdIsShell);
-  const NK = Math.max(1, Math.min(3, Math.floor(400 / Math.max(1, L.E * shellsOf.length))));   // ghost trails per axis, capped by shell count
+  const GH = Math.max(150, Math.round(400*fdScale()));                       // ghost-object budget for all extra axes
+  const shellsOf = fdThin(base.children.filter(fdIsShell), Math.max(6, Math.floor(GH / Math.max(1, L.E))));
+  if(shellsOf.length < base.children.filter(fdIsShell).length) FOURD.thinned = true;
+  const NK = Math.max(1, Math.min(3, Math.floor(GH / Math.max(1, L.E * shellsOf.length))));   // ghost trails per axis, capped by shell count
   for(let e=0;e<L.E;e++) for(let k=0;k<NK;k++){
     const grp = new THREE.Group();
     const shells = shellsOf.map(c=>{ const o = ndGhostShell(c, frac); grp.add(o); return fdShellRec(o); });
@@ -10113,6 +10557,15 @@ const FD_FOAM = { uT:{value:0} };
    vacuum sparks, the Planck grid) are drawn FD_BLUR_N extra times at slightly EARLIER moments and blended at falling
    weights, so every moving point leaves a short trail instead of a hard dot. */
 const FD_BLUR_N = 4, FD_BLUR_DT = 0.011, FD_BLUR_W = [0.28, 0.21, 0.14, 0.07];   // 4 x 11 ms of shutter; weights sum to 0.7 (keeps brightness in check)
+/* Slice / copy markers stand in for the nucleus. In True mode the real nucleus is ~1e-5 of the cloud, so the marker is a screen-space glow
+   (constant on-screen size at any zoom, like the nucleus locator) and makes no claim about the nucleus size. Standard mode keeps the
+   world-sized glow. Returns true when the marker is screen-space (it then needs no zoom compensation). */
+function fdMarker(spr, worldSize, screenSize){
+  if(!(state.nucUPF > 0)){ spr.scale.setScalar(worldSize); return false; }
+  spr.material.sizeAttenuation = false; spr.material.needsUpdate = true;
+  spr.scale.setScalar(screenSize);   // fraction of the view height
+  return true;
+}
 function fdFadeItem(mat, ghost){ mat.transparent = true; FOURD.fade.push({m:mat, b:mat.opacity, ghost:!!ghost}); }   // dimmed together while diving into the core
 /* Clone of a nucleus. Geometry is shared (nucleon motion, pions and quarks stay in step for free); materials are
    copied so each clone can fade on its own. fdSyncNucleus() copies the live opacities (quark reveal, gluon pulse) x a
@@ -10173,7 +10626,8 @@ function build4D(Z){
   FOURD.fitK = 1; FOURD.fade = []; FOURD.nucGhosts = []; FOURD.foamGhosts = []; FOURD.axisObjs = []; FOURD.vacObjs = [];
   // Thin clouds per slice keep every slice inside the GPU budget. Surface / Ultra shells share one geometry across all slices.
   // Continuous mode builds a live "now" atom plus one very thin shared cloud for the streaming past.
-  const sd = state.density, bf = Math.max(0.35, 1/Math.sqrt(ndLayout(state.dim).copies.length)), meshMode = !!(state.ultra || state.surface || state.hard);   // Surface / Ultra / Volumetric / Smooth all work in 4D now
+  FOURD.thinned = false;
+  const sd = state.density, bf = Math.max(0.5, 1/Math.sqrt(ndLayout(state.dim).copies.length)), meshMode = !!(state.ultra || state.surface || state.hard);   // Surface / Ultra / Volumetric / Smooth all work in 4D now
   let res, trail = null;
   try{
     if(cont && !meshMode){ state.density = sd*bf*0.3*FD_N/FD_NC; trail = buildAtom(Z).group; }   // same total point count as discrete mode
@@ -10191,9 +10645,10 @@ function build4D(Z){
       let sl = base, nuc = null;
       if(j>0){
         sl = new THREE.Group();
-        base.children.forEach(c=>{ if(fdIsShell(c)) sl.add(fdCloneShell(c, FD_FADE[j], false)); });
+        fdThin(base.children.filter(fdIsShell), Math.max(8, Math.floor(1.0*Math.max(300, Math.round(900*fdScale()))/(FD_N-1)))).forEach(c=>sl.add(fdCloneShell(c, FD_FADE[j], false)));
+        if(sl.children.length < base.children.filter(fdIsShell).length) FOURD.thinned = true;
         const dot = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({map:GLOW_TEX, color:tint, transparent:true, opacity:.9*FD_FADE[j], blending:THREE.AdditiveBlending, depthWrite:false}), false));
-        dot.scale.setScalar(extent*0.16); sl.add(dot); fdFadeItem(dot.material);
+        fdMarker(dot, extent*0.16, 0.04); sl.add(dot); fdFadeItem(dot.material);
         nuc = fdCloneNucleus(NUC.group); sl.add(nuc.group);   // the full nucleus (nucleons, quarks, gluons, pions) at every moment
       }
       sl.position.x = half - j*gap; sl.scale.setScalar(1 - 0.06*j);
@@ -10204,7 +10659,9 @@ function build4D(Z){
     // CONTINUOUS: the live atom sits at the tip of the t-axis; behind it, FD_NC densely packed past
     // states stream smoothly away, forming an unbroken worldtube. A slice keeps the state it had
     // when it was "born" at the tip, so the tube is a true record of the atom's history.
-    const pts = FOURD._tpl = trail.children.filter(fdIsShell);
+    const allPts = trail.children.filter(fdIsShell);
+    const pts = FOURD._tpl = fdThin(allPts, Math.max(8, Math.floor(1.5*Math.max(300, Math.round(900*fdScale()))/FD_NC)));   // the tube has FD_NC layers, each a clone of the template
+    if(pts.length < allPts.length) FOURD.thinned = true;
     for(let j=0;j<FD_NC;j++){
       const sl = new THREE.Group();
       const shells = pts.map(c=>{ const o = fdCloneShell(c, 1, true); sl.add(o); return fdShellRec(o); });
@@ -10213,7 +10670,7 @@ function build4D(Z){
       FOURD.slices.push({j, grp:sl, shells, nuc});
     }
     if(!meshMode){
-      pts.forEach(c=>c.parent && c.parent.remove(c));
+      allPts.forEach(c=>c.parent && c.parent.remove(c));
       fdDisposeUnused(trail);   // the trail template's own materials/nucleus are unused
     }
     base.position.x = half;
@@ -10254,6 +10711,7 @@ function build4D(Z){
   }
   FOURD.live = base;
   FOURD.root = root;
+  FOURD.budget = fdFitBudget(root, base);   // global cap on drawn points; the live atom is never reduced
   return { group:root, excitedInfo:res.excitedInfo };
 }
 renderLoop.push(dt=>{
@@ -10727,7 +11185,7 @@ btn4D.addEventListener('click', ()=>setMode('4d'));
 document.getElementById('mode-nd').addEventListener('click', ()=>setMode('nd'));
 document.getElementById('nd-range').addEventListener('input', e=>{
   ND_LAST = Math.max(ND_MIN, Math.min(ND_MAX, +e.target.value));
-  state.dim = ND_LAST; state.fourD = state.dim >= 4; syncDimUI();
+  state.dim = ND_LAST; state.fourD = state.dim >= 4; syncDimUI(); syncTrueUI();   // crossing 3D <-> 4D changes which True-mode notes / controls apply
   clearTimeout(ndTimer); ndTimer = setTimeout(()=>render(), 120);          // debounce: rebuild once the slider settles
 });
 [['fd-discrete','discrete'],['fd-continuous','continuous']].forEach(([id,kind])=>{
@@ -11221,7 +11679,7 @@ updateDataPanel = function(){
   const el = ELEMENT_BY_Z[state.Z], box = $('data-content');
   if(state.fourD){
     const shells = [...new Set((lastExcitedInfo ? lastExcitedInfo.subs : el.config).map(c=>c.n))].sort((a,b)=>a-b);
-    box.insertAdjacentHTML('beforeend','<div class="dsect">'+state.dim+'D · Spacetime</div><div class="dgrid">'+stat('Time model',FOURD.kind==='continuous'?'Continuous':'Discrete')+(FOURD.kind==='continuous' ? stat('History shown',(FD_PERIOD*FD_AS_PER_AU).toFixed(0)+' as')+stat('Tube samples',FD_NC) : stat('Time slices',FD_N)+stat('Slice spacing',(FD_LAG*FD_AS_PER_AU).toFixed(0)+' as'))+stat('Playback','1 s = '+(FD_AU_PER_S*FD_AS_PER_AU).toFixed(0)+' as')+stat('Slow-motion','≈ 7×10¹⁵ ×')+stat('Nucleus','In every moment')+stat('Vacuum','Planck foam · dive to 1.6×10⁻³⁵ m')+(state.dim>=5?stat('Extra axes',(state.dim-4)+' ('+ND_AXES.slice(0,state.dim-4).map(a=>a[0]).join(', ')+')')+stat('Parallel copies',ndLayout(state.dim).copies.length-1):'')+'</div><div class="dsect">Shell phase rates (ω = ½n⁻² Ha)</div><div class="dconfig">'+shells.map(n=>n+': '+fdOmega(n).toFixed(3)+' rad/a.u.').join(' · ')+'</div><div class="dnote">The 4th dimension is time. The arrow is the t-axis through the nucleus. Discrete: five separate snapshots, the newest at the tip and older ones fading behind it. Continuous: the live atom sits at the tip while its past streams smoothly backwards as one unbroken worldtube, each layer keeping the state it had when it was the present. Each shell breathes and twists at its own hydrogen-like phase rate, so inner shells (large ω) wind quickly and outer ones slowly, tracing a helix through spacetime. '+(state.dim>=5?'Dimensions 5+ add one labelled axis each (w alternative histories, v/u/s rotations about t, r/q more history families); the atom is repeated along them as parallel copies, and fading ghosts smear the live atom along each axis. ':'')+'This animates the stylised orbital shells\' phase evolution rather than solving the full time-dependent Schrödinger equation. Use Time Flowing / Time Speed (including reversed) in the tools panel.</div>');
+    box.insertAdjacentHTML('beforeend','<div class="dsect">'+state.dim+'D · Spacetime</div><div class="dgrid">'+stat('Time model',FOURD.kind==='continuous'?'Continuous':'Discrete')+(FOURD.kind==='continuous' ? stat('History shown',(FD_PERIOD*FD_AS_PER_AU).toFixed(0)+' as')+stat('Tube samples',FD_NC) : stat('Time slices',FD_N)+stat('Slice spacing',(FD_LAG*FD_AS_PER_AU).toFixed(0)+' as'))+stat('Playback','1 s = '+(FD_AU_PER_S*FD_AS_PER_AU).toFixed(0)+' as')+stat('Slow-motion','≈ 7×10¹⁵ ×')+stat('Nucleus','In every moment')+stat('Vacuum','Planck foam · dive to 1.6×10⁻³⁵ m')+(FOURD.budget?stat('Draw budget',(FOURD.budget.points/1e6).toFixed(2)+' M of '+(FOURD.budget.budget/1e6).toFixed(1)+' M points · '+FOURD.budget.objects+' objects'+(FOURD.budget.lod<1||FOURD.budget.thinned?' · copies sub-sampled to fit this device':'')):'')+(state.dim>=5?stat('Extra axes',(state.dim-4)+' ('+ND_AXES.slice(0,state.dim-4).map(a=>a[0]).join(', ')+')')+stat('Parallel copies',ndLayout(state.dim).copies.length-1):'')+'</div><div class="dsect">Shell phase rates (ω = ½n⁻² Ha)</div><div class="dconfig">'+shells.map(n=>n+': '+fdOmega(n).toFixed(3)+' rad/a.u.').join(' · ')+'</div><div class="dnote">The 4th dimension is time. The arrow is the t-axis through the nucleus. Discrete: five separate snapshots, the newest at the tip and older ones fading behind it. Continuous: the live atom sits at the tip while its past streams smoothly backwards as one unbroken worldtube, each layer keeping the state it had when it was the present. Each shell breathes and twists at its own hydrogen-like phase rate, so inner shells (large ω) wind quickly and outer ones slowly, tracing a helix through spacetime. '+(state.dim>=5?'Dimensions 5+ add one labelled axis each (w alternative histories, v/u/s rotations about t, r/q more history families); the atom is repeated along them as parallel copies, and fading ghosts smear the live atom along each axis. ':'')+'This animates the stylised orbital shells\' phase evolution rather than solving the full time-dependent Schrödinger equation. Use Time Flowing / Time Speed (including reversed) in the tools panel.</div>');
   }
   const rel = ELEMENTS.filter(x=>x.category===el.category && x.Z!==el.Z).sort((a,b)=>Math.abs(a.Z-el.Z)-Math.abs(b.Z-el.Z)).slice(0,6);
   const nb = [ELEMENT_BY_Z[el.Z-1], ELEMENT_BY_Z[el.Z+1]].filter(Boolean);
@@ -12382,7 +12840,7 @@ const RAD = (function(){
   const D=()=>Math.max(camera.position.z,1e-4);
   const gs=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
   const anti=()=>QA2.ANTIMATTER;
-  const hq=()=>!!state.trueMode&&!state.fourD;   // True mode: evaluated kinematics (QARad) + fine-grained rendering
+  const hq=()=>!!state.trueMode;   // True mode: evaluated kinematics (QARad) + fine-grained rendering, in 3D, 4D and N-D (decays ride on the live atom via attachLive)
   /* Antimatter mirror (CPT): every particle becomes its antiparticle; half-lives and Q-values are unchanged.
      kindOf: which lepton physically leaves a beta-type decay ('p' = positron, 'e' = electron).
      annihilates: a lepton annihilates only when it is the antiparticle of its surroundings
@@ -12706,28 +13164,301 @@ const RAD = (function(){
     P.dead=true; flash(P.pos,COL.w,16,110,0.55); puff(P.pos,COL.w,22,0.1,0.7,14,0.12);
     const ax=rdir(); gamma(0.511,COL.w,P.pos,ax); gamma(0.511,COL.w,P.pos,ax.clone().negate());   // back-to-back, momentum conserved
   }
-  /* a fragment's nucleons at the nucleus's own scale (radius ~ A^1/3), carried by its streak: they show once you are zoomed in */
-  function fragBody(P,Afr,A){
-    if(!NUC) return;
-    const R=NUC.nucRadius*Math.cbrt(Afr/A), pos=new Float32Array(Afr*3), c=new THREE.Color(COL.f);
-    for(let i=0;i<Afr;i++){ const v=rdir().multiplyScalar(R*0.9*Math.cbrt(Math.random())); pos.set([v.x,v.y,v.z],i*3); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-    const b=new THREE.Points(g,new THREE.PointsMaterial({map:GLOW_TEX_CORE,color:c,size:NUC.nucleonR*2.4,transparent:true,opacity:0.85,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
-    b.frustumCulled=false; b.renderOrder=21; b.position.copy(P.pos); P.cloud.add(b); P.body=b;
+  /* ---------- spontaneous fission: one atom -> two atoms, continuously ----------
+     Stages: (1) the nucleus stretches, necks and snaps; (2) the two nuclear fragments recoil while the electron cloud
+     flows point by point into the two daughter atoms' orbital shapes; (3) the camera pulls back to frame both.
+     The end state is the two NEUTRAL daughters. In reality the fast fragments leave highly ionised and only become
+     neutral after capturing electrons while slowing down; distances and times here are compressed. */
+  const FIS_NECK_T=2.6, FIS_APART_T=3.6, FIS_FLY_T=8.6, FIS_END_T=16;
+  /* Slowing and neutralisation. Medium: dry air at 1 atm; ranges are approximate (fission fragments travel about 2 cm).
+     Speed falls roughly linearly with path length (stopping ~ velocity). Mean charge: Nikolaev-Dmitriev equilibrium
+     formula (V.S. Nikolaev, I.S. Dmitriev, Phys. Lett. 28A, 277 (1968)), q/Z = [1+(v/(Z^0.45 v'))^(-1/0.6)]^(-0.6),
+     v' = 3.6e8 cm/s. It was fitted for Z >~ 20 ions in solids/carbon, so here it is an estimate, and equilibrium is
+     assumed throughout. */
+  const RANGE_CM={H:1.9,L:2.4}, C_CMS=2.998e10, ND_V=3.6e8;
+  const meanCharge=(Z,v)=>v<=0?0:Z*Math.pow(1+Math.pow(v/(Math.pow(Z,0.45)*ND_V),-1/0.6),-0.6);
+  /* state of one fragment at path fraction x (0 = just born, 1 = stopped) */
+  function fragState(Z,beta,range,x){
+    const v0=beta*C_CMS, v=v0*Math.max(0,1-x);
+    const q=x>=1?0:meanCharge(Z,v)*Math.min(1,(1-x)/0.04);                // the last captures happen essentially at rest
+    return {v, q, x_cm:range*x, t_s:range/v0*Math.log(1/Math.max(0.02,1-x))};
+  }
+  const smoother=t=>{ t=Math.max(0,Math.min(1,t)); return t*t*t*(t*(6*t-15)+10); };
+  const CLOUD={ uFisE:{value:0}, uFisCH:{value:new THREE.Vector3()}, uFisCL:{value:new THREE.Vector3()}, uFisTime:{value:0},
+    uFisBound:{value:new THREE.Vector2(1,1)}, uFisStay:{value:new THREE.Vector2(1,1)}, uFisExt:{value:1} };
+
+  /* n points of a neutral atom Z, sampled from its own occupied orbitals, with their subshell colours */
+  function daughterCloud(Z,n){
+    const el=ELEMENT_BY_Z[Z], pos=new Float32Array(n*3), col=new Float32Array(n*3), rank=new Float32Array(n), plan=[];
+    for(const sub of el.config.slice().sort((x,y)=>x.n-y.n||x.l-y.l)) hundOccupancy(sub.l,sub.count).forEach((e,oi)=>{ const orb=orbitalDefs(sub.l)[oi]; if(e&&orb) plan.push({sub,orb,e}); });
+    const total=plan.reduce((t,q)=>t+q.e,0), c=new THREE.Color();
+    let done=0, acc=0;
+    for(const q of plan){
+      acc+=q.e; const m=Math.round(n*acc/total)-done; if(m<=0) continue;
+      pos.set(sampleSubshellPoints(q.sub.n,q.sub.l,m,q.orb),done*3);
+      c.set(subshellColor(q.sub.n,q.sub.l));
+      for(let i=done;i<done+m;i++){ rank[i]=(acc-q.e+q.e*Math.random())/total; col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
+      done+=m;
+    }
+    return {pos,col,rank};
+  }
+  /* order points by radius shell, then by direction: matching two such orders gives a smooth, mostly non-crossing flow */
+  function flowOrder(pos,ids){
+    const rad=ids.map(i=>Math.hypot(pos[i*3],pos[i*3+1],pos[i*3+2]));
+    const byR=ids.map((_,k)=>k).sort((a,b)=>rad[a]-rad[b]), bins=48, size=Math.ceil(ids.length/bins)||1, key=new Float64Array(ids.length);
+    byR.forEach((k,rank)=>{ const i=ids[k], r=rad[k]||1;
+      const lat=Math.min(7,Math.floor((pos[i*3+1]/r+1)*4)), lon=(Math.atan2(pos[i*3+2],pos[i*3])+Math.PI)/(2*Math.PI);
+      key[k]=Math.floor(rank/size)*10+lat+lon*0.999; });
+    return ids.map((_,k)=>k).sort((a,b)=>key[a]-key[b]).map(k=>ids[k]);
+  }
+  const percentile=(pos,q)=>{ const n=pos.length/3, step=Math.max(1,Math.floor(n/4000)), r=[];
+    for(let i=0;i<n;i+=step) r.push(Math.hypot(pos[i*3],pos[i*3+1],pos[i*3+2])); r.sort((a,b)=>a-b); return r[Math.floor(q*(r.length-1))]||1; };
+
+  /* A daughter atom drawn by the app's own builder, so it has the style the viewer selected (surface, hard, ultra,
+     volume). buildAtom() writes globals that describe the atom on screen; they are saved and put back. */
+  function styledAtom(Z){
+    const keep={nuc:NUC, upf:REAL_M_PER_UNIT, zmin:ZOOM_MIN_Z, note:window.QA_SCALE_NOTE, amp:NJIT.uAmp.value, zamp:NJIT.uZAmp.value,
+      ext:JIT.uExt.value, dens:state.densityScale, prof:BRU.uBrProf.value.clone?BRU.uBrProf.value.clone():BRU.uBrProf.value.slice()};
+    let group=null;
+    try{
+      group=TRUE_MODE.detached(()=>buildAtom(Z)).group;
+      if(NUC&&NUC!==keep.nuc) group.remove(NUC.group);       // the split parent nucleus already supplies both nuclei
+    }catch(err){ console.warn('[fission] daughter atom not built', err); group=null; }
+    finally{
+      NUC=keep.nuc; REAL_M_PER_UNIT=keep.upf; ZOOM_MIN_Z=keep.zmin; window.QA_SCALE_NOTE=keep.note;
+      NJIT.uAmp.value=keep.amp; NJIT.uZAmp.value=keep.zamp; JIT.uExt.value=keep.ext; state.densityScale=keep.dens;
+      if(BRU.uBrProf.value.copy) BRU.uBrProf.value.copy(keep.prof); else BRU.uBrProf.value.set(keep.prof);
+    }
+    return group;
+  }
+  /* outer radius of a daughter as drawn: shells and volumes reach further than the point-cloud percentile */
+  function drawnRadius(group){
+    let r=0; if(!group) return r;
+    group.updateMatrixWorld(true);                          // the group is still unattached, so world = atom-local
+    const c=new THREE.Vector3(), k=new THREE.Vector3();
+    group.traverse(o=>{ if(o.userData.drawnRadius){ r=Math.max(r,o.userData.drawnRadius); return; }
+      if(!(o.isMesh||o.isPoints||o.isLine)||!o.visible||!o.geometry) return;
+      if(!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const b=o.geometry.boundingSphere; if(!b||!isFinite(b.radius)) return;
+      o.getWorldScale(k); c.copy(b.center).applyMatrix4(o.matrixWorld);
+      r=Math.max(r,c.length()+b.radius*Math.max(k.x,k.y,k.z)); });
+    return r;
+  }
+  /* a ray-marched volume stays hidden until its grid is solved; keep the travelling points until then */
+  const solved=g=>{ let ok=!!g; if(g) g.traverse(o=>{ if(o.userData.drawnRadius&&!o.userData.solved) ok=false; }); return ok; };
+  const dropTwins=C=>{ (C.twins||[]).forEach(g=>{ if(!g) return; if(g.parent) g.parent.remove(g);
+    g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) [].concat(o.material).forEach(m=>m.dispose()); }); }); C.twins=null; };
+
+  /* give every point of the parent cloud a destination in one of the daughters */
+  function cloudPlan(F){
+    const group=NUC.group.parent;
+    let layers=group.children.filter(o=>o!==NUC.group&&!o.isSprite&&!o.userData.fisProxy), points=layers.filter(o=>o.isPoints&&o.userData.n!=null), proxy=null;
+    if(points.length!==layers.length){                                  // surface, ultra or volumetric style: draw the electrons as points while splitting
+      const N=Math.min(120000,Math.round(pointBudget()*0.5)), D=daughterCloud(F.ZH+F.ZL,N), g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(D.pos,3)); g.setAttribute('color',new THREE.BufferAttribute(D.col,3));
+      proxy=new THREE.Points(g,jitterPatch(new THREE.PointsMaterial({vertexColors:true,size:0.12,map:GLOW_TEX_SOFT,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending}),-1.2));
+      proxy.userData.fisProxy=true; proxy.userData.n=1; group.add(proxy);
+      layers.forEach(o=>group.remove(o));
+      points=[proxy];
+    }
+    const geos=[...new Set(points.map(o=>o.geometry))];
+    const total=geos.reduce((t,g)=>t+g.attributes.position.count,0);
+    const parent=new Float32Array(total*3); let at=0; const base=geos.map(g=>{ const b=at; parent.set(g.attributes.position.array,at*3); at+=g.attributes.position.count; return b; });
+    const dest=new Float32Array(total*3), destCol=new Float32Array(total*3), side=new Float32Array(total), rank=new Float32Array(total);
+    const a=F.axis, along=new Float32Array(total);
+    for(let i=0;i<total;i++) along[i]=parent[i*3]*a.x+parent[i*3+1]*a.y+parent[i*3+2]*a.z+(Math.random()-0.5)*1e-3;
+    const ids=Array.from({length:total},(_,i)=>i).sort((i,j)=>along[i]-along[j]);
+    const nH=Math.round(total*F.ZH/(F.ZH+F.ZL));                       // electrons are shared in proportion to nuclear charge
+    let extent=0;
+    [[ids.slice(0,nH),F.ZH,0],[ids.slice(nH),F.ZL,1]].forEach(([mine,Z,sd])=>{
+      if(!mine.length) return;
+      const D=daughterCloud(Z,mine.length);
+      extent=Math.max(extent,percentile(D.pos,0.98));
+      const from=flowOrder(parent,mine), to=flowOrder(D.pos,Array.from({length:mine.length},(_,i)=>i));
+      from.forEach((i,k)=>{ const j=to[k]; dest.set(D.pos.subarray(j*3,j*3+3),i*3); destCol.set(D.col.subarray(j*3,j*3+3),i*3); side[i]=sd; rank[i]=D.rank[j]; });
+    });
+    F.cloud={layers,points,proxy,extent:extent||1,saved:[]};
+    if(proxy){ F.cloud.twins=[F.ZH,F.ZL].map(styledAtom);
+      F.cloud.radii=F.cloud.twins.map(g=>Math.min(drawnRadius(g),2*F.cloud.extent));   // bounded against stray oversized helpers
+      F.cloud.twins.forEach(g=>{ if(g){ g.visible=false; group.add(g); } }); }
+    geos.forEach((g,k)=>{ const b=base[k], n=g.attributes.position.count;
+      g.setAttribute('aFisPos',new THREE.BufferAttribute(dest.slice(b*3,(b+n)*3),3));
+      g.setAttribute('aFisCol',new THREE.BufferAttribute(destCol.slice(b*3,(b+n)*3),3));
+      g.setAttribute('aFisSide',new THREE.BufferAttribute(side.slice(b,b+n),1));
+      g.setAttribute('aFisRank',new THREE.BufferAttribute(rank.slice(b,b+n),1));
+      g.boundingSphere=null; });
+    const recolour=isPageTheme()||state.realImage?0:1;                  // palette-driven themes keep their own colours
+    points.forEach(o=>{
+      const m=o.material, orig=m.onBeforeCompile, key=m.customProgramCacheKey;
+      F.cloud.saved.push({o,m,orig,key,culled:o.frustumCulled});
+      m.onBeforeCompile=(sh,r)=>{
+        orig.call(m,sh,r);
+        Object.assign(sh.uniforms,CLOUD,{uFisMix:{value:recolour}});
+        sh.vertexShader='attribute vec3 aFisPos;\nattribute vec3 aFisCol;\nattribute float aFisSide;\nattribute float aFisRank;\nuniform float uFisE;\nuniform vec2 uFisBound;\nuniform vec2 uFisStay;\nuniform float uFisExt;\nuniform vec3 uFisCH;\nuniform vec3 uFisCL;\nuniform float uFisTime;\nvarying vec3 vFisCol;\nvarying float vFisA;\n'
+          +sh.vertexShader.replace('#include <project_vertex>',`
+          {
+            float h = fract(sin(dot(position, vec3(12.9898,78.233,37.719)))*43758.5453);
+            float e = smoothstep(0.0, 1.0, clamp(uFisE*1.35 - h*0.35, 0.0, 1.0));
+            vec3 centre = aFisSide < 0.5 ? uFisCH : uFisCL;
+            float bound = aFisSide < 0.5 ? uFisBound.x : uFisBound.y;          // fraction of the daughter's electrons it holds now
+            float b = smoothstep(0.0, 1.0, clamp((bound*1.06 - aFisRank)/0.06, 0.0, 1.0));
+            vec3 jit = transformed - position;
+            vec3 goal = centre + aFisPos + jit;
+            vec3 swirl = cross(normalize(goal - position + vec3(1e-5)), normalize(position + vec3(1e-4)));
+            vec3 held = mix(transformed, goal, e) + swirl*sin(3.14159265*e)*0.12*length(goal - position)*(h - 0.5);
+            vec3 captured = mix(centre + aFisPos*3.2 + swirl*length(aFisPos)*1.5, goal, b);   // spirals in from the surrounding medium
+            vec3 stripped = transformed*(1.0 + 1.6*e);
+            float born = step(aFisRank, uFisStay.x*(1.0 - aFisSide) + uFisStay.y*aFisSide);   // held ever since scission
+            transformed = born > 0.5 ? held : (b > 0.0 ? captured : stripped);
+            float core = mix(0.3, 1.0, smoothstep(0.0, 0.45, length(aFisPos)/uFisExt));        // keeps dense cores from burning out
+            vFisA = (born > 0.5 ? 1.0 : max(b*step(0.001, uFisE), (1.0 - e)*(1.0 - step(0.001, b))))
+                    * (1.0 - 0.35*sin(3.14159265*e)) * mix(1.0, 0.55*core, e);
+            vFisCol = aFisCol;
+          }
+          #include <project_vertex>`);
+        sh.fragmentShader='uniform float uFisE;\nuniform float uFisMix;\nvarying vec3 vFisCol;\nvarying float vFisA;\n'
+          +sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vFisCol, uFisE*uFisMix);\n  diffuseColor.a *= vFisA;');
+      };
+      m.customProgramCacheKey=()=>'fission|'+orig.toString();
+      m.needsUpdate=true; o.frustumCulled=false;
+    });
+  }
+  function cloudRestore(F){
+    const C=F.cloud; if(!C) return;
+    C.saved.forEach(({o,m,orig,key,culled})=>{ m.onBeforeCompile=orig; m.customProgramCacheKey=key; m.needsUpdate=true; o.frustumCulled=culled; });
+    dropTwins(C);
+    if(C.proxy){ const home=C.proxy.parent; if(home) C.layers.forEach(o=>home.add(o)); if(C.proxy.parent) C.proxy.parent.remove(C.proxy); C.proxy.geometry.dispose(); C.proxy.material.dispose(); }
+    F.cloud=null;
+  }
+
+  /* ---------- nuclear shape ---------- */
+  function fisPlan(F){
+    const a=F.axis, m=NUC.meta;
+    const list=m.map(n=>({n,s:n.center[0]*a.x+n.center[1]*a.y+n.center[2]*a.z}));
+    const cut0=list.map(x=>x.s).sort((x,y)=>x-y)[F.AH]||0;
+    const gone=list.filter(x=>!x.n.isProton).sort((x,y)=>Math.abs(x.s-cut0)-Math.abs(y.s-cut0)).slice(0,Math.min(F.nu,FIS_MAXN));
+    const kept=list.filter(x=>!gone.includes(x)).sort((x,y)=>x.s-y.s);
+    const cutAt=kept.length>F.AH?(kept[F.AH-1].s+kept[F.AH].s)/2:cut0;
+    const R0=Math.max(1e-12,...m.map(n=>Math.hypot(...n.center)))*1.03, x=Math.max(-0.99,Math.min(0.99,cutAt/R0));
+    NJIT.uFisAxis.value.copy(a);
+    NJIT.uFisBall.value.set(R0,(2+3*x-x*x*x)/4,R0*Math.cbrt(F.AH/m.length),R0*Math.cbrt(F.AL/m.length));
+    NJIT.uFisGone.value.forEach((v,i)=>{ if(gone[i]) v.fromArray(gone[i].n.center); else v.set(1e9,1e9,1e9); });
+    NJIT.uFisEps.value=NUC.nucleonR*0.05;
+    NJIT.uFisShape.value.set(cutAt,1,0,0.4*NUC.nucRadius);
+    NUC.group.quaternion.identity();
+    NUC.group.traverse(o=>{ if(o.isPoints||o.isLineSegments) o.frustumCulled=false; });
+    F.cloud=null; if(!state.fourD) cloudPlan(F);
+    F.built=NUC;
+  }
+  function fisFrame(){
+    const F=S.fiss; if(!F||!NUC) return;
+    if(F.built!==NUC) fisPlan(F);
+    const t=S.fisT, t0=FIS_NECK_T-0.55, R=NUC.nucRadius, a=F.axis, sh=NJIT.uFisShape.value;
+    const e=smoother(t/FIS_NECK_T), v=smoother((t-t0)/1.5);
+    const w=smoother((t-FIS_APART_T)/(FIS_END_T-FIS_APART_T));          // 0 = nuclear scale, 1 = atomic scale
+    NJIT.uFisOn.value=1; NJIT.uFisSplit.value=v;
+    sh.y=1+0.75*e+0.07*Math.sin(t*7)*smoother(t/0.5)*(1-e); sh.z=0.74*smoother((t-0.6)/(FIS_NECK_T-0.6));
+    const tau=Math.max(0,t-t0), beta=0.4*Math.exp(-tau/1.1)*Math.cos(5.2*tau)*(1-w);
+    const [rH,rL]=(F.cloud&&F.cloud.radii)||[0,0];
+    const af=F.AH+F.AL, near=2.2*R, atom=F.cloud?F.cloud.extent:near/2.2*4, far=Math.max(near*1.5,2.15*atom);
+    const sep=near*Math.pow(far/near,w);                                 // exponential recoil, matched to the logarithmic pull-back
+    const cH=-sep*F.AL/af, cL=sep*F.AH/af;                               // recoil distances are inversely proportional to mass
+    [[NJIT.uFisHeavy.value,cH],[NJIT.uFisLight.value,cL]].forEach(([u,c])=>u.set(c,1+beta,1/Math.sqrt(1+beta),0));
+    CLOUD.uFisCH.value.copy(a).multiplyScalar(cH*v); CLOUD.uFisCL.value.copy(a).multiplyScalar(cL*v);
+    CLOUD.uFisE.value=F.cloud?smoother((w-0.1)/0.9):0; CLOUD.uFisTime.value=t;
+    const x=Math.max(0,Math.min(1,(t-FIS_FLY_T)/(FIS_END_T-0.4-FIS_FLY_T)));      // path fraction through the medium
+    if(F.beta){
+      const H=fragState(F.ZH,F.beta.H,RANGE_CM.H,x), L=fragState(F.ZL,F.beta.L,RANGE_CM.L,x);
+      CLOUD.uFisStay.value.set(1-fragState(F.ZH,F.beta.H,RANGE_CM.H,0).q/F.ZH, 1-fragState(F.ZL,F.beta.L,RANGE_CM.L,0).q/F.ZL);
+      CLOUD.uFisBound.value.set(1-H.q/F.ZH, 1-L.q/F.ZL);
+      readout(F,t,x,H,L);
+    }
+    if(F.cloud) CLOUD.uFisExt.value=F.cloud.extent;
+    if(F.cloud&&F.cloud.twins){                             // as each ion fills up, its atom takes shape in the selected style
+      const grow=smoother((x-0.55)/0.4), built=F.cloud.twins.every(solved);
+      F.cloud.twins.forEach((g,i)=>{ if(!g) return; g.visible=grow>0.01; g.scale.setScalar(0.35+0.65*grow); g.position.copy(a).multiplyScalar(i?cL:cH); });
+      if(F.cloud.proxy) F.cloud.proxy.visible=!(built&&grow>0.98);
+    }
+    NUC.group.children.forEach(o=>{ if(o.isSprite){ if(o.userData.o0==null) o.userData.o0=o.material.opacity; o.material.opacity=o.userData.o0*(1-e); } });
+    if(!F.beacons||F.beacons[0].parent!==NUC.group.parent) F.beacons=[0,1].map(()=>{ const g=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW_TEX,color:COL.f,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false})); NUC.group.parent.add(g); return g; });
+    F.beacons.forEach((g,i)=>{ g.position.copy(a).multiplyScalar(i?cL:cH); g.scale.setScalar(camZ*0.13); g.material.opacity=Math.sin(Math.PI*w); });
+    const cv=renderer.domElement.getBoundingClientRect(), box=document.getElementById('rad-card').getBoundingClientRect();
+    if(box.height&&box.top>cv.top+cv.height*0.5){                       // card docked at the bottom: centre the pair in the space above it
+      const pr=panel&&!panel.hidden?panel.offsetHeight+8:0;
+      const lift=(cv.height-(box.top-pr-cv.top)-headerInset(cv))/2*smoother((t-1)/2);
+      const mid=((cH+cL)/2+(rL-rH)/2)*w*cv.height/(2*Math.tan(camera.fov*Math.PI/360)*camZ);   // the light atom flies farther
+      camera.setViewOffset(cv.width,cv.height,0,lift-mid*smoother((t-1)/2),cv.width,cv.height); F.lifted=true;
+    }
+    /* camera: glide in to the nucleus for the split, then pull back until both atoms are framed */
+    if(t<=FIS_END_T){
+      const upright=camera.aspect<1, spanFar=sep0=>sep0+Math.max(2.1*atom,1.08*(rH+rL));
+      const zNear=R*(upright?9:7);
+      const zFar=Math.max(zNear, spanFar(far)/(2*Math.tan(camera.fov*Math.PI/360)*(upright?bandShare(F)*0.92:0.8*camera.aspect)));
+      const zIn=F.z0*Math.pow(zNear/F.z0,smoother(t/1.4));
+      deepActive=false; diveAnim=null;
+      camZ=clampZ(w>0?zNear*Math.pow(zFar/zNear,w):zIn);
+    }
+  }
+  let panel=null;
+  const sci=(v,u)=>{ if(v<=0) return '0 '+u; const e=Math.floor(Math.log10(v)); return (v/Math.pow(10,e)).toFixed(1)+'×10<sup>'+e+'</sup> '+u; };
+  function readout(F,t,x,H,L){
+    if(!panel){ panel=document.createElement('div'); panel.id='fis-readout'; panel.setAttribute('role','status');
+      panel.style.cssText='position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:8px 12px;border-radius:14px;background:rgba(18,20,26,.86);color:#eef2fa;font-size:11.5px;line-height:1.5;pointer-events:none;box-sizing:border-box';
+      document.body.appendChild(panel); }
+    const card=document.getElementById('rad-card').getBoundingClientRect();
+    panel.hidden=t<FIS_NECK_T||!card.height;
+    if(panel.hidden) return;
+    const low=card.top>innerHeight*0.5;
+    panel.style.bottom=low?(innerHeight-card.top+8)+'px':'110px'; panel.style.top='';
+    const stage=x>=1?'Stopped: both atoms are neutral':x>0?'Slowing in air: capturing electrons':'Flying apart as highly charged ions';
+    const row=(Z,A,S_)=>'<div><b>'+labTxt(Z,A)+'</b> · charge +'+Math.round(S_.q)+' · '+Math.round(Z-S_.q)+' e⁻ · '+(S_.v/1e9).toFixed(2)+' cm/ns</div>';
+    const key=stage+Math.round(H.q)+Math.round(L.q)+Math.round(x*50);
+    if(panel.dataset.k===key) return; panel.dataset.k=key;
+    panel.innerHTML='<div style="font-weight:700">'+stage+'</div>'+row(F.ZH,F.AH,H)+row(F.ZL,F.AL,L)
+      +'<div style="opacity:.75">Real path '+(H.x_cm).toFixed(2)+' / '+(L.x_cm).toFixed(2)+' cm · time '+sci(Math.max(H.t_s,L.t_s),'s')+'</div>'
+      +'<div style="opacity:.6">Estimate for dry air, 1 atm. Screen distance and speed are not to scale.</div>';
+  }
+  function headerInset(cv){                              // pixels of the canvas hidden under a toolbar docked at the top
+    const bar=document.getElementById('toolbar'), r=bar&&bar.getBoundingClientRect();
+    return r&&r.height&&r.top<cv.top+cv.height*0.2 ? Math.max(0,r.bottom-cv.top) : 0;
+  }
+  function bandShare(F){                                  // share of the canvas height not covered by the docked card and readout
+    const cv=renderer.domElement.getBoundingClientRect(), card=document.getElementById('rad-card').getBoundingClientRect();
+    if(!card.height||card.top<=cv.top+cv.height*0.5) return 0.65;
+    if(!F.share||F.shareH!==cv.height){ F.shareH=cv.height; F.share=Math.max(0.22,Math.min(0.65,(card.top-cv.top-headerInset(cv)-(panel&&!panel.hidden?panel.offsetHeight+8:130))/cv.height)); }
+    return F.share;
+  }
+  function fisReset(){
+    if(panel) panel.hidden=true;
+    const F=S.fiss; if(!F) return;
+    S.fiss=null; NJIT.uFisOn.value=0; NJIT.uFisSplit.value=0; CLOUD.uFisE.value=0;
+    cloudRestore(F);
+    if(F.lifted) camera.clearViewOffset();
+    (F.beacons||[]).forEach(g=>{ if(g.parent) g.parent.remove(g); g.material.dispose(); });
+    if(F.built===NUC&&NUC){
+      NUC.group.children.forEach(o=>{ if(o.userData.o0!=null) o.material.opacity=o.userData.o0; });
+      camZ=clampZ(F.z0);
+    }
   }
   function sfDecay(){
-    if(S.fis) return; S.fis=true; S.fisT=0; S.ended=true;
-    const Z=S.Z,A=S.A, ax=rdir();                       // one axis for the neck stretch and for the two fragments
-    if(NUC) NUC.group.quaternion.setFromUnitVectors(UX,ax);
-    later(1.6,()=>{
-      const T_=hq(), NB=T_?QARad.nubar(Z,A):null;
-      const nu=T_?QARad.multiplicity(NB.v):Math.max(1,Math.min(5,Math.round(2.3+0.03*(A-236)+(Math.random()-0.5)*2.2))), Af=A-nu;
-      let f=Z>=100?0.5+0.04*Math.abs(gs()):0.585+0.025*gs(); f=Math.max(0.5,Math.min(0.68,f));
-      const AH=Math.round(Af*f), AL=Af-AH, ZH=Math.round(Z*AH/Af), ZL=Z-ZH;
+    if(S.fis) return;
+    if(state.fourD){ setMode('atom'); toast('Fission is shown in the 3-D atom view'); }
+    S.fis=true; S.fisT=0; S.ended=true;
+    const Z=S.Z,A=S.A, T_=hq(), NB=T_?QARad.nubar(Z,A):null;
+    const nu=T_?QARad.multiplicity(NB.v):Math.max(1,Math.min(5,Math.round(2.3+0.03*(A-236)+(Math.random()-0.5)*2.2))), Af=A-nu;
+    let f=Z>=100?0.5+0.04*Math.abs(gs()):0.585+0.025*gs(); f=Math.max(0.5,Math.min(0.68,f));
+    const AH=Math.round(Af*f), AL=Af-AH, ZH=Math.round(Z*AH/Af), ZL=Z-ZH;
+    /* split axis kept in the screen plane (upright on tall screens) so both atoms stay in view */
+    const ang=(camera.aspect<1?Math.PI/2:0)+(Math.random()-0.5)*0.3;
+    NUC.group.updateWorldMatrix(true,false);
+    const ax=new THREE.Vector3(Math.cos(ang),Math.sin(ang),0).applyQuaternion(NUC.group.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+    S.fiss={axis:ax,AH,AL,ZH,ZL,nu,built:null,z0:camZ}; S.rv.set(0,0,0);
+    fisPlan(S.fiss);                                     // sampled up front so the animation itself never stalls
+    later(FIS_NECK_T,()=>{
       const TKE=T_?QARad.viola(Z,A):0.1071*Z*Z/Math.cbrt(A)+22.2, EH=TKE*AL/Af, EL=TKE*AH/Af;
       const bH=Math.sqrt(2*EH/(AH*MU)), bL=Math.sqrt(2*EL/(AL*MU));
-      if(NUC) NUC.group.visible=false; S.split=true; flash(O,COL.w,44,260,1.0); puff(O,COL.f,70,0.2,1.4,24,0.14);
-      fragBody(spawn('f',O,ax,bL,{col:COL.f,px:20,tr:0.25}),AL,A); fragBody(spawn('f',O,ax.clone().negate(),bH,{col:COL.f,px:26,tr:0.25}),AH,A);
+      if(S.fiss) S.fiss.beta={H:bH,L:bL};
+      flash(O,COL.w,24,120,0.7); puff(O,COL.f,40,0.12,1.0,14,0.1);
       let sumEn=0;
       if(T_) for(let i=0;i<nu;i++){ const light=i%2===0, N_=QARad.neutron(light?bL:bH,(light?ax:ax.clone().negate()).toArray()); sumEn+=N_.E;
         spawn('n',O,new THREE.Vector3().fromArray(N_.dir),N_.beta,{col:COL.n,px:7,tr:0.25}); }
@@ -12736,7 +13467,7 @@ const RAD = (function(){
       for(let i=0;i<4;i++) later(0.1+Math.random()*0.8,()=>gamma(0.3+Math.random()*0.9));
       say('sf',()=>({eq:lab(Z,A)+arrow+lab(ZH,AH)+' + '+lab(ZL,AL)+' + '+nu+tk(nBar(),'n'),
         stats:[['TKE',num(TKE,0),'MeV'],['Light frag.',num(bL,3),'c'],['Heavy frag.',num(bH,3),'c'],['Prompt '+nBar(),T_?(nu?num(sumEn/nu,2):'none'):'~1.3',T_&&!nu?'':'MeV']].concat(T_?[['Average ν̄',(NB.measured?'':'~')+num(NB.v,2),'']]:[])}),{TKE:TKE,nu:nu});
-      later(3.4,()=>{ S.fis=false; });
+      later(FIS_END_T-FIS_NECK_T,()=>{ S.fis=false; });
       toast(labTxt(Z,A)+' fissioned — chain complete after '+S.n+' decay'+(S.n===1?'':'s')+(S.exact?' / '+fmtDur(S.clk):''));
     });
   }
@@ -12821,8 +13552,7 @@ const RAD = (function(){
     }
     paintClock();
     if(NUC){
-      if(S.split) NUC.group.visible=false;             // after fission the parent no longer exists, also after a re-render
-      if(S.fis&&NUC.group.visible){ S.fisT+=dt; const u=Math.min(1,S.fisT/1.6), s=1+0.9*u*u; NUC.group.scale.set(s,1/Math.sqrt(s),1/Math.sqrt(s)); }
+      if(S.fiss){ S.fisT=Math.min(FIS_END_T+0.1,S.fisT+dt); fisFrame(); }   // both atoms persist, also after a re-render
       NUC.group.position.copy(S.rv); S.rv.multiplyScalar(Math.exp(-6*dt));
     }
     for(let i=S.parts.length-1;i>=0;i--){
@@ -13020,11 +13750,11 @@ const RAD = (function(){
     if(S.noData) note='Daughter nucleus left by the previous decay. Its own decay chain is not simulated; the atom is drawn as the daughter element using that element\'s standard isotope.';
     $q('rc-note').innerHTML=note; S.hq=hq(); $q('rc-true').hidden=!S.hq; paintData(); paintDocs(); paintLast(false); setOpen(S.open);
   }
-  function clearAll(){ if(S.split&&NUC){ NUC.group.visible=true; NUC.group.scale.set(1,1,1); NUC.group.quaternion.identity(); } S.split=false; S.parts.forEach(P=>dispose(P.cloud)); S.fx.forEach(f=>dispose(f.o)); S.parts=[]; S.fx=[]; S.q=[]; S.fis=false; S.pend=false; S.rv.set(0,0,0); }
+  function clearAll(){ fisReset(); S.parts.forEach(P=>dispose(P.cloud)); S.fx.forEach(f=>dispose(f.o)); S.parts=[]; S.fx=[]; S.q=[]; S.fis=false; S.pend=false; S.rv.set(0,0,0); }
   function sync(){
-    const el=ELEMENT_BY_Z[state.Z], cA=el?shownA(el):0, dt=el?DT(state.Z,cA):null, rec=(state.mode==='atom'&&dt)?dt[1]:null;
-    const btn=$q('btn-radio'), td=btn.querySelector('.td');
-    btn.classList.toggle('disabled',!rec); btn.setAttribute('aria-disabled',String(!rec)); btn.title=rec?'':'Select Tc, Pm or an element with Z ≥ 83 (atom view)'; td.textContent=rec?'α · β · γ · fission':'Radioactive elements only';
+    const el=ELEMENT_BY_Z[state.Z], cA=el?shownA(el):0, dt=el?DT(state.Z,cA):null, rec=(state.mode==='atom'&&!state.fourD&&dt)?dt[1]:null;   // radioactivity is a 3D-only layer: always off in 4D / N-D
+    const btn=$q('btn-radio'), td=btn.querySelector('.td'), multiD=state.mode==='atom'&&state.fourD;
+    btn.classList.toggle('disabled',!rec); btn.setAttribute('aria-disabled',String(!rec)); btn.title=rec?'':multiD?'Radioactivity is off in 4D / N-D. Switch to the 3D atom view to use it.':'Select Tc, Pm or an element with Z ≥ 83 (atom view)'; td.textContent=rec?'α · β · γ · fission':multiD?'Off in 4D / N-D':'Radioactive elements only';
     if(!rec&&S.on){ S.on=false; btn.classList.remove('on'); }
     if(!rec) S.carry=null;   // chain ended on a stable nuclide: drop the hand-over, otherwise a stale carry kept the button disabled for every other element
     const sameNuc = S.on&&rec&&!S.carry&&S.rec&&S.Z===state.Z&&(!S.A||S.A===cA)&&S.shown;   // a plain re-render of the same nucleus (settings change etc.)
@@ -13080,13 +13810,13 @@ const EMO = (function(){
   const btn = document.getElementById('btn-emfield'), picker = document.getElementById('em-picker'), legend = document.getElementById('em-legend');
   if(!EM || !btn || !picker || !legend){ if(btn){ btn.classList.add('disabled'); btn.title = 'em_field.js not loaded'; } return { refresh(){} }; }
 
-  const S = { on:false, E:true, B:true, src:'total', scale:'abs', dens:1.5, neon:1, thick:1 };
+  const S = { on:false, E:true, B:true, src:'total', scale:'abs', dens:1.5, neon:1, thick:1, bright:'floor', map:'off', mapq:'E', spin:'auto', axis:'auto', applied:'0', space:'flux' };
   const GR = 28, GT = 37, U_KG = 1.66053906660e-27;
   const WIN = { E:[1e8,1e21], B:[1e-5,1e8] };          // absolute log windows (V/m, T)
   const COL = { Ep:[1.0,0.72,0.18], En:[0.20,0.78,1.0], Bp:[0.35,1.0,0.55], Bn:[0.78,0.40,1.0] };
   const cache = new Map(), U = { uTime:{ value:0 }, uNeon:{ value:1 }, uHalo:{ value:3.2 } };
   let haloMat = null;
-  let group = null, geos = [], mat = null, cur = null;
+  let group = null, geos = [], mat = null, cur = null, mapRes = [];
   renderLoop.push(dt=>{ U.uTime.value += dt; });
 
   /* Neon ribbon material: white-hot core + saturated colour, with a pulse that travels along the field direction.
@@ -13170,20 +13900,22 @@ const EMO = (function(){
   const ringBasis = n=>{ const ref = Math.abs(n[2]) < 0.9 ? [0,0,1] : [1,0,0]; let u = [n[1]*ref[2]-n[2]*ref[1], n[2]*ref[0]-n[0]*ref[2], n[0]*ref[1]-n[1]*ref[0]]; const l = Math.hypot(u[0],u[1],u[2]); u = [u[0]/l,u[1]/l,u[2]/l]; return [u, [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]]]; };
   const RING_B = RING_N.map(ringBasis);
 
-  function sampleFor(el){
+  const excitedNow = el=>state.excited ? pickExcited(el.config, state.excitedKey, state.excitedOrb) : null;
+  function sampleFor(el, ex){
+    const subsCfg = ex ? ex.subs : el.config;
     const A = shownA(el), iso = window.__isoNuc ? window.__isoNuc(el.Z, A) : null;
     const spin = iso && iso.sp ? iso.sp : '0', g = iso && iso.g!=null ? iso.g : 0, anti = !!state.antimatter;
     const nucR = NUC && NUC.nucRadius ? NUC.nucRadius : 0.04;
-    const key = [el.Z, A, anti?1:0, spin, g, nucR.toFixed(5), fitZ.toFixed(2)].join('|');
+    const key = [el.Z, A, anti?1:0, spin, g, nucR.toFixed(5), fitZ.toFixed(2), ex ? ex.key + ':' + state.excitedOrb : ''].join('|');
     let c = cache.get(key); if(c) return c;
-    const atom = EM.createAtomFields({ Z:el.Z, A, subshells: el.config.map(s=>({n:s.n,l:s.l,count:s.count})), nuclearSpin:spin, nuclearG:g, antimatter:anti, nucleusMassKg:((iso && iso.m) || A)*U_KG });
+    const atom = EM.createAtomFields({ Z:el.Z, A, subshells: subsCfg.map(s=>({n:s.n,l:s.l,count:s.count})), nuclearSpin:spin, nuclearG:g, antimatter:anti, nucleusMassKg:((iso && iso.m) || A)*U_KG });
     const anchors = [{ phys:atom.info.nuclearRadiusM, world:nucR }].concat(atom.info.subshellRadii.map(s=>({ phys:s.rMean, world:subshellOuterRadius(s.n,s.l) })));
     const map = EM.makeRadialMap(anchors), outer = map.anchors[map.anchors.length-1].world;
-    const rw0 = Math.max(nucR*2.5, 0.05), rw1 = Math.max(rw0*8, Math.min(outer*1.35, fitZ*0.8)), q = Math.pow(rw1/rw0, 1/(GR-1));
+    const rw0 = Math.max(nucR*2.5, 0.05), rw1 = Math.max(rw0*8, Math.min(outer*1.35, fitZ*0.8), ex ? 1.15*Math.max.apply(null, subsCfg.map(s=>subshellOuterRadius(s.n,s.l))) : 0), q = Math.pow(rw1/rw0, 1/(GR-1));
     const rW = [], rP = [], cosT = [];
     for(let i=0;i<GR;i++){ rW.push(rw0*Math.pow(q,i)); rP.push(map.toPhys(rW[i])); }
     for(let j=0;j<GT;j++) cosT.push(Math.cos(j*Math.PI/(GT-1)));   // theta grid incl. both poles
-    c = { key, atom, map, rW, rP, cosT, q, m:atom.meridional(rP, cosT), spin, gKnown: !!(iso && iso.g!=null), A };
+    c = { key, ex, atom, map, rW, rP, cosT, q, m:atom.meridional(rP, cosT), spin, gKnown: !!(iso && iso.g!=null), A };
     cache.set(key, c); if(cache.size>12) cache.delete(cache.keys().next().value);
     return c;
   }
@@ -13221,6 +13953,13 @@ const EMO = (function(){
           for(let k=0;k<NC;k++){ const a = 2*Math.PI*k/NC, ca = Math.cos(a)*rw, sa = Math.sin(a)*rw; pts.push([bu[0]*ca+bv[0]*sa, bu[1]*ca+bv[1]*sa, bu[2]*ca+bv[2]*sa]); rad.push((0.0028*rw+0.001)*(0.5+0.5*t)*thick); col.push([0.05+0.55*t, sg?1:0, 0, t]); fl.push([0,0,0.5, 1-Math.abs(2*k/NC-1)]); }
           tb.add(pts, rad, col, fl, true); }
       }
+      if(c.ex) exTargets(c.ex, Math.round(14*dn)).forEach(d=>{          // field lines that run into the lobes of the excited orbital
+        const pts = [], rad = [], col = [], fl = []; let ph = 0, prev = rW0; const end = Math.min(rW1, d[3]*1.15);
+        for(let k=0;k<NS;k++){ const rw = rW0*Math.pow(end/rW0, k/(NS-1)), f = Math.min(GR-1.0001, Math.log(rw/rW0)/lq), i = f|0, a = f-i, e = eG[i]*(1-a)+eG[i+1]*a, t = Math.max(S.bright==='exact' ? 0 : 0.5, tOf(Math.abs(e), w)), sg = e>=0 ? 1 : -1;
+          ph += sg*(rw-prev)/(0.06*rw); prev = rw;
+          pts.push([d[0]*rw, d[1]*rw, d[2]*rw]); rad.push((0.006*rw+0.004)*(0.5+0.5*t)*thick); col.push([0.2+0.8*t, sg>0?1:0, 0, t]); fl.push([ph, 1, k/(NS-1), k/(NS-1)]); }
+        tb.add(pts, rad, col, fl, false);
+      });
       const m = tb.mesh(); if(m) g.add(m);
       if(!(stat.E.max>0)) notes.push('No electric field from this source.');
     }
@@ -13240,13 +13979,15 @@ const EMO = (function(){
           if(st>8 && Math.hypot(rho-r0, z-z0) < Math.abs(h)*0.9){ closed = true; break; } }
         return { pts, closed }; };
       const tb = TB(), a0 = rW0*1.6, a1 = rW1*0.55;
-      for(let si=0; si<NSEED; si++){
-        const seed = a0*Math.pow(a1/a0, si/(NSEED-1)), f = trace(seed,0,1); let pts, closed = f.closed;
+      const seeds = []; for(let si=0; si<NSEED; si++) seeds.push([a0*Math.pow(a1/a0, si/(NSEED-1)), 0]);
+      if(c.ex){ const rt = subshellOuterRadius(c.ex.to.n, c.ex.to.l); [0.65, 0.95].forEach(k=>seeds.push([Math.min(rW1*0.9, rt*k), 1])); }
+      for(let si=0; si<seeds.length; si++){
+        const seed = seeds[si][0], isEx = seeds[si][1], f = trace(seed,0,1); let pts, closed = f.closed;
         if(closed) pts = f.pts.slice(0,-1); else { const b = trace(seed,0,-1); pts = b.pts.reverse().concat(f.pts.slice(1)); }
         if(pts.length < 8) continue;
         for(let i=1;i<pts.length-1;i++) pts[i] = [(pts[i-1][0]+2*pts[i][0]+pts[i+1][0])/4, (pts[i-1][1]+2*pts[i][1]+pts[i+1][1])/4];   // light smoothing
         const n = pts.length, rad = [], col = [], fl = []; let ph = 0, mt = 0;
-        for(let i=0;i<n;i++){ const p = pts[i], rw = Math.hypot(p[0],p[1]) || 1e-6, sm = samp(p[0],p[1]), t = sm ? tOf(Math.pow(10,sm[2]), w) : 0,
+        for(let i=0;i<n;i++){ const p = pts[i], rw = Math.hypot(p[0],p[1]) || 1e-6, sm = samp(p[0],p[1]), t = Math.max(isEx && S.bright!=='exact' ? 0.5 : 0, sm ? tOf(Math.pow(10,sm[2]), w) : 0),
             q0 = pts[Math.max(0,i-1)], q1 = pts[Math.min(n-1,i+1)], tz = (q1[1]-q0[1])/(Math.hypot(q1[0]-q0[0], q1[1]-q0[1]) || 1), s = Math.min(1, Math.max(0, (tz+0.3)/0.6));
           if(i>0) ph += Math.hypot(p[0]-q0[0], p[1]-q0[1])/(0.06*rw); mt = Math.max(mt,t);
           rad.push((0.005*rw+0.002)*(0.45+0.55*t)*thick); col.push([0.10+0.90*t, s*s*(3-2*s), 1, t]); fl.push([ph, 1, closed ? 0.5 : i/(n-1), closed ? 1-Math.abs(2*i/n-1) : i/(n-1)]); }
@@ -13259,7 +14000,201 @@ const EMO = (function(){
         notes.push(S.src==='nucleus' ? 'No magnetic field from the nucleus'+nuc+'.' : S.src==='electrons' ? (info.J===0 ? 'Electrons give no net magnetic field: the ground state has J = 0 or a closed shell.' : 'No magnetic field from the electrons.') : 'No magnetic field: no electronic moment (J = 0 or closed shell)'+nuc+'.');
       }
     }
+    if(S.map !== 'off'){
+      const E_ = []; for(let i=0;i<GR;i++) E_.push(Math.abs(eAt(c,i)));
+      stat.map = strengthMap(g, rW1, (x,y,z)=>{ const rw = Math.hypot(x,y,z); if(rw < rW0 || rw > rW1) return 0;
+        const fi = Math.min(GR-1.0001, Math.log(rw/rW0)/lq), i = fi|0, a = fi-i; if(S.mapq==='E') return E_[i]*(1-a)+E_[i+1]*a;
+        const fj = Math.min(GT-1.0001, Math.acos(Math.max(-1, Math.min(1, z/rw)))/(Math.PI/(GT-1))), j = fj|0, b = fj-j, m = (ii,jj)=>{ const v = bAt(c,(ii*GT+jj)*2); return Math.hypot(v[0],v[1]); };
+        return (m(i,j)*(1-b)+m(i,j+1)*b)*(1-a) + (m(i+1,j)*(1-b)+m(i+1,j+1)*b)*a; });
+    }
     return { g, stat, notes };
+  }
+
+  /* directions (+ radius) of sample points inside the excited (target) orbital, in the drawn standard-mode scene */
+  function exTargets(ex, count){
+    const orb = orbitalDefs(ex.to.l)[ex.to.orbitalIndex]; if(!orb) return [];
+    const p = sampleSubshellPoints(ex.to.n, ex.to.l, 400, orb), out = [], total = p.length/3, step = Math.max(1, Math.floor(total/count));
+    for(let i=0;i<total && out.length<count;i+=step){ const x = p[3*i], y = p[3*i+1], z = p[3*i+2], r = Math.hypot(x,y,z); if(r > 1e-6) out.push([x/r, y/r, z/r, r]); }
+    return out;
+  }
+
+  /* ---------------- True mode: field of the drawn wavefunction, at linear (real) scale ---------------- */
+  const TF = window.QATrueField;
+  function trueSample(el, ex){
+    const subs = ex ? ex.subs : el.config, extent = Math.max.apply(null, subs.map(s=>subshellOuterRadius(s.n,s.l)));
+    const D = TRUE_MODE.fieldData(el, subs, ex), A = shownA(el), iso = window.__isoNuc ? window.__isoNuc(el.Z, A) : null, anti = !!state.antimatter;
+    const I = iso && iso.sp ? EM.parseSpin(iso.sp) : 0, g = iso && iso.g!=null ? iso.g : 0;
+    const key = ['T', el.Z, A, anti?1:0, I, g, extent.toFixed(3), D.Rg.toFixed(4), D.ci, D.level, D.jj?1:0, S.src, S.spin, S.axis, S.applied, D.rec.done?1:0, D.rec.stages.correlation ? D.rec.stages.correlation.source || 'local' : '', ex ? ex.key + ':' + state.excitedOrb : ''].concat(D.all.map(o=>o.n+'.'+o.l+'.'+o.idx+'.'+o.occ.toFixed(3)+'.'+o.Z)).join('|');
+    let c = cache.get(key); if(c) return c;
+    /* spin and orbital moment carried by the drawn state */
+    const os = D.rec && D.rec.stages && D.rec.stages.openShells;
+    const lv = D.ci !== 'hund' && os && !os.closed && os.levels ? os.levels[Math.min(D.level, os.levels.length-1)] : null;
+    const open = o=>{ const q = subs.find(s=>s.n===o.n && s.l===o.l); return q && q.count > 0 && q.count < 2*(2*o.l+1); };
+    const B0 = +S.applied, zset = {}; let spin = D.all.map(()=>0), state_ = '', ci = null;
+    const unp = o=>Math.max(0, Math.min(o.occ, 2-o.occ)), fr = v=>Number.isInteger(v) ? String(v) : Math.round(2*v)+'/2';
+    const AXES = { auto:[0,0,1], '+z':[0,0,1], '-z':[0,0,-1], '+x':[1,0,0], '+y':[0,1,0] };
+    if(D.jj) state_ = 'No electronic B in the (j, m<sub>j</sub>) view: each drawn pair ±m<sub>j</sub> carries no net moment.';
+    else if(lv){
+      if(D.ci === 'mj' && lv.dm){
+        ci = [];
+        os.openSubs.forEach((q, i)=>{ const o = D.all.find(a=>a.n===q.n && a.l===q.l); if(o) ci.push(Object.assign({ l:q.l, R:r=>TrueCore.radialR(o.n, o.l, o.Z, r) }, lv.dm[i])); });
+        let Sz = 0, Lz = 0; ci.forEach(b=>b.up.forEach((u, k)=>{ Sz += 0.5*(u - b.dn[k]); Lz += (k - b.l)*(u + b.dn[k]); }));
+        state_ = 'B from the CI wavefunction itself (level M<sub>J</sub> = '+fr(os.mj)+'): exact one-electron current and spin density, ⟨S<sub>z</sub>⟩ = '+Sz.toFixed(3)+', ⟨L<sub>z</sub>⟩ = '+Lz.toFixed(3)+'. The M<sub>J</sub> axis is z; the spin state and direction choices do not apply.';
+      } else state_ = D.ci === 'mj' ? 'This level is degenerate in the computed block, so a single M<sub>J</sub> component is not defined: no electronic B is drawn.' : 'Spherical average over M<sub>J</sub>: the electrons carry no net magnetic field.';
+    } else {
+      const u = D.all.reduce((a,o)=>a + unp(o), 0), U = Math.round(u), bks = D.rec && D.rec.stages.correlation && D.rec.stages.correlation.spin;
+      const high = U/2, low = (U % 2)/2;
+      /* A multiplet's M_S components are degenerate and a field along the chosen axis selects the aligned one, so Auto draws M_S = S of the reported spin
+         (a TDDFT triplet reported as M_S = 0 is drawn as its M_S = +1 component; a singlet stays S = 0). */
+      const Sref = S.spin === 'high' ? high : S.spin === 'low' ? low : bks ? Math.min(high, bks.S) : high, exactSplit = Math.abs(Sref - high) < 1e-9;
+      let Ms = Sref;
+      if(U > 0) spin = D.all.map(o=>Ms*unp(o)/u);
+      const who = S.spin !== 'auto' ? 'your choice' : bks ? (bks.source === 'occupations' ? 'derived by your backend from the occupations (maximum multiplicity); it did not solve for spin' : 'reported by your backend: S = '+fr(bks.S)+', M<sub>S</sub> solved = '+fr(bks.Ms)+(Math.abs(bks.Ms) < bks.S ? '; the aligned M<sub>S</sub> = S component is drawn' : '')) : 'assumed Hund high spin: no backend spin report';
+      state_ = U === 0 ? 'All electrons paired: no electronic B without an applied field.' : 'Spin M<sub>S</sub> = '+fr(Ms)+' ('+who+')' + (Ms > 0 ? ' along '+(S.axis === 'auto' ? '+z' : S.axis).replace('-','−')+'.' : ': the spin density vanishes everywhere, so spins give no B.') +
+        (Ms > 0 && Ms < high ? (exactSplit ? ' S = U/2 is a maximal-spin multiplet, so every open orbital carries M<sub>S</sub>/U exactly.' : ' ⚠ S < U/2: how the spin splits between open orbitals depends on the spin coupling of the state, which a single set of occupations does not fix; the average over couplings is drawn. The M<sub>J</sub> view gives it exactly for a chosen level.') : '') + ' Real orbitals carry no orbital current.';
+      const openK = []; D.all.forEach(o=>{ if(open(o) && !openK.some(q=>q.n===o.n && q.l===o.l)) openK.push(o); });
+      const nOf = o=>subs.find(s=>s.n===o.n && s.l===o.l).count, one = openK.length === 1 ? openK[0] : null, inF = !!(B0 && S.src !== 'nucleus');
+      const ang = S.axis === 'auto' ? (inF ? [0,0,-1] : [0,0,1]) : AXES[S.axis], blockR = o=>r=>TrueCore.radialR(o.n, o.l, o.Z, r);
+      const sums = b=>{ let sz = 0, lz = 0; b.up.forEach((q, k)=>{ sz += 0.5*(q - b.dn[k]); lz += (k - b.l)*(q + b.dn[k]); }); return [sz, lz]; };
+      const subS = o=>{ const n2 = 2*o.l + 1, N = nOf(o); return (N <= n2 ? N : 2*n2 - N)/2; };
+      const zeroOpen = ()=>D.all.forEach((o, i)=>{ if(open(o)){ spin[i] = 0; zset[o.n+','+o.l] = 1; } });
+      /* spin-orbit constant estimate: zeta = (alpha^2/2) Z_eff <r^-3>, A = +-zeta/(2S) (sign flips past half filling) */
+      const zeta = o=>{ let s = 0, r = 1e-3; const h = 0.01; while(r < 250){ const v = TrueCore.radialR(o.n, o.l, o.Z, r); s += v*v*h; r *= 1 + h; } return 0.5*Math.pow(1/137.035999, 2)*o.Z*s*219474.63; };
+      if(inF && U > 0){
+        let done = false;
+        if(one && S.spin === 'auto' && S.axis === 'auto'){   // exact lowest state in the field: spin-orbit + Zeeman diagonalised over the whole (L, S) term
+          const N = nOf(one), Sg = subS(one), A = Sg > 0 ? (N <= 2*one.l + 1 ? 1 : -1)*zeta(one)/(2*Sg) : 0, b = TF.termState(one.l, N, { S:Sg, A, B:B0 });
+          if(b){ b.rho = true; b.R = blockR(one); ci = [b]; zeroOpen(); const q = sums(b);
+            state_ = 'Open shell in the '+B0+' T field along z: lowest state of the ground term <sup>'+(2*Sg + 1)+'</sup>L (L = '+b.L+'), from exact diagonalisation of spin-orbit (A ≈ '+A.toFixed(1)+' cm<sup>-1</sup>, estimated) plus Zeeman over the whole term, so mixing between its J levels is included: ⟨S<sub>z</sub>⟩ = '+q[0].toFixed(3)+', ⟨L<sub>z</sub>⟩ = '+q[1].toFixed(3)+'. Mixing with other terms and configurations is not included.'; done = true; } }
+        if(!done){   // constrained product state: lowest-Zeeman orbital pattern (M_L = -L) with the spin you set (Auto = along -z, the aligned state)
+          let Us = 0; const blocks = openK.map(o=>{ const N = nOf(o), n2 = 2*o.l + 1, nd = Math.min(N, n2), nu = N - nd, nm = new Array(n2).fill(0); for(let m = 0; m < nd; m++) nm[m]++; for(let m = 0; m < nu; m++) nm[m]++; Us += nm.filter(v=>v === 1).length; return { o, nm }; });
+          const per = Us > 0 ? Ms/Us : 0;
+          ci = blocks.map(q=>({ l:q.o.l, rho:true, R:blockR(q.o), up:q.nm, dn:q.nm.map(()=>0), flip:new Array(2*q.o.l).fill(0), sv:[0, 1, 2].map(k=>q.nm.map(v=>v === 1 ? per*ang[k] : 0)) })); zeroOpen();
+          let lz = 0; ci.forEach(b=>b.up.forEach((q, k)=>{ lz += (k - b.l)*q; }));
+          state_ = 'Open shells in the field: the orbital pattern of the lowest Zeeman state (M<sub>L</sub> = '+lz+') with the spin you set, M<sub>S</sub> = '+fr(Ms)+' along '+(ang[2] > 0 ? '+z' : ang[2] < 0 ? '−z' : ang[0] ? '+x' : '+y')+(S.spin === 'auto' && S.axis === 'auto' ? ' (several open subshells: one stretched determinant, L–S limit).' : ' (a constrained state you chose, not the energy minimum unless it is −z).') + (Ms > 0 && Ms < high ? ' ⚠ S < U/2: spin shared equally between singly occupied orbitals.' : '');
+        }
+      } else if(U > 0 && one && Ms > 0 && !exactSplit && S.axis !== '+x' && S.axis !== '+y' && !D.jj){   // S < U/2 without a field: the exact term state
+        const sg = ang[2] < 0 ? -1 : 1, b = TF.termState(one.l, nOf(one), { S:Ms, basis:true, sgn:sg });
+        if(b){ b.rho = true; b.R = blockR(one); ci = [b]; zeroOpen();
+          state_ = 'Exact term state for S = '+fr(Ms)+' ('+who+'): the density matrix of |L = '+b.L+', M<sub>L</sub> = '+b.L+'; S, M<sub>S</sub> = '+fr(sg*Ms)+'⟩ built in the full determinant space of the open subshell (L is the largest allowed for this S'+(b.degenerate > 1 ? '; several terms share this L and S, one representative is drawn' : '')+'). Charge, spin and orbital current all come from this one state.'; }
+      }
+    }
+    const atom = TF.create({ Z:el.Z, antimatter:anti, source:S.src, rMax:Math.max(60, 3*D.Rg), nuclearRadiusM:1.2e-15*Math.cbrt(A), nuclearI:I, nuclearG:g, ci, applied:S.src === 'nucleus' ? 0 : B0, spinAxis:AXES[S.axis],
+      orbs:D.all.map((o,i)=>({ R:r=>TrueCore.radialR(o.n, o.l, o.Z, r), ang:TrueCore.angularFn(o.l, o.idx), occ:zset[o.n+','+o.l] ? 0 : o.occ, l:o.l, spin:spin[i] })) });
+    let induced = false;
+    if(B0 && S.src !== 'nucleus'){
+      induced = true; const closedAll = !D.all.some(open);
+      state_ += (zset && Object.keys(zset).length ? '' : ' Applied field '+B0+' T along z.') + ' The diamagnetic current of the full, possibly non-spherical density is included in B; the applied uniform field itself is not drawn.' + (closedAll && atom.info.spherical ? ' Shielding at the nucleus: '+(-atom.B(0,0,0.5/el.Z/1e3)[2]/B0*1e6).toFixed(1)+' ppm.' : ' B at the nucleus includes the permanent moments, so it is not a shielding. Mixing with other terms and configurations (the rest of the Van Vleck response) is not included.');
+    }
+    const targets = D.all.map((o,i)=>({ o, i })).filter(q=>ex && q.o.n===ex.to.n && q.o.l===ex.to.l && q.o.slot===ex.to.orbitalIndex);
+    const co = D.rec && D.rec.stages && D.rec.stages.correlation;
+    c = { key, isTrue:true, ex, atom, D, induced, scale:extent/D.Rg, A, spin, targets:targets.map(q=>q.o), state:state_, nucMoment:I>0 && !!g, nucUnknown:I>0 && !g,
+      density: !D.rec.done ? 'Hartree–Fock orbitals (many-body stage still running)' : co && co.source === 'backend' ? 'correlated densities from your compute backend' : co && co.shells && co.shells.length ? 'built-in correlated densities' : 'self-consistent orbitals' };
+    cache.set(key, c); if(cache.size>12) cache.delete(cache.keys().next().value);
+    return c;
+  }
+
+  function buildTrue(c){
+    const g = new THREE.Group(), notes = [], stat = {}, Rg = c.D.Rg, sc = c.scale, dn = S.dens, thick = Math.pow(dn, -0.2)*S.thick, anti = !!state.antimatter;
+    const pointsOf = (o, n, seed)=>{ const p = TrueCore.sampleOrbital({ n:o.n, l:o.l, idx:o.idx, Z:o.Z }, Rg, n, seed, false).pos, out = []; for(let i=0;i<n;i++) out.push([p[3*i], p[3*i+1], p[3*i+2]]); return out; };
+    /* outermost occupied orbitals (largest <r>), where no excited orbital is singled out */
+    const outer = c.D.all.slice().sort((a,b)=>TrueCore.meanR(b.n,b.l,b.Z) - TrueCore.meanR(a.n,a.l,a.Z)).slice(0, 3);
+    const base = { rIn:0.012*Rg, rOut:1.1*Rg, hRel:0.08, hMin:0.005*Rg, steps:160 };
+    /* a line through seed p, ordered along the field direction */
+    const through = (field, p, o)=>{ const f = TF.trace(field, p, 1, o); if(f.closed) return f; const b = TF.trace(field, p, -1, o);
+      return { pts:b.pts.reverse().concat(f.pts.slice(1)), mag:b.mag.reverse().concat(f.mag.slice(1)), closed:false }; };
+    const BOHR_M = 5.29177210903e-11; let fluxE = 0, fluxB = 0;
+    /* equal-flux crossings of the z = 0 plane: each line carries the same share of the dominant-sign flux there, so line spacing is proportional to |B| */
+    const fluxPlane = n=>{
+      const M = 500, lo = 2e-3*Rg, hi = 1.1*Rg, h = Math.log(hi/lo)/M, rr = [], dphi = []; let pos = 0, neg = 0;
+      for(let i=0;i<M;i++){ const r = lo*Math.exp((i+0.5)*h), d = c.atom.B(r,0,0)[2]*2*Math.PI*r*r*h*BOHR_M*BOHR_M; rr.push(r); dphi.push(d); if(d > 0) pos += d; else neg -= d; }
+      const sg = pos >= neg ? 1 : -1, tot = Math.max(pos, neg); if(!(tot > 0) || !isFinite(tot)) return null;
+      const out = []; let acc = 0, j = 0;
+      for(let i=0;i<M && j<n;i++){ const d = Math.max(0, sg*dphi[i]); while(j < n && acc + d >= (j+0.5)/n*tot && d > 0){ const f = ((j+0.5)/n*tot - acc)/d; out.push(lo*Math.exp((i + f)*h)); j++; } acc += d; }
+      return out.length ? { r:out, total:tot } : null;
+    };
+    /* equal-flux mode adds no extra lines for an excited orbital: lines that pass through it (probability density at or above its median) are simply drawn thicker */
+    const markEx = lines=>{ if(S.space !== 'flux' || !c.targets.length) return;
+      const pr = c.targets.map(o=>{ const f = TrueCore.angularFn(o.l, o.idx), d = p=>{ const r = Math.hypot(p[0], p[1], p[2]) || 1e-9, v = TrueCore.radialR(o.n, o.l, o.Z, r)*f(p[0]/r, p[1]/r, p[2]/r); return v*v; }; const ds = pointsOf(o, 300, 71).map(d).sort((a, b)=>a - b); return { d, thr:ds[150] }; });
+      lines.forEach(L=>{ if(L.line.pts.some(p=>pr.some(q=>q.d(p) >= q.thr))) L.ex = true; }); };
+    const draw = (kind, lines)=>{
+      markEx(lines);
+      const all = []; lines.forEach(L=>L.line.mag.forEach(v=>all.push(v))); if(!all.length) return;
+      all.sort((a,b)=>a-b); const mx = all[all.length-1], w = S.scale==='abs' && !(kind==='B' && c.induced) ? WIN[kind] : [Math.max(all[Math.floor(all.length*0.02)], mx*1e-8), mx];
+      stat[kind] = { w, max:mx }; const tb = TB();
+      lines.forEach(L=>{
+        const P = L.line.pts, n = P.length; if(n < 6) return;
+        const pts = P.map(p=>[p[0]*sc, p[1]*sc, p[2]*sc]), rad = [], col = [], fl = [], floor = S.bright === 'exact' ? 0 : L.ex ? 0.55 : 0.22; let ph = 0;
+        for(let i=0;i<n;i++){
+          const p = pts[i], q0 = pts[Math.max(0,i-1)], q1 = pts[Math.min(n-1,i+1)], rw = Math.hypot(p[0],p[1],p[2]), t = floor + (1-floor)*tOf(L.line.mag[i], w);
+          const d = [q1[0]-q0[0], q1[1]-q0[1], q1[2]-q0[2]], dl = Math.hypot(d[0],d[1],d[2]) || 1;
+          const polar = kind==='E' ? (d[0]*p[0]+d[1]*p[1]+d[2]*p[2] >= 0 ? 1 : 0) : Math.min(1, Math.max(0, (d[2]/dl+0.3)/0.6));
+          if(i>0) ph += Math.hypot(p[0]-q0[0], p[1]-q0[1], p[2]-q0[2])/(0.06*rw + 0.02);
+          rad.push((0.0034*rw+0.0016*sc*Rg/13)*(0.45+0.55*t)*(L.ex ? 1.35 : 1)*thick); col.push([t, polar, kind==='E'?0:1, t]); fl.push([ph, 1, L.line.closed ? 0.5 : i/(n-1), i/(n-1)]);
+        }
+        tb.add(pts, rad, col, fl, L.line.closed);
+      });
+      const m = tb.mesh(); if(m) g.add(m);
+    };
+    if(S.E){
+      const lines = [], o = Object.assign({ minField:1e6 }, base);
+      const dirs = dirsFor(Math.max(10, Math.round(30*dn))), r0 = 0.03*Rg; let sE = 0;
+      dirs.forEach(d=>{ const p = [d[0]*r0, d[1]*r0, d[2]*r0], e = c.atom.E(p[0], p[1], p[2]); sE += e[0]*d[0] + e[1]*d[1] + e[2]*d[2]; lines.push({ line:through(c.atom.E, p, o) }); });
+      fluxE = Math.abs(4*Math.PI*Math.pow(r0*BOHR_M, 2)*sE/(dirs.length*dirs.length));
+      (S.space === 'flux' ? [] : c.targets.length ? c.targets : outer).forEach((orb, k)=>pointsOf(orb, Math.max(4, Math.round((c.targets.length ? 20 : 6)*dn)), 401+k).forEach(p=>lines.push({ line:through(c.atom.E, p, o), ex:c.targets.length>0 })));
+      draw('E', lines); if(stat.E && S.space === 'flux') stat.E.flux = fluxE;
+      if(!stat.E) notes.push('No electric field from this source.');
+    }
+    if(S.B){
+      const lines = [], o = Object.assign({}, base, { minField:c.induced ? 1e-11 : 1e-7, rIn:0, loop:true, steps:220 });
+      const add = (p, ex)=>{ if(Math.hypot(p[0],p[1],p[2]) > 1e-3*Rg){ const L = through(c.atom.B, p, o); if(L.pts.length >= 6) lines.push({ line:L, ex }); } };
+      const NS = Math.max(3, Math.round(6*Math.sqrt(dn))), NPHI = Math.max(4, Math.round(5*Math.sqrt(dn)));
+      const fp = S.space === 'flux' ? fluxPlane(NS*2) : null;
+      if(fp){ fp.r.forEach((r, i)=>{ for(let k=0;k<NPHI;k++){ const a = 2*Math.PI*(k + 0.5*(i&1) + 0.13)/NPHI; add([r*Math.cos(a), r*Math.sin(a), 0], false); } }); fluxB = fp.total/(fp.r.length*NPHI); }
+      else for(let i=0;i<NS;i++){ const r = 0.04*Rg*Math.pow(0.6/0.04, i/(NS-1)); for(let k=0;k<NPHI;k++){ const a = 2*Math.PI*(k + 0.5*(i&1) + 0.13)/NPHI; add([r*Math.cos(a), r*Math.sin(a), 0], false); } }
+      if(S.space !== 'flux') c.targets.forEach((orb, k)=>pointsOf(orb, Math.max(4, Math.round(10*dn)), 907+k).forEach(p=>add(p, true)));
+      if(c.induced && !fp && !lines.some(q=>q.ex)) for(let i=1;i<=5;i++) add([0.07*i*Rg, 0, 0.001*Rg], false);
+      draw('B', lines); if(stat.B && fp) stat.B.flux = fluxB;
+      if(!stat.B) notes.push('No magnetic field above 10<sup>-7</sup> T for this source and state.');
+    }
+    if(S.map !== 'off'){ const f = S.mapq === 'E' ? c.atom.E : c.atom.B, half = 1.05*Rg;
+      stat.map = strengthMap(g, half*sc, (x,y,z)=>{ const v = f(x/sc, y/sc, z/sc); return Math.hypot(v[0],v[1],v[2]); }); }
+    return { g, stat, notes };
+  }
+
+  /* Strength map: one plane through the nucleus, coloured by log10 |F| (no lifting, no interpolation of brightness). */
+  const MAPC = [[0,0,4],[40,11,84],[101,21,110],[159,42,99],[212,72,66],[245,125,21],[250,193,39],[252,255,164]];
+  function strengthMap(g, half, mag){
+    const N = 160, v = new Float64Array(N*N), ax = { xz:[[1,0,0],[0,0,1]], yz:[[0,1,0],[0,0,1]], xy:[[1,0,0],[0,1,0]] }[S.map];
+    for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const a = (2*(i+0.5)/N-1)*half, b = (2*(j+0.5)/N-1)*half; v[j*N+i] = mag(a*ax[0][0]+b*ax[1][0], a*ax[0][1]+b*ax[1][1], a*ax[0][2]+b*ax[1][2]); }
+    const sorted = Array.from(v).filter(x=>x>0).sort((a,b)=>a-b); if(!sorted.length) return null;
+    const hi = sorted[Math.floor(sorted.length*0.995)], lo = Math.max(sorted[Math.floor(sorted.length*0.01)], hi*1e-8);
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N);
+    for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t = EM.logNorm(v[j*N+i], lo, hi)*(MAPC.length-1), k = Math.min(MAPC.length-2, t|0), f = t-k, p = ((N-1-j)*N+i)*4;
+      for(let q=0;q<3;q++) im.data[p+q] = MAPC[k][q]*(1-f)+MAPC[k+1][q]*f; im.data[p+3] = Math.hypot((i+0.5)/N-0.5, (j+0.5)/N-0.5) <= 0.5 ? 255 : 0; }
+    x.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(cv), geo = new THREE.BufferGeometry(), P = [];
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(q=>{ for(let k=0;k<3;k++) P.push((q[0]*ax[0][k]+q[1]*ax[1][k])*half); });
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P),3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2)); geo.setIndex([0,1,2,0,2,3]);
+    const m = new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:1, side:THREE.DoubleSide, depthWrite:false, depthTest:false }), mesh = new THREE.Mesh(geo, m);
+    mesh.renderOrder = 999; g.add(mesh); mapRes.push(tex, geo, m);
+    return { lo, hi };
+  }
+  const mapLegend = st=>st.map ? '<span class="emsw" style="width:90px;background:linear-gradient(90deg,'+MAPC.map(c=>'rgb('+c.join(',')+')').join(',')+')"></span> Map |'+S.mapq+'| on '+S.map.split('').join('–')+' plane, log scale: '+st.map.lo.toExponential(1)+' to '+st.map.hi.toExponential(1)+' '+(S.mapq==='E'?'V/m':'T') : '';
+
+  function paintTrue(c, out, el){
+    const h = [], anti = state.antimatter, ex = c.ex;
+    h.push('<b>'+(anti?'Anti-':'')+el.name+'-'+c.A+'</b> · True-mode field' + (ex ? ' · excited '+ex.from.n+'spdfg'[ex.from.l]+'→'+ex.to.n+'spdfg'[ex.to.l] : ''));
+    if(out.stat.E) h.push('<span class="emsw" style="background:linear-gradient(90deg,#d9198c,#ff7318,#fff25c)"></span><span class="emsw" style="background:linear-gradient(90deg,#3340ff,#00bfff,#8cfff2)"></span> E field lines, outward / inward · '+sci(out.stat.E.w[0])+'–'+sci(out.stat.E.w[1])+' V/m');
+    if(out.stat.B) h.push('<span class="emsw" style="background:linear-gradient(90deg,#00bf73,#40ff66,#bfffcc)"></span><span class="emsw" style="background:linear-gradient(90deg,#591fff,#cc40ff,#ff8cf2)"></span> B field lines, up / down along z · '+sci(out.stat.B.w[0])+'–'+sci(out.stat.B.w[1])+' T');
+    h.push('<i>Computed from the drawn orbitals ('+c.density+'): Poisson solved by multipoles up to l = 8, linear scale, same axes as the cloud; '+c.atom.info.electrons.toFixed(2)+' electrons.' + (ex ? ' Thicker lines pass through the excited orbital.' : '') + ' '+(S.bright==='exact' ? 'Line brightness is exactly log field strength.' : 'Weak lines are lifted so they stay visible.')+' Line spacing does not encode strength: use the strength map for that.</i>');
+    if(S.space === 'flux' && ((out.stat.E && out.stat.E.flux) || (out.stat.B && out.stat.B.flux))){ const f = v=>v.toExponential(2).replace('e-','×10⁻').replace('e+','×10');
+      h.push('<i>Line spacing follows strength (equal flux per line): where lines crowd together the field is stronger.' + (out.stat.E && out.stat.E.flux ? ' Each E line carries '+f(out.stat.E.flux)+' V·m.' : '') + (out.stat.B && out.stat.B.flux ? ' Each B line carries '+f(out.stat.B.flux)+' Wb (flux through the z = 0 plane, inside the drawn region).' : '') + (c.targets.length ? ' Thicker lines pass through the excited orbital; none are added, so spacing still follows strength.' : '') + '</i>'); }
+    if(out.stat.map) h.push(mapLegend(out.stat));
+    h.push('<i>'+c.state+'</i>');
+    if(c.nucUnknown) h.push('<i>Nuclear magnetic moment not tabulated for this isotope: nuclear B omitted.</i>');
+    out.notes.forEach(n=>h.push('<b>'+n+'</b>'));
+    legend.innerHTML = h[0] + '<span class="em-more">details ▾</span><span class="em-det"><br>' + h.slice(1).join('<br>') + '</span>'; legend.style.display = '';
   }
 
   const sci = v=>{ const e = Math.floor(Math.log10(v)); return '10<sup>'+e+'</sup>'; };
@@ -13269,14 +14204,16 @@ const EMO = (function(){
     if(out.stat.E) h.push('<span class="emsw" style="background:linear-gradient(90deg,#d9198c,#ff7318,#fff25c)"></span><span class="emsw" style="background:linear-gradient(90deg,#3340ff,#00bfff,#8cfff2)"></span> E · radial rays + shell rings, flowing outward / inward · '+sci(out.stat.E.w[0])+'–'+sci(out.stat.E.w[1])+' V/m');
     if(out.stat.B) h.push('<span class="emsw" style="background:linear-gradient(90deg,#00bf73,#40ff66,#bfffcc)"></span><span class="emsw" style="background:linear-gradient(90deg,#591fff,#cc40ff,#ff8cf2)"></span> B · closed field-line ribbons, flow follows B (green up, violet down) · '+sci(out.stat.B.w[0])+'–'+sci(out.stat.B.w[1])+' T');
     h.push('<i>'+(S.scale==='abs'?'Absolute log scale: brightness and thickness track field strength':'Auto scale: top 6 decades of what is shown')+' · density '+S.dens.toFixed(1)+'× · thickness '+S.thick.toFixed(2).replace(/0$/,'')+'×'+(S.neon>0.01?' · neon '+Math.round(S.neon*100)+'%':'')+'. Radial axis is compressed to fit the nucleus and shells in one view.</i>');
-    if(state.excited) h.push('<i>Fields are for the ground state (excited states are not modelled).</i>');
+    if(c.ex) h.push('<i>Excited '+c.ex.from.n+'spdfg'[c.ex.from.l]+'→'+c.ex.to.n+'spdfg'[c.ex.to.l]+' configuration. Highlighted lines run into the excited orbital. Standard mode is a spherical E / axial B model; turn on True mode for the field of the orbital shapes.</i>');
     if(info.nuclearSpinI>0 && !info.nuclearMomentKnown) h.push('<i>Nuclear magnetic moment not tabulated for this isotope: nuclear B omitted.</i>');
+    if(out.stat.map) h.push(mapLegend(out.stat));
+    if(S.spin!=='auto' || S.axis!=='auto' || S.applied!=='0') h.push('<i>Spin state, spin direction and applied field act in True mode only.</i>');
     out.notes.forEach(n=>h.push('<b>'+n+'</b>'));
     legend.innerHTML = h[0] + '<span class="em-more">details ▾</span><span class="em-det"><br>' + h.slice(1).join('<br>') + '</span>'; legend.style.display = '';
   }
 
   function drop(){ if(group && group.parent) group.parent.remove(group); }
-  function free(){ drop(); geos.forEach(g=>g.dispose()); geos = []; group = null; cur = null; }
+  function free(){ drop(); geos.forEach(g=>g.dispose()); geos = []; mapRes.forEach(o=>o.dispose()); mapRes = []; group = null; cur = null; }
 
   function refresh(){
     picker.style.display = S.on ? '' : 'none';
@@ -13289,10 +14226,12 @@ const EMO = (function(){
     }
     const el = ELEMENT_BY_Z[state.Z]; let c;
     try{
-      c = sampleFor(el);
-      const sig = [c.key, S.E, S.B, S.src, S.scale, S.dens, S.thick].join('#');
-      if(group && cur && cur.sig===sig){ attachLive(group); paint(c, cur.out, el); return; }   // render() detaches the group; reuse it
-      free(); const out = build(c); group = out.g; cur = { sig, out }; attachLive(group); paint(c, out, el);
+      const ex = excitedNow(el), isTrue = !!(state.trueMode && TF);
+      c = isTrue ? trueSample(el, ex) : sampleFor(el, ex);
+      const show = isTrue ? paintTrue : paint;
+      const sig = [c.key, S.E, S.B, S.src, S.scale, S.dens, S.thick, S.bright, S.map, S.mapq, S.space].join('#');
+      if(group && cur && cur.sig===sig){ attachLive(group); show(c, cur.out, el); return; }   // render() detaches the group; reuse it
+      free(); const out = isTrue ? buildTrue(c) : build(c); group = out.g; cur = { sig, out }; attachLive(group); show(c, out, el);
     }catch(err){ console.error('[EM field]', err); free(); legend.innerHTML = '<i>EM field could not be computed for this atom.</i>'; legend.style.display = ''; }
   }
 
