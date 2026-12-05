@@ -347,7 +347,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);}
 /* 2,400 years */
 .bigyears{position:relative;overflow:hidden;display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap;padding:38px 34px;margin-bottom:70px;}
 .bigyears::before{content:'';position:absolute;left:-10%;top:-40%;width:70%;height:180%;background:radial-gradient(ellipse,rgba(255,85,0,.16),transparent 65%);pointer-events:none;}
-.bigyears b{position:relative;font-family:var(--display);font-weight:700;line-height:.82;letter-spacing:.02em;font-size:clamp(4.2rem,15vw,9.5rem);background:linear-gradient(90deg,var(--cx),var(--cx2),var(--cx3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(255,85,0,.45));font-variant-numeric:tabular-nums;}
+.bigyears b{position:relative;font-family:var(--display);font-weight:700;line-height:.82;letter-spacing:.02em;font-size:clamp(2.8rem,9vw,5rem);background:linear-gradient(90deg,var(--cx),var(--cx2),var(--cx3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(255,85,0,.45));font-variant-numeric:tabular-nums;}
 .bigyears span{position:relative;font-size:.72rem;line-height:1.9;color:var(--mid);max-width:340px;padding-bottom:6px;}
 .timeline{list-style:none;position:relative;}
 .timeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--cx-40) 5%,var(--cx-40) 95%,transparent);}
@@ -366,7 +366,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);}
 .tl-card p{font-size:.66rem;line-height:1.8;color:var(--mid);}
 .tl.now .tl-yr{font-size:1.9rem;}
 @media(max-width:780px){
-  .timeline::before{left:5px;}
+  .timeline::before{left:5px;width:2px;}
   .tl,.tl:nth-child(even){width:100%;margin-left:0;padding:0 0 22px 32px;}
   .tl::before,.tl:nth-child(even)::before{left:1px;right:auto;}
 }
@@ -460,7 +460,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);}
 .qn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px;}
 .qn{padding:20px 18px;transition:border-color .2s,background .2s;}
 .qn:hover{border-color:var(--cx-40);background:var(--glass-bg-hi);}
-.qn b{display:block;font-family:var(--display);font-weight:700;font-size:2.4rem;line-height:1;color:var(--cx);text-shadow:0 0 18px rgba(255,85,0,.4);margin-bottom:8px;}
+.qn b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,2.4vw,1.9rem);line-height:1.1;color:var(--cx);text-shadow:0 0 18px rgba(255,85,0,.4);margin-bottom:8px;}
 .qn h3{font-family:var(--display);font-weight:700;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
 .qn p{font-size:.64rem;line-height:1.8;color:var(--mid);}
 .shape-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--glass-border);border:1px solid var(--glass-border);border-radius:12px;overflow:hidden;box-shadow:var(--glass-shadow);margin-bottom:16px;}
@@ -731,6 +731,7 @@ html[data-theme="glass"] ::selection{background:var(--cx-40);}
 
 /* ---- type: system font, sentence case, no wide tracking ---- */
 html[data-theme="glass"] :where(body *){letter-spacing:0;text-transform:none;}
+html[data-theme="glass"] #cta h2,html[data-theme="glass"] td:first-child,html[data-theme="glass"] #jump-menu .jm-launch b{text-transform:none;letter-spacing:0;}
 html[data-theme="glass"] :where(h1,h2,h3,h4,.story-h,.axes-note,.brand){letter-spacing:-.02em;}
 html[data-theme="glass"] :where(p,li,dd,.vcap){font-size:.8rem;line-height:1.6;}
 html[data-theme="glass"] :where(td){font-size:.74rem;}
@@ -795,7 +796,13 @@ html[data-theme="glass"] .hero-fade,html[data-theme="glass"] #cta::before,
 html[data-theme="glass"] .bigyears::before,html[data-theme="glass"] #quotes-wrap::after{display:none;}
 html[data-theme="glass"] h1 .g,html[data-theme="glass"] .bigyears b,html[data-theme="glass"] #cta h2 span{background:none;-webkit-background-clip:initial;background-clip:initial;-webkit-text-fill-color:var(--cx2);color:var(--cx2);filter:none;text-shadow:var(--glow-text);}
 html[data-theme="glass"] #progress{background:var(--cx);box-shadow:var(--glow-sm);}
-html[data-theme="glass"] .timeline::before{background:var(--glass-border);}
+html[data-theme="glass"] .timeline::before{width:2px;margin-left:-1px;background:linear-gradient(to bottom,transparent,var(--cx-40) 3%,var(--cx-40) 97%,transparent);}
+html[data-theme="glass"] .timeline::before{background:linear-gradient(to bottom,transparent,var(--cx2) 3%,var(--cx2) 97%,transparent);box-shadow:0 0 8px var(--cx),0 0 18px var(--cx-40);}
+html[data-theme="glass"] .tl::before{border-color:var(--cx2);background:var(--cx-40);box-shadow:0 0 8px var(--cx-40),0 0 14px var(--cx-18);}
+html[data-theme="glass"] .tl.on::before{background:var(--cx);box-shadow:0 0 10px var(--cx),0 0 22px var(--cx);}
+.timeline::before{box-shadow:0 0 8px var(--cx),0 0 18px var(--cx-40);}
+.tl::before{box-shadow:0 0 8px var(--cx-40);}
+@media(max-width:780px){html[data-theme="glass"] .timeline::before{margin-left:0;left:5px;}}
 html[data-theme="glass"] .vbar i u{background:var(--cx);}
 html[data-theme="glass"] .rrange{background:var(--cx);box-shadow:var(--glow-sm);}
 html[data-theme="glass"] .el.sel{background:var(--cx-18);border-color:var(--cx);box-shadow:var(--glow-sm);}
@@ -879,7 +886,7 @@ html:root nav .nav-right{flex:0 0 auto;min-width:0;}
   </div>
   <div class="nav-right">
     <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-checked="true" aria-label="Glass theme"><span class="tt-label">Glass</span><span class="sw" aria-hidden="true"></span></button>
-    <a href="simulation.html" class="nav-cta">LAUNCH →</a>
+    <a href="simulation.html" class="nav-cta">LAUNCH ▸</a>
     <button type="button" class="nav-menu" id="jump-btn" aria-label="Jump to a section" aria-haspopup="true" aria-expanded="false" aria-controls="jump-menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><g class="ic-bars"><line class="b1" x1="4" y1="6" x2="20" y2="6"/><line class="b2" x1="4" y1="12" x2="20" y2="12"/><line class="b3" x1="4" y1="18" x2="20" y2="18"/></g></svg>
     </button>

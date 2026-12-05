@@ -1553,8 +1553,8 @@ html:root .ti-body sub,html:root .ti-body sup,html:root #toolbar .cnote sub,html
 
 /* ---- 2. option groups: one rhythm everywhere (label 18px above, 8px to its chips) ---- */
 html:root #toolbar .cnote:has(+ .ex-chips),html:root #toolbar .cnote:has(+ .cline),html:root #toolbar .cnote:has(+ input[type=range]){
-  margin:20px 0 8px;font-family:var(--display);font-weight:700;font-size:.66rem;letter-spacing:.16em;line-height:1.3;
-  text-transform:uppercase;color:var(--cx2);max-width:none;}
+  margin:18px 0 8px;font-family:var(--prose);font-weight:600;font-size:.8rem;letter-spacing:0;line-height:1.35;
+  text-transform:none;color:var(--hi);max-width:none;}
 html:root #toolbar .cnote:has(+ .ex-chips) b,html:root #toolbar .cnote:has(+ input[type=range]) b{color:var(--hi);letter-spacing:.04em;font-family:var(--mono);}
 html:root #toolbar :is(#true-picker,#hard-picker,#em-picker,#ex-picker)>:is(.cnote:has(+ .ex-chips),.cnote:has(+ input[type=range])):first-child{margin-top:4px;}
 html:root #true-vol-only{margin-top:6px;}
@@ -1573,6 +1573,19 @@ html:root #true-info .ti-bar{width:100%;box-sizing:border-box;}
 /* chips: calmer type, even height */
 html:root .exchip{font-family:var(--prose);font-size:.74rem;font-weight:500;letter-spacing:0;min-height:36px;padding:0 11px;}
 @media(pointer:coarse){html:root .exchip{min-height:42px;}}
+
+/* ---- EM panel: collapsible groups, full-width segmented rows ---- */
+html:root #toolbar #em-picker .em-grp{margin:8px 0 0;border:1px solid var(--tidy-line);border-radius:14px;background:rgba(255,255,255,.035);padding:0 12px;}
+html:root #toolbar #em-picker .em-grp[open]{padding-bottom:14px;}
+html:root #toolbar #em-picker .em-grp>summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;cursor:pointer;list-style:none;
+  font-family:var(--prose);font-size:.84rem;font-weight:700;color:var(--hi);-webkit-tap-highlight-color:transparent;}
+html:root #toolbar #em-picker .em-grp>summary::-webkit-details-marker{display:none}
+html:root #toolbar #em-picker .em-grp>summary::after{content:"";width:7px;height:7px;margin-right:3px;border-right:2px solid var(--mid);border-bottom:2px solid var(--mid);transform:rotate(45deg);transition:transform .15s;}
+html:root #toolbar #em-picker .em-grp[open]>summary::after{transform:rotate(225deg);}
+html:root #toolbar #em-picker .em-grp>summary+.cnote{margin-top:2px;}
+html:root #toolbar #em-picker .ex-chips>.exchip{flex:1 1 auto;box-shadow:none;}
+html:root #toolbar #em-picker .ex-chips+.cnote:not(:has(+ .ex-chips)):not(:has(+ .cline)){margin-top:6px;}
+#em-picker .ex-chips[data-g="map"]:has([data-k="off"].on)+.ex-chips[data-g="mapq"]{display:none;}
 
 /* ---- 3. one look for every collapsible bar ---- */
 html:root #true-info .ti-bar,html:root #bk-box,html:root #true-about{
@@ -1660,6 +1673,115 @@ html:root .tbtn .tl{letter-spacing:.06em;line-height:1.2;}
 html:root .tg-h{margin-top:20px;}
 html:root .tg-h:first-of-type{margin-top:10px;}
 @media(max-width:900px){html:root #toolbar{gap:10px;}}
+</style>
+<style id="qa-em-ux">
+/* EM field panel. Built from the same tokens as the tool cards, Cloud & Zoom drawer, mode switch and sliders, so it follows both themes
+   (Classic/ember: Rajdhani, orange gradients. Glass: SF, flat blue, glow). Colours, radii and fonts all come from the theme variables. */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker){--em-on:var(--cx-btn,var(--cx))}
+#em-picker{display:flex;flex-direction:column;gap:8px;padding:2px 0 12px}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card{margin:0;padding:0;overflow:hidden;border-radius:var(--r-card,13px);border:1px solid var(--g-line-soft);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .2s var(--ease,ease),background .2s var(--ease,ease)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card[open]{border-color:var(--cx-40);background:linear-gradient(160deg,var(--cx-18),var(--cx-08))}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card>summary{display:grid;grid-template-columns:36px 1fr auto;column-gap:12px;align-items:center;min-height:54px;padding:8px 14px 8px 8px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card>summary::-webkit-details-marker{display:none}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card>summary::after{content:"";width:8px;height:8px;margin-right:4px;border-right:2px solid var(--cx2);border-bottom:2px solid var(--cx2);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s var(--ease,ease)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+@media(hover:hover){:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card:not([open]):hover{border-color:var(--cx-40)}}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-ti{width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:10px;color:var(--cx2);background:rgba(255,255,255,.06);border:1px solid var(--g-line-soft);
+  transition:background .2s var(--ease,ease),color .2s var(--ease,ease)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card[open] .em-ti{background:var(--cx-40);color:#fff}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-t b{font-family:var(--display);font-weight:700;font-size:.84rem;letter-spacing:.1em;line-height:1.15;color:var(--hi);text-transform:uppercase}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-t small{font-family:var(--prose,var(--sf,system-ui));font-size:.7rem;line-height:1.35;letter-spacing:.02em;color:var(--lo)}
+/* settings well, same as the Cloud & Zoom drawer */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-body{margin:0 8px 8px;padding:2px 14px;border-radius:var(--r-card,13px);background:var(--g-well);border:1px solid var(--g-line-soft);box-shadow:inset 0 2px 10px rgba(0,0,0,.28)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-row{display:flex;flex-direction:column;gap:9px;margin:0;padding:14px 0;border-top:0}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-row+.em-row,:is(#em-picker,#hard-picker,#true-picker,#ex-picker) #true-vol-only{border-top:1px solid var(--g-line-soft)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-note{padding:12px 0}
+html:root #true-vol-only{margin:0;padding:0}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-lab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-label,.68rem);letter-spacing:.18em;line-height:1.3;color:var(--mid);text-transform:uppercase}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-hint{margin:0;max-width:none;font-family:var(--prose,var(--sf,system-ui));font-size:.72rem;line-height:1.5;letter-spacing:.02em;color:var(--lo)}
+/* value pill: same as the density / zoom pills */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-val{display:inline-block;min-width:54px;padding:3px 10px;border-radius:999px;text-align:center;font-family:var(--mono);font-weight:400;font-size:.68rem;letter-spacing:.04em;text-transform:none;color:var(--cx3);background:var(--cx-08);border:1px solid var(--cx-18)}
+/* pick one: segmented control, same as the mode switch */
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:0;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--g-line-soft);box-shadow:inset 0 1px 4px rgba(0,0,0,.3)}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg>.exchip{flex:none;min-width:0;height:auto;min-height:38px;padding:0 6px;border:0;border-radius:9px;background:transparent;background-image:none;box-shadow:none;
+  color:var(--lo);font-family:var(--prose,var(--sf,system-ui));font-size:.76rem;font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background .2s var(--ease,ease),color .2s var(--ease,ease),box-shadow .2s var(--ease,ease)}
+@media(pointer:coarse){html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg>.exchip{min-height:42px}}
+@media(hover:hover){html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg>.exchip:not(.on):hover{background:rgba(255,255,255,.07);color:var(--hi)}}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg>.exchip.on{background:linear-gradient(135deg,var(--cx),var(--cx2));color:#fff;font-weight:600;box-shadow:0 3px 12px var(--cx-40)}
+html[data-theme="glass"]:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg{background:rgba(120,120,128,.24);border-color:transparent;box-shadow:none}
+html[data-theme="glass"]:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-seg>.exchip.on{background:var(--cx-btn);background-image:none;box-shadow:var(--glow-sm)}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .exchip:focus-visible{outline:2px solid var(--cx2);outline-offset:1px}
+/* switch on or off: rows with the same switch as the tool cards */
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog{display:flex;flex-direction:column;gap:8px}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border-radius:12px;text-align:left;
+  background:rgba(255,255,255,.05);background-image:none;border:1px solid var(--g-line-soft);box-shadow:none;color:var(--mid);font-family:var(--prose,var(--sf,system-ui));font-size:.82rem;font-weight:600;letter-spacing:0;
+  transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease),color .2s var(--ease,ease)}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip::after{content:"";margin-left:auto;flex:none;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.2) radial-gradient(circle at 10px 50%,#fff 7px,transparent 7.5px);transition:background .2s}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip.on{background:linear-gradient(160deg,var(--cx-18),var(--cx-08));background-image:linear-gradient(160deg,var(--cx-18),var(--cx-08));border-color:var(--cx2);color:var(--hi)}
+html:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip.on::after{background:var(--cx) radial-gradient(circle at 24px 50%,#fff 7px,transparent 7.5px)}
+html[data-theme="glass"]:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip{background:var(--glass-bg);background-image:none}
+html[data-theme="glass"]:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip.on{background:var(--glass-bg-hi);background-image:none;border-color:var(--cx-40)}
+html[data-theme="glass"]:root #toolbar :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-tog>.exchip.on::after{background:var(--cx-btn) radial-gradient(circle at 24px 50%,#fff 7px,transparent 7.5px);box-shadow:var(--glow-sm)}
+.em-dot{width:10px;height:10px;border-radius:50%;flex:none;opacity:.55;transition:opacity .2s,box-shadow .2s}
+.em-dot.e{background:linear-gradient(135deg,#ff7318,#00bfff)}.em-dot.b{background:linear-gradient(135deg,#40ff66,#cc40ff)}
+.exchip.on .em-dot{opacity:1;box-shadow:0 0 8px rgba(255,255,255,.45)}
+/* map quantity only matters once a plane is chosen */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-row:has(.ex-chips[data-g="map"] .exchip[data-k="off"].on)+.em-mapq{display:none}
+/* sliders keep the app's own track, fill and thumb; only the layout is set here */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-sl .cline{display:flex;align-items:center;gap:10px;margin:0}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-sl input[type=range]{flex:1;min-width:0;margin:0}
+@media(pointer:coarse){:is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-sl .cbtn{min-width:44px;height:44px}}
+/* legend card */
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) #em-legend.inline{margin:0;padding:14px 16px;border-radius:var(--r-card,13px);border:1px solid var(--g-line-soft);background:var(--g-well);box-shadow:inset 0 2px 10px rgba(0,0,0,.28);
+  font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;line-height:1.65;letter-spacing:0;color:var(--mid)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) #em-legend.inline b{color:var(--hi)}
+:is(#em-picker,#hard-picker,#true-picker,#ex-picker) #em-legend .emsw{width:26px;height:8px;border-radius:4px;margin-right:5px;border:0}
+/* Glass: tool-card surface and radius */
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card{background:var(--glass-bg);border-color:var(--glass-border);border-radius:16px;box-shadow:none}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card[open]{background:var(--glass-bg-hi);border-color:var(--cx-40)}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-card[open] .em-ti{background:var(--cx-btn);box-shadow:var(--glow-sm)}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-ti{background:rgba(120,120,128,.24);border-color:transparent}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-t b{font-size:.92rem;font-weight:600;letter-spacing:0;text-transform:none}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-t small{font-size:.72rem}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-lab{font-size:.78rem;font-weight:600;letter-spacing:0;text-transform:none}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-body,html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) #em-legend.inline{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:14px;box-shadow:none}
+html[data-theme="glass"] :is(#em-picker,#hard-picker,#true-picker,#ex-picker) .em-val{background:var(--cx-08);border-color:var(--cx-18)}
+
+.nc{font-style:normal;text-transform:none}
+#em-picker .em-seg[data-g="q"]>.exchip,:is(#true-picker) .em-seg[data-g="q"]>.exchip{font-size:.72rem;padding:0 2px}
+/* Hard, True and Excited-state options: one settings well with the same rows, labels, segments, chips, sliders and hints */
+:is(#hard-picker,#true-picker,#ex-picker){box-sizing:border-box;margin:0 0 4px;padding:2px 14px!important;border-radius:var(--r-card,13px);background:var(--g-well);border:1px solid var(--g-line-soft);box-shadow:inset 0 2px 10px rgba(0,0,0,.28)}
+html[data-theme="glass"] :is(#hard-picker,#true-picker,#ex-picker){background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:14px;box-shadow:none}
+/* many or changing options: wrapped chips, same look as the Cloud & Zoom buttons */
+html:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg){display:flex;flex-wrap:wrap;gap:8px;margin:0}
+html:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip{flex:0 1 auto;min-height:38px;padding:0 13px;border-radius:var(--r-ctl,10px);border:1px solid var(--g-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:none;color:var(--mid);font-family:var(--prose,var(--sf,system-ui));font-size:.76rem;font-weight:500;letter-spacing:0}
+html:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip.on{border-color:transparent;color:#fff;font-weight:600;background:linear-gradient(135deg,var(--cx),var(--cx2));box-shadow:0 3px 12px var(--cx-40)}
+html:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip.forb{border-style:dashed}
+html[data-theme="glass"]:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip{background:var(--glass-bg-hi);border-color:var(--glass-border)}
+html[data-theme="glass"]:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip.on{background:var(--cx-btn);background-image:none;box-shadow:var(--glow-sm)}
+@media(pointer:coarse){html:root #toolbar :is(#hard-picker,#true-picker,#ex-picker) .ex-chips:not(.em-seg)>.exchip{min-height:42px}}
+/* long option names: stacked full-width segments */
+html:root #toolbar :is(#hard-picker,#true-picker) .em-seg.em-stack{grid-auto-flow:row}
+html:root #toolbar :is(#hard-picker,#true-picker) .em-seg.em-stack>.exchip{justify-content:flex-start;text-align:left;padding:0 12px}
+/* sliders and stray notes */
+:is(#hard-picker,#true-picker) .em-row>input[type=range]{width:100%;margin:0;height:28px}
+:is(#hard-picker,#true-picker,#ex-picker) .cnote{margin:0;padding:10px 0;font-size:.72rem;line-height:1.5;letter-spacing:.02em;color:var(--lo);max-width:none}
+:is(#hard-picker,#true-picker,#ex-picker) .cnote:empty{display:none}
+#ex-picker #ex-lab,#ex-picker #ex-orb-h{margin:14px 0 9px;padding:0;font-family:var(--display);font-weight:700;font-size:var(--fs-label,.68rem);letter-spacing:.18em;text-transform:uppercase;color:var(--mid)}
+#ex-picker #ex-orb-h{margin-top:16px;border:0}
+html[data-theme="glass"] #ex-picker #ex-lab,html[data-theme="glass"] #ex-picker #ex-orb-h{font-size:.78rem;font-weight:600;letter-spacing:0;text-transform:none}
+#ex-picker #ex-note{padding:10px 0 12px}
+/* True mode footer stack (status, Calculation details, Compute backend, About): one 10px gap between cards, no stacked margins or padding */
+html:root #toolbar #true-picker{padding-bottom:14px!important}
+html:root #toolbar #true-picker>:is(#true-info,#true-status){margin:0;padding:0;line-height:1.5}
+html:root #toolbar #true-picker>#true-status:not(:empty){margin:10px 0 0;font-size:.72rem;color:var(--lo)}
+html:root #toolbar #true-picker #true-info .ti-bar{margin:10px 0 0}
+html:root #toolbar #true-picker>:is(#bk-box,#true-about){margin:10px 0 0;padding:0}
 </style>
 </head>
 <body>
@@ -1759,15 +1881,23 @@ html:root .tg-h:first-of-type{margin-top:10px;}
     <button class="tbtn tg" id="btn-surface" type="button"><svg class="ti" aria-hidden="true"><use href="#i-surface"/></svg><span class="tl">Surface mode</span><small class="td">Draw orbital surfaces</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-hard" type="button"><svg class="ti" aria-hidden="true"><use href="#i-hard"/></svg><span class="tl">Hard mode</span><small class="td">Smooth heatmap surfaces</small><span class="dot"></span></button>
     <div id="hard-picker" role="group" aria-label="Hard mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
-      <div class="cnote">Reveal</div>
-      <div class="ex-chips" data-g="view"><button type="button" class="exchip" data-k="0" aria-pressed="false">Solid</button><button type="button" class="exchip" data-k="1" aria-pressed="false">Cutaway</button><button type="button" class="exchip" data-k="2" aria-pressed="false">Half</button><button type="button" class="exchip on" data-k="3" aria-pressed="true">Glass</button></div>
-      <div class="cnote">Layers (tap to show / hide)</div>
+      <div class="em-row">
+      <div class="em-lab">Reveal</div>
+      <div class="ex-chips em-seg" data-g="view"><button type="button" class="exchip" data-k="0" aria-pressed="false">Solid</button><button type="button" class="exchip" data-k="1" aria-pressed="false">Cutaway</button><button type="button" class="exchip" data-k="2" aria-pressed="false">Half</button><button type="button" class="exchip on" data-k="3" aria-pressed="true">Glass</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Layers (tap to show / hide)</div>
       <div class="ex-chips" id="hard-layers" data-g="layer"></div>
-      <div class="cnote">Shells shown: <b id="hard-peel-v">All</b></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab"><span>Shells shown</span><b id="hard-peel-v" class="em-val">All</b></div>
       <input type="range" id="hard-peel" min="1" max="7" step="1" value="7" style="width:100%;accent-color:var(--cx)" aria-label="Number of shells shown">
-      <div class="cnote">Colour theme</div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Colour theme</div>
       <div class="ex-chips" data-g="theme"><button type="button" class="exchip on" data-k="prism" aria-pressed="true">Prism</button><button type="button" class="exchip" data-k="aurora" aria-pressed="false">Aurora</button><button type="button" class="exchip" data-k="sunset" aria-pressed="false">Sunset</button><button type="button" class="exchip" data-k="ocean" aria-pressed="false">Ocean</button><button type="button" class="exchip" data-k="candy" aria-pressed="false">Candy</button><button type="button" class="exchip" data-k="neon" aria-pressed="false">Neon</button><button type="button" class="exchip" data-k="galaxy" aria-pressed="false">Galaxy</button></div>
-      <div class="cnote">Glass shows every layer at once. Solid is opaque and hides inner shells; use the layer chips or Shells shown to peel layers away.</div>
+      <p class="em-hint">Glass shows every layer at once. Solid is opaque and hides inner shells; use the layer chips or Shells shown to peel layers away.</p>
+      </div>
     </div>
     <button class="tbtn tg" id="btn-volumetric" type="button"><svg class="ti" aria-hidden="true"><use href="#i-cube"/></svg><span class="tl">Volumetric mode</span><small class="td">Volume-style render</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-hyper" type="button" title="Photographic look: white background, dark blurry clouds with black and white halos"><svg class="ti" aria-hidden="true"><use href="#i-hyper"/></svg><span class="tl">Hyper realistic</span><small class="td">White, blurry, halo render</small><span class="dot"></span></button>
@@ -1775,45 +1905,65 @@ html:root .tg-h:first-of-type{margin-top:10px;}
     <button class="tbtn tg" id="btn-true" type="button" title="Real orbital shapes (Hartree–Fock |ψ|², not stylised) in every render style"><svg class="ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="tl">True mode</span><small class="td">True orbital shapes, any style</small><span class="dot"></span></button>
     <div id="true-picker" role="group" aria-label="True mode options" style="display:none;grid-column:1/-1;padding:2px 4px 8px">
       <div class="cnote" id="true-4d" style="display:none">4D / N-D: every time slice and every extra-axis copy uses the real orbitals. Volumetric is drawn as a True point cloud here, because a ray-marched volume cannot be cloned per slice.</div>
-      <div class="cnote">Pick any render style above (Smooth, Real image, Ultra, Surface, Hard, Volumetric…): True mode gives it the real Schrödinger orbital shapes.</div>
-      <div class="cnote">Show</div>
+      <div class="em-row em-note"><p class="em-hint">Pick any render style above (Smooth, Real image, Ultra, Surface, Hard, Volumetric…): True mode gives it the real Schrödinger orbital shapes.</p></div>
+      <div class="em-row">
+      <div class="em-lab">Show</div>
       <div class="ex-chips" id="true-iso"></div>
       <div class="ex-chips" id="true-iso-orb" style="display:none"></div>
-      <div class="cnote">Orbital basis</div>
-      <div class="ex-chips" data-g="basis"><button type="button" class="exchip on" data-k="real" aria-pressed="true">Real (m<sub>l</sub>)</button><button type="button" class="exchip" data-k="jj" aria-pressed="false">Spin-orbit (j, m<sub>j</sub>)</button></div>
-      <div class="cnote">Open-shell wavefunction</div>
-      <div class="ex-chips" data-g="ci"><button type="button" class="exchip on" data-k="hund" aria-pressed="true">One determinant (Hund)</button><button type="button" class="exchip" data-k="sph" aria-pressed="false">CI level, spherical</button><button type="button" class="exchip" data-k="mj" aria-pressed="false">CI level, one M<sub>J</sub></button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Orbital basis</div>
+      <div class="ex-chips em-seg" data-g="basis"><button type="button" class="exchip on" data-k="real" aria-pressed="true">Real (m<sub>l</sub>)</button><button type="button" class="exchip" data-k="jj" aria-pressed="false">Spin-orbit (j, m<sub>j</sub>)</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Open-shell wavefunction</div>
+      <div class="ex-chips em-seg em-stack" data-g="ci"><button type="button" class="exchip on" data-k="hund" aria-pressed="true">One determinant (Hund)</button><button type="button" class="exchip" data-k="sph" aria-pressed="false">CI level, spherical</button><button type="button" class="exchip" data-k="mj" aria-pressed="false">CI level, one M<sub>J</sub></button></div>
       <div class="ex-chips" id="true-level" style="display:none"></div>
-      <div class="cnote">Colour</div>
-      <div class="ex-chips" data-g="color"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each orbital</button><button type="button" class="exchip" data-k="shell" aria-pressed="false">Shell</button><button type="button" class="exchip" data-k="phase" aria-pressed="false">Phase ±ψ</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Colour</div>
+      <div class="ex-chips em-seg" data-g="color"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each orbital</button><button type="button" class="exchip" data-k="shell" aria-pressed="false">Shell</button><button type="button" class="exchip" data-k="phase" aria-pressed="false">Phase ±ψ</button></div>
+      </div>
       <div id="true-vol-only">
-      <div class="cnote">Brightness between orbitals</div>
-      <div class="ex-chips" data-g="norm"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each to its own peak</button><button type="button" class="exchip" data-k="physical" aria-pressed="false">Real |ψ|² ratio</button></div>
-      <div class="cnote">Ray-march quality</div>
-      <div class="ex-chips" data-g="q"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="fast" aria-pressed="false">Fast</button><button type="button" class="exchip" data-k="balanced" aria-pressed="false">Balanced</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High</button><button type="button" class="exchip" data-k="max" aria-pressed="false">Max</button></div>
-      <div class="clabel" style="margin-top:12px"><span>Brightness</span><b id="true-exp-v">1.00×</b></div>
+      <div class="em-row">
+      <div class="em-lab">Brightness between orbitals</div>
+      <div class="ex-chips em-seg" data-g="norm"><button type="button" class="exchip on" data-k="orbital" aria-pressed="true">Each to its own peak</button><button type="button" class="exchip" data-k="physical" aria-pressed="false">Real |ψ|² ratio</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Ray-march quality</div>
+      <div class="ex-chips em-seg" data-g="q"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="fast" aria-pressed="false">Fast</button><button type="button" class="exchip" data-k="balanced" aria-pressed="false">Balanced</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High</button><button type="button" class="exchip" data-k="max" aria-pressed="false">Max</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab"><span>Brightness</span><b id="true-exp-v" class="em-val">1.00×</b></div>
       <div class="cline"><input type="range" id="true-exp" min="-1" max="1" step="0.05" value="0" aria-label="True mode brightness"></div>
-        <div class="cnote">Section</div>
-        <div class="ex-chips" data-g="cut"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Full</button><button type="button" class="exchip" data-k="1" aria-pressed="false">Cutaway</button></div>
-        <div class="clabel" style="margin-top:12px"><span>Density curve γ</span><b id="true-gamma-v">0.45</b></div>
-        <div class="cline"><input type="range" id="true-gamma" min="0.2" max="1" step="0.01" value="0.45" aria-label="Density transfer exponent"></div>
-        <div class="cnote">Volume brightness ∝ (|ψ|²)<sup>γ</sup>. Lower γ reveals faint outer shells; γ = 1 is the exact linear |ψ|².</div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab">Section</div>
+      <div class="ex-chips em-seg" data-g="cut"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Full</button><button type="button" class="exchip" data-k="1" aria-pressed="false">Cutaway</button></div>
+      </div>
+      <div class="em-row">
+      <div class="em-lab"><span>Density curve <i class="nc">γ</i></span><b id="true-gamma-v" class="em-val">0.45</b></div>
+      <div class="cline"><input type="range" id="true-gamma" min="0.2" max="1" step="0.01" value="0.45" aria-label="Density transfer exponent"></div>
+      <p class="em-hint">Volume brightness ∝ (|ψ|²)<sup>γ</sup>. Lower γ reveals faint outer shells; γ = 1 is the exact linear |ψ|².</p>
+      </div>
       </div>
       <div class="cnote" id="true-status"></div>
       <div class="cnote" id="true-info"></div>
       <details class="cnote" id="bk-box"><summary><span class="bk-t"><b>Compute backend</b><small>GPU · cloud · quantum</small></span></summary>
-        <div class="bk">
-          <label class="bk-c"><input type="checkbox" id="bk-on"><span>Use my backend for the many-body stage</span></label>
-          <details class="bkg"><summary>Guide: what does what</summary><div class="bkg-body"><section class="bkg-s"><div class="bkg-h">1. Backend off or on</div><div class="bkg-r"><b>Off</b><p>The page calculates everything itself, in your browser. Fast and needs no setup. It uses its own simplified second-order (MP2-style) correction.</p></div><div class="bkg-r"><b>On</b><p>Only the last step, the electron correlation correction, is sent to your server. The other steps (spin-orbit, open-shell levels, drawing) still run in the page. Your server runs a full quantum-chemistry calculation (the reference PySCF server does).</p></div><p class="bkg-n">What you see: the orbital shapes stay the same. Only the size of each shell changes slightly. The difference is biggest for heavy atoms and excited states.</p></section><section class="bkg-s"><div class="bkg-h">2. Ground state or excited state</div><div class="bkg-r"><b>Excited state off</b><p>The server solves the normal (ground) state of the whole atom. You cannot pick a method here. The server uses its own default (MP2 on the reference server).</p></div><div class="bkg-r"><b>Excited state on</b><p>The page tells the server which electron jumps where, and which method you chose. If you leave it on Auto, the server picks its default (MP2).</p></div><p class="bkg-n">Switching Excited state on or off starts a new calculation. Earlier results are kept, so switching back is instant.</p></section><section class="bkg-s"><div class="bkg-h">3. The methods, one by one</div><div class="bkg-r"><b>Auto</b><p>The server chooses. On the reference server this is MP2. Best if you are unsure.</p></div><div class="bkg-r"><b>ΔSCF</b><p>Fastest and most basic. Finds the best single-arrangement orbitals for the excited state, with no correlation correction. Use for a quick look. Handles the largest atoms (about 450 basis functions on the reference server).</p></div><div class="bkg-r"><b>MP2</b><p>The normal choice. ΔSCF plus a second-order correlation correction. Medium speed and good accuracy (up to about 220 basis functions).</p></div><div class="bkg-r"><b>ΔCCSD</b><p>The slowest and most accurate of the single-arrangement methods. ΔSCF plus coupled-cluster (singles and doubles). Small atoms only (about 100 basis functions); heavy atoms fail or time out.</p></div><div class="bkg-r"><b>CASSCF</b><p>Mixes several electron arrangements instead of using just one. Use it when the state is not well described by a single arrangement. Slow (up to about 250 basis functions). Does not work for d–d or f–f jumps.</p></div><div class="bkg-r"><b>TDDFT</b><p>Computes the jump from the normal atom with density-functional theory. A different approach, so use it as a second opinion, not as a “more accurate” MP2. Needs the PySCF server (up to about 200 basis functions). Does not work for d–d or f–f jumps.</p></div><p class="bkg-n">The basis-function limits are those of the reference PySCF server. Your own server may differ.</p></section><section class="bkg-s"><div class="bkg-h">4. Quick pick</div><div class="bkg-r"><b>Not sure</b><p>Auto (MP2).</p></div><div class="bkg-r"><b>Quick look</b><p>ΔSCF.</p></div><div class="bkg-r"><b>Most accuracy, small atom</b><p>ΔCCSD. If it is too slow or fails, use MP2.</p></div><div class="bkg-r"><b>Several arrangements mix</b><p>CASSCF.</p></div><div class="bkg-r"><b>Cross-check a result</b><p>TDDFT.</p></div><div class="bkg-r"><b>d–d or f–f jump</b><p>ΔSCF, MP2 or ΔCCSD. CASSCF and TDDFT do not work for these.</p></div></section><section class="bkg-s"><div class="bkg-h">5. If something goes wrong</div><p class="bkg-n">The page never changes method by itself. If the server fails, times out, rejects the key, or sends an unrealistic answer, the page shows a message and uses its own built-in calculation instead. Every server reply is checked before it is drawn.</p></section></div></details>
-          <input class="bk-f" id="bk-url" type="url" inputmode="url" placeholder="https://your-server/qa-manybody" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Backend address">
-          <input class="bk-f" id="bk-key" type="password" placeholder="API key (optional)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API key">
-          <div id="bk-method-off" class="bk-n">Turn on <b>Excited state</b> to choose a calculation method.</div>
-          <div id="bk-method-box" hidden><div class="bk-mt">Excited-state method</div><div class="bk-ms" role="group" aria-label="Excited-state method"><button type="button" class="bk-m" data-m="" aria-pressed="false"><b>Auto</b><small>Server chooses (MP2)</small></button><button type="button" class="bk-m" data-m="delta-scf" aria-pressed="false"><b>ΔSCF</b><small>Basic and fast</small></button><button type="button" class="bk-m" data-m="mp2" aria-pressed="false"><b>MP2</b><small>Quick correction</small></button><button type="button" class="bk-m" data-m="delta-ccsd" aria-pressed="false"><b>ΔCCSD</b><small>Careful, slow</small></button><button type="button" class="bk-m" data-m="casscf" aria-pressed="false"><b>CASSCF</b><small>Mixes arrangements</small></button><button type="button" class="bk-m" data-m="tddft" aria-pressed="false"><b>TDDFT</b><small>Jump from normal atom</small></button></div><select hidden id="bk-method" class="bk-f" aria-label="Excited-state method requested from the backend"><option value="">Backend default</option><option value="mp2">MP2 on the state's configuration</option><option value="delta-scf">ΔSCF</option><option value="casscf">CASSCF</option><option value="tddft">TDDFT (TDA, needs the PySCF server)</option><option value="delta-ccsd">ΔCCSD (state-specific)</option></select></div>
-          <label class="bk-c"><input type="checkbox" id="bk-rem"><span>Remember key on this device</span></label>
-          <div class="bk-row"><button type="button" class="bk-b pri" id="bk-save">Save &amp; recompute</button><button type="button" class="bk-b" id="bk-clear">Forget</button><button type="button" class="bk-b" id="bk-dl">Get server file</button><button type="button" class="bk-b" id="bk-dl-py">Get PySCF server</button></div>
-          <div id="bk-msg" role="status" aria-live="polite"></div>
-          <div class="bk-n">Your key goes only to this address, as a request header, and is kept for this tab unless you tick Remember (then it is stored unencrypted in this browser: do not tick it on a shared device). Protocol: qa-manybody/1.</div>
-        </div>
+      <div class="bk">
+      <label class="bk-c"><input type="checkbox" id="bk-on"><span>Use my backend for the many-body stage</span></label>
+      <details class="bkg"><summary>Guide: what does what</summary><div class="bkg-body"><section class="bkg-s"><div class="bkg-h">1. Backend off or on</div><div class="bkg-r"><b>Off</b><p>The page calculates everything itself, in your browser. Fast and needs no setup. It uses its own simplified second-order (MP2-style) correction.</p></div><div class="bkg-r"><b>On</b><p>Only the last step, the electron correlation correction, is sent to your server. The other steps (spin-orbit, open-shell levels, drawing) still run in the page. Your server runs a full quantum-chemistry calculation (the reference PySCF server does).</p></div><p class="bkg-n">What you see: the orbital shapes stay the same. Only the size of each shell changes slightly. The difference is biggest for heavy atoms and excited states.</p></section><section class="bkg-s"><div class="bkg-h">2. Ground state or excited state</div><div class="bkg-r"><b>Excited state off</b><p>The server solves the normal (ground) state of the whole atom. You cannot pick a method here. The server uses its own default (MP2 on the reference server).</p></div><div class="bkg-r"><b>Excited state on</b><p>The page tells the server which electron jumps where, and which method you chose. If you leave it on Auto, the server picks its default (MP2).</p></div><p class="bkg-n">Switching Excited state on or off starts a new calculation. Earlier results are kept, so switching back is instant.</p></section><section class="bkg-s"><div class="bkg-h">3. The methods, one by one</div><div class="bkg-r"><b>Auto</b><p>The server chooses. On the reference server this is MP2. Best if you are unsure.</p></div><div class="bkg-r"><b>ΔSCF</b><p>Fastest and most basic. Finds the best single-arrangement orbitals for the excited state, with no correlation correction. Use for a quick look. Handles the largest atoms (about 450 basis functions on the reference server).</p></div><div class="bkg-r"><b>MP2</b><p>The normal choice. ΔSCF plus a second-order correlation correction. Medium speed and good accuracy (up to about 220 basis functions).</p></div><div class="bkg-r"><b>ΔCCSD</b><p>The slowest and most accurate of the single-arrangement methods. ΔSCF plus coupled-cluster (singles and doubles). Small atoms only (about 100 basis functions); heavy atoms fail or time out.</p></div><div class="bkg-r"><b>CASSCF</b><p>Mixes several electron arrangements instead of using just one. Use it when the state is not well described by a single arrangement. Slow (up to about 250 basis functions). Does not work for d–d or f–f jumps.</p></div><div class="bkg-r"><b>TDDFT</b><p>Computes the jump from the normal atom with density-functional theory. A different approach, so use it as a second opinion, not as a “more accurate” MP2. Needs the PySCF server (up to about 200 basis functions). Does not work for d–d or f–f jumps.</p></div><p class="bkg-n">The basis-function limits are those of the reference PySCF server. Your own server may differ.</p></section><section class="bkg-s"><div class="bkg-h">4. Quick pick</div><div class="bkg-r"><b>Not sure</b><p>Auto (MP2).</p></div><div class="bkg-r"><b>Quick look</b><p>ΔSCF.</p></div><div class="bkg-r"><b>Most accuracy, small atom</b><p>ΔCCSD. If it is too slow or fails, use MP2.</p></div><div class="bkg-r"><b>Several arrangements mix</b><p>CASSCF.</p></div><div class="bkg-r"><b>Cross-check a result</b><p>TDDFT.</p></div><div class="bkg-r"><b>d–d or f–f jump</b><p>ΔSCF, MP2 or ΔCCSD. CASSCF and TDDFT do not work for these.</p></div></section><section class="bkg-s"><div class="bkg-h">5. If something goes wrong</div><p class="bkg-n">The page never changes method by itself. If the server fails, times out, rejects the key, or sends an unrealistic answer, the page shows a message and uses its own built-in calculation instead. Every server reply is checked before it is drawn.</p></section></div></details>
+      <div class="em-row">
+      <input class="bk-f" id="bk-url" type="url" inputmode="url" placeholder="https://your-server/qa-manybody" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Backend address">
+      <input class="bk-f" id="bk-key" type="password" placeholder="API key (optional)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API key">
+      </div>
+      <div id="bk-method-off" class="bk-n">Turn on <b>Excited state</b> to choose a calculation method.</div>
+      <div id="bk-method-box" hidden><div class="bk-mt">Excited-state method</div><div class="bk-ms" role="group" aria-label="Excited-state method"><button type="button" class="bk-m" data-m="" aria-pressed="false"><b>Auto</b><small>Server chooses (MP2)</small></button><button type="button" class="bk-m" data-m="delta-scf" aria-pressed="false"><b>ΔSCF</b><small>Basic and fast</small></button><button type="button" class="bk-m" data-m="mp2" aria-pressed="false"><b>MP2</b><small>Quick correction</small></button><button type="button" class="bk-m" data-m="delta-ccsd" aria-pressed="false"><b>ΔCCSD</b><small>Careful, slow</small></button><button type="button" class="bk-m" data-m="casscf" aria-pressed="false"><b>CASSCF</b><small>Mixes arrangements</small></button><button type="button" class="bk-m" data-m="tddft" aria-pressed="false"><b>TDDFT</b><small>Jump from normal atom</small></button></div><select hidden id="bk-method" class="bk-f" aria-label="Excited-state method requested from the backend"><option value="">Backend default</option><option value="mp2">MP2 on the state's configuration</option><option value="delta-scf">ΔSCF</option><option value="casscf">CASSCF</option><option value="tddft">TDDFT (TDA, needs the PySCF server)</option><option value="delta-ccsd">ΔCCSD (state-specific)</option></select></div>
+      <label class="bk-c"><input type="checkbox" id="bk-rem"><span>Remember key on this device</span></label>
+      <div class="bk-row"><button type="button" class="bk-b pri" id="bk-save">Save &amp; recompute</button><button type="button" class="bk-b" id="bk-clear">Forget</button><button type="button" class="bk-b" id="bk-dl">Get server file</button><button type="button" class="bk-b" id="bk-dl-py">Get PySCF server</button></div>
+      <div id="bk-msg" role="status" aria-live="polite"></div>
+      <div class="bk-n">Your key goes only to this address, as a request header, and is kept for this tab unless you tick Remember (then it is stored unencrypted in this browser: do not tick it on a shared device). Protocol: qa-manybody/1.</div>
+      </div>
       </details>
       <details class="ti-bar ti-about" id="true-about"><summary><span class="bk-t"><b>About this model</b><small>Orbitals, method and limits</small></span></summary><div class="ti-body">ψ = R<sub>nl</sub>(r)·Y<sub>lm</sub>(θ,φ). Hydrogen and one-electron ions use the exact Schrödinger solution. For many-electron atoms R<sub>nl</sub> is the radial orbital of a spherically averaged Hartree–Fock atom (exact exchange, scalar-relativistic), orthonormal and drawn directly; mean radii match reference Hartree–Fock to 3–4 digits for closed shells (He to Kr, Hg), so sizes, nodes and the inner-to-outer order follow the real atom, e.g. carbon’s 2p lies outside its 2s. On top of it: j = l∓½ orbitals from the two-component ZORA equation; all determinants of every open subshell diagonalised with Coulomb (F<sup>k</sup>, G<sup>k</sup> × 0.8) and spin-orbit coupling; second-order correlation of all electrons, whose excited fraction enters the drawn radial densities. Limits: one configuration for the level structure, perturbative correlation in a finite basis (l ≤ 5), unrelaxed and spherically averaged correlation density, no Breit or QED terms. Point clouds are exact samples of |ψ|²; Ultra, Surface and Hard draw the 90 %-probability surface (lobes pinch at nodal planes). Volumetric is ray-marched. Sizes are to scale inside the atom.</div></details>
     </div>
@@ -1822,41 +1972,19 @@ html:root .tg-h:first-of-type{margin-top:10px;}
     <button class="tbtn tg" id="btn-radio" type="button"><svg class="ti" aria-hidden="true"><use href="#i-rad"/></svg><span class="tl">Radioactive mode</span><small class="td">Radioactive elements only</small><span class="dot"></span></button>
     <button class="tbtn tg" id="btn-excited" type="button"><svg class="ti" aria-hidden="true"><use href="#i-bolt"/></svg><span class="tl">Excited state</span><small class="td" id="ex-td">Electron jumps orbitals</small><span class="dot"></span></button>
     <div id="ex-picker" role="group" aria-label="Excited state to show" style="display:none">
+      <div class="em-lab" id="ex-lab">Excited state</div>
       <div class="ex-chips" id="ex-chips"></div>
       <div class="cnote" id="ex-orb-h" style="display:none">Orbital the electron lands in</div>
       <div class="ex-chips" id="ex-orbs"></div>
       <div class="cnote" id="ex-note"></div>
     </div>
-    <button class="tbtn tg" id="btn-emfield" type="button"><svg class="ti" aria-hidden="true"><use href="#i-field"/></svg><span class="tl">EM field</span><small class="td">Electric and magnetic field</small><span class="dot"></span></button>
+    <button class="tbtn tg" id="btn-emfield" type="button" style="display:none"><svg class="ti" aria-hidden="true"><use href="#i-field"/></svg><span class="tl">EM field</span><small class="td">Electric and magnetic field</small><span class="dot"></span></button>
     <div id="em-picker" role="group" aria-label="Electromagnetic field options" style="display:none">
-      <div class="cnote">Field</div>
-      <div class="ex-chips" data-g="show"><button type="button" class="exchip on" data-k="E" aria-pressed="true">Electric E</button><button type="button" class="exchip on" data-k="B" aria-pressed="true">Magnetic B</button></div>
-      <div class="cnote">Source</div>
-      <div class="ex-chips" data-g="src"><button type="button" class="exchip on" data-k="total" aria-pressed="true">Total</button><button type="button" class="exchip" data-k="nucleus" aria-pressed="false">Nucleus</button><button type="button" class="exchip" data-k="electrons" aria-pressed="false">Electrons</button></div>
-      <div class="cnote">Colour scale</div>
-      <div class="ex-chips" data-g="scale"><button type="button" class="exchip on" data-k="abs" aria-pressed="true">Absolute</button><button type="button" class="exchip" data-k="auto" aria-pressed="false">Auto</button></div>
-      <div class="cnote">Line brightness</div>
-      <div class="ex-chips" data-g="bright"><button type="button" class="exchip on" data-k="floor" aria-pressed="true">Lift weak lines</button><button type="button" class="exchip" data-k="exact" aria-pressed="false">Exact strength</button></div>
-      <div class="cnote">Line spacing</div>
-      <div class="ex-chips" data-g="space"><button type="button" class="exchip on" data-k="flux" aria-pressed="true">Equal flux: spacing = strength</button><button type="button" class="exchip" data-k="even" aria-pressed="false">Even seeding</button></div>
-      <div class="cnote">Strength map: a slice through the nucleus coloured by field magnitude, drawn over the cloud</div>
-      <div class="ex-chips" data-g="map"><button type="button" class="exchip on" data-k="off" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="xz" aria-pressed="false">x–z</button><button type="button" class="exchip" data-k="yz" aria-pressed="false">y–z</button><button type="button" class="exchip" data-k="xy" aria-pressed="false">x–y</button></div>
-      <div class="ex-chips" data-g="mapq"><button type="button" class="exchip on" data-k="E" aria-pressed="true">Map |E|</button><button type="button" class="exchip" data-k="B" aria-pressed="false">Map |B|</button></div>
-      <div class="cnote">Spin state (True mode, determinant view)</div>
-      <div class="ex-chips" data-g="spin"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High spin</button><button type="button" class="exchip" data-k="low" aria-pressed="false">Low spin / singlet</button></div>
-      <div class="cnote">Spin direction (Auto: +z; in an applied field, the lowest-energy state)</div>
-      <div class="ex-chips" data-g="axis"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="+z" aria-pressed="false">+z</button><button type="button" class="exchip" data-k="-z" aria-pressed="false">−z</button><button type="button" class="exchip" data-k="+x" aria-pressed="false">+x</button><button type="button" class="exchip" data-k="+y" aria-pressed="false">+y</button></div>
-      <div class="cnote">Applied magnetic field along z (True mode): closed shells show the field they induce against it; open shells settle into their lowest Zeeman state</div>
-      <div class="ex-chips" data-g="applied"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="1" aria-pressed="false">1 T</button></div>
-      <div class="clabel" style="margin-top:12px"><span>Field density</span><b id="em-dens-val">1.5×</b></div>
-      <div class="cline"><button class="cbtn" id="em-dens-minus" type="button" aria-label="Decrease field density">−</button><input type="range" id="em-dens" min="0.5" max="4" step="0.1" value="1.5" aria-label="Field line density"><button class="cbtn" id="em-dens-plus" type="button" aria-label="Increase field density">+</button></div>
-      <div class="cnote">More field lines, more rings. Higher = denser, heavier on weak devices.</div>
-      <div class="clabel" style="margin-top:12px"><span>Line thickness</span><b id="em-thick-val">1.0×</b></div>
-      <div class="cline"><button class="cbtn" id="em-thick-minus" type="button" aria-label="Thinner field lines">−</button><input type="range" id="em-thick" min="0.25" max="4" step="0.05" value="1" aria-label="Field line thickness"><button class="cbtn" id="em-thick-plus" type="button" aria-label="Thicker field lines">+</button></div>
-      <div class="cnote">Thinner = crisp, fine lines. Thicker = bold, solid ribbons.</div>
-      <div class="clabel" style="margin-top:12px"><span>Neon glow</span><b id="em-neon-val">100%</b></div>
-      <div class="cline"><button class="cbtn" id="em-neon-minus" type="button" aria-label="Decrease neon glow">−</button><input type="range" id="em-neon" min="0" max="200" step="5" value="100" aria-label="Neon glow strength"><button class="cbtn" id="em-neon-plus" type="button" aria-label="Increase neon glow">+</button></div>
-      <div class="cnote">White-hot core, soft halo, and weak fields lifted so they stay visible.</div>
+      
+      <details class="em-card" open><summary><svg class="em-ti" aria-hidden="true"><use href="#i-field"/></svg><span class="em-t"><b>Field lines</b><small>What to draw and how it looks</small></span></summary><div class="em-body"><div class="em-row "><div class="em-lab">Show</div><div class="ex-chips em-tog" data-g="show" role="group" aria-label="Field types"><button type="button" class="exchip on" data-k="E" aria-pressed="true"><i class="em-dot e"></i>Electric E</button><button type="button" class="exchip on" data-k="B" aria-pressed="true"><i class="em-dot b"></i>Magnetic B</button></div></div><div class="em-row "><div class="em-lab">Source</div><div class="ex-chips em-seg" data-g="src" role="group" aria-label="Field source"><button type="button" class="exchip on" data-k="total" aria-pressed="true">Total</button><button type="button" class="exchip" data-k="nucleus" aria-pressed="false">Nucleus</button><button type="button" class="exchip" data-k="electrons" aria-pressed="false">Electrons</button></div></div><div class="em-row "><div class="em-lab">Colour scale</div><div class="ex-chips em-seg" data-g="scale" role="group" aria-label="Colour scale"><button type="button" class="exchip on" data-k="abs" aria-pressed="true">Absolute</button><button type="button" class="exchip" data-k="auto" aria-pressed="false">Auto</button></div><p class="em-hint">Absolute keeps colours comparable between atoms. Auto stretches them to this atom.</p></div><div class="em-row "><div class="em-lab">Line brightness</div><div class="ex-chips em-seg" data-g="bright" role="group" aria-label="Line brightness"><button type="button" class="exchip on" data-k="floor" aria-pressed="true">Lift weak lines</button><button type="button" class="exchip" data-k="exact" aria-pressed="false">Exact strength</button></div><p class="em-hint">Lift keeps faint lines visible. Exact shows true log strength.</p></div><div class="em-row "><div class="em-lab">Line spacing</div><div class="ex-chips em-seg" data-g="space" role="group" aria-label="Line spacing"><button type="button" class="exchip on" data-k="flux" aria-pressed="true">Equal flux</button><button type="button" class="exchip" data-k="even" aria-pressed="false">Even</button></div><p class="em-hint">Equal flux: closer lines mean a stronger field.</p></div></div></details>
+      <details class="em-card"><summary><svg class="em-ti" aria-hidden="true"><use href="#i-layers"/></svg><span class="em-t"><b>Strength map</b><small>A slice through the nucleus</small></span></summary><div class="em-body"><div class="em-row "><div class="em-lab">Plane</div><div class="ex-chips em-seg" data-g="map" role="group" aria-label="Strength map plane"><button type="button" class="exchip on" data-k="off" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="xz" aria-pressed="false">x–z</button><button type="button" class="exchip" data-k="yz" aria-pressed="false">y–z</button><button type="button" class="exchip" data-k="xy" aria-pressed="false">x–y</button></div><p class="em-hint">Colours the slice by field strength.</p></div><div class="em-row em-mapq"><div class="em-lab">Quantity</div><div class="ex-chips em-seg" data-g="mapq" role="group" aria-label="Strength map quantity"><button type="button" class="exchip on" data-k="E" aria-pressed="true">|E|  electric</button><button type="button" class="exchip" data-k="B" aria-pressed="false">|B|  magnetic</button></div></div></div></details>
+      <details class="em-card"><summary><svg class="em-ti" aria-hidden="true"><use href="#i-psi"/></svg><span class="em-t"><b>Spin and applied field</b><small>Electron spin and an outside magnet</small></span></summary><div class="em-body"><div class="em-row "><div class="em-lab">Spin state</div><div class="ex-chips em-seg" data-g="spin" role="group" aria-label="Spin state"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="high" aria-pressed="false">High spin</button><button type="button" class="exchip" data-k="low" aria-pressed="false">Low spin</button></div></div><div class="em-row "><div class="em-lab">Spin direction</div><div class="ex-chips em-seg" data-g="axis" role="group" aria-label="Spin direction"><button type="button" class="exchip on" data-k="auto" aria-pressed="true">Auto</button><button type="button" class="exchip" data-k="+z" aria-pressed="false">+z</button><button type="button" class="exchip" data-k="-z" aria-pressed="false">−z</button><button type="button" class="exchip" data-k="+x" aria-pressed="false">+x</button><button type="button" class="exchip" data-k="+y" aria-pressed="false">+y</button></div><p class="em-hint">Auto points along +z, or takes the lowest-energy state in a field.</p></div><div class="em-row "><div class="em-lab">Magnetic field along <i class="nc">z</i></div><div class="ex-chips em-seg" data-g="applied" role="group" aria-label="Applied magnetic field"><button type="button" class="exchip on" data-k="0" aria-pressed="true">Off</button><button type="button" class="exchip" data-k="1" aria-pressed="false">1 T</button></div><p class="em-hint">Closed shells push back against it. Open shells settle into their lowest state.</p></div></div></details>
+      <details class="em-card"><summary><svg class="em-ti" aria-hidden="true"><use href="#i-hyper"/></svg><span class="em-t"><b>Appearance</b><small>Density, thickness, glow</small></span></summary><div class="em-body"><div class="em-row em-sl"><div class="em-lab"><span>Field density</span><b id="em-dens-val" class="em-val">1.5×</b></div><div class="cline"><button class="cbtn" id="em-dens-minus" type="button" aria-label="Decrease field density">−</button><input type="range" id="em-dens" min="0.5" max="4" step="0.1" value="1.5" aria-label="Field density"><button class="cbtn" id="em-dens-plus" type="button" aria-label="Increase field density">+</button></div></div><div class="em-row em-sl"><div class="em-lab"><span>Line thickness</span><b id="em-thick-val" class="em-val">1.0×</b></div><div class="cline"><button class="cbtn" id="em-thick-minus" type="button" aria-label="Decrease line thickness">−</button><input type="range" id="em-thick" min="0.25" max="4" step="0.05" value="1" aria-label="Line thickness"><button class="cbtn" id="em-thick-plus" type="button" aria-label="Increase line thickness">+</button></div></div><div class="em-row em-sl"><div class="em-lab"><span>Neon glow</span><b id="em-neon-val" class="em-val">100%</b></div><div class="cline"><button class="cbtn" id="em-neon-minus" type="button" aria-label="Decrease neon glow">−</button><input type="range" id="em-neon" min="0" max="200" step="5" value="100" aria-label="Neon glow"><button class="cbtn" id="em-neon-plus" type="button" aria-label="Increase neon glow">+</button></div></div></div></details>
     </div>
     <button class="tbtn tg" id="btn-grid" type="button"><svg class="ti" aria-hidden="true"><use href="#i-grid"/></svg><span class="tl">Cartesian grid</span><small class="td">x, y, z reference grid</small><span class="dot"></span></button>
     <div class="tg-h only4d">4D time</div>
@@ -3294,74 +3422,6 @@ function theta(l, m, z){
   return (m > 0 && (m & 1) ? -1 : 1)*Math.sqrt((2*l + 1)/(4*PI)/f)*p1;
 }
 /* orbs: [{ R(r) (a0^-3/2), ang(x,y,z) (real Y or sqrt|Omega|^2), occ, spin (<S> carried, along opts.spinAxis), l }] */
-/* ---- exact states of one open subshell l^N: determinants in the m basis, an exact (L, S) term, optional spin-orbit + Zeeman diagonalisation ---- */
-const pcnt = x=>{ let c = 0; while(x){ x &= x - 1; c++; } return c; };
-function jacobi(M){   // symmetric eigenproblem: { w, V } with eigenvectors in the columns of V
-  const n = M.length, A = M.map(r=>r.slice()), V = M.map((_, i)=>M.map((__, j)=>i === j ? 1 : 0));
-  for(let sw = 0; sw < 80; sw++){
-    let off = 0; for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++) off += A[i][j]*A[i][j]; if(off < 1e-24) break;
-    for(let p = 0; p < n; p++) for(let q = p + 1; q < n; q++){
-      if(Math.abs(A[p][q]) < 1e-300) continue;
-      const th = (A[q][q] - A[p][p])/(2*A[p][q]), t = (th < 0 ? -1 : 1)/(Math.abs(th) + Math.sqrt(th*th + 1)), c = 1/Math.sqrt(t*t + 1), s = t*c;
-      for(let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c*a - s*b; A[k][q] = s*a + c*b; }
-      for(let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c*a - s*b; A[q][k] = s*a + c*b; }
-      for(let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c*a - s*b; V[k][q] = s*a + c*b; }
-    }
-  }
-  return { w:A.map((r, i)=>r[i]), V };
-}
-/** o: { S, A (cm^-1, spin-orbit L.S), B (tesla) } -> lowest state of the term (L = the largest allowed for spin S) in that field;
- *  or { S, basis:true, sgn } -> the stretched state |L, M_L = L; S, M_S = sgn*S>. Returns up/dn/flip in the layout create({ ci }) takes, or null. */
-function termState(l, N, o){
-  const n2 = 2*l + 1, nso = 2*n2, K = 100, ix = (m, s)=>2*(m + l) + s, S2t = Math.round(2*o.S);
-  if(!(N >= 1 && N < nso) || S2t < 0 || S2t > N || S2t > nso - N || (N - S2t) % 2) return null;
-  const hop = (mask, p, q)=>{ if(!((mask >> q) & 1)) return null; let s = pcnt(mask & ((1 << q) - 1)) & 1; const m2 = mask & ~(1 << q); if((m2 >> p) & 1) return null; s ^= pcnt(m2 & ((1 << p) - 1)) & 1; return [m2 | (1 << p), s ? -1 : 1]; };
-  const apply = (vec, terms)=>{ const out = new Map(); vec.forEach((c, mask)=>{ for(const t of terms){ const r = hop(mask, t[0], t[1]); if(r) out.set(r[0], (out.get(r[0]) || 0) + c*t[2]*r[1]); } }); return out; };
-  const Lm = [], Lp = [], Sm = [], Sp = [];
-  for(let m = -l; m <= l; m++){ for(let s = 0; s < 2; s++){ if(m > -l) Lm.push([ix(m - 1, s), ix(m, s), Math.sqrt((l + m)*(l - m + 1))]); if(m < l) Lp.push([ix(m + 1, s), ix(m, s), Math.sqrt((l - m)*(l + m + 1))]); } Sm.push([ix(m, 1), ix(m, 0), 1]); Sp.push([ix(m, 0), ix(m, 1), 1]); }
-  const add = (a, b, f)=>{ const r = new Map(a); b.forEach((c, k)=>r.set(k, (r.get(k) || 0) + f*c)); return r; };
-  const nrm = v=>{ let s = 0; v.forEach(c=>{ s += c*c; }); return Math.sqrt(s); };
-  const scl = (v, f)=>{ const r = new Map(); v.forEach((c, k)=>{ if(Math.abs(c*f) > 1e-14) r.set(k, c*f); }); return r; };
-  const dets = [];
-  for(let mask = 0; mask < (1 << nso); mask++){ if(pcnt(mask) !== N) continue; let ML = 0, S2 = 0; for(let k = 0; k < nso; k++) if((mask >> k) & 1){ ML += (k >> 1) - l; S2 += (k & 1) ? -1 : 1; } dets.push({ mask, ML, S2 }); }
-  const withS = dets.filter(d=>d.S2 === S2t); if(!withS.length) return null;
-  let top = -1e9; withS.forEach(d=>{ if(d.ML > top) top = d.ML; });
-  /* the term: scan M_L downwards for the first joint eigenvector of L^2 and S^2 with L = M_L and the requested S (a genuinely new term, not a descendant) */
-  let v0 = null, L = 0, deg = 0; const sTarget = (S2t/2)*(S2t/2 + 1);
-  for(let ML = top; ML >= 0 && !v0; ML--){
-    const sb = withS.filter(d=>d.ML === ML); if(!sb.length) continue;
-    const at = new Map(sb.map((d, i)=>[d.mask, i])), n = sb.length, Mx = Array.from({ length:n }, ()=>new Array(n).fill(0));
-    sb.forEach((d, j)=>{ const e = new Map([[d.mask, 1]]), L2 = add(apply(apply(e, Lp), Lm), e, ML*(ML + 1)), Q = add(apply(apply(e, Sp), Sm), e, sTarget);
-      const O = add(L2, Q, K); O.forEach((c, mk)=>{ const i = at.get(mk); if(i !== undefined) Mx[i][j] += c; }); });
-    for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const a = 0.5*(Mx[i][j] + Mx[j][i]); Mx[i][j] = Mx[j][i] = a; }
-    const E = jacobi(Mx), tgt = ML*(ML + 1) + K*sTarget, hit = []; E.w.forEach((w, c)=>{ if(Math.abs(w - tgt) < 1e-6) hit.push(c); });
-    if(hit.length){ deg = hit.length; L = ML; v0 = new Map(); sb.forEach((d, i)=>v0.set(d.mask, E.V[i][hit[0]])); v0 = scl(v0, 1/nrm(v0)); }
-  }
-  if(!v0) return null;
-  const nL = 2*L + 1, nS = S2t + 1, S = o.S, basis = [];   // basis[iL][iS]: M_L = L - iL, M_S = S - iS, standard phases
-  let vl = v0;
-  for(let iL = 0; iL < nL; iL++){
-    let vs = vl; basis.push([]);
-    for(let iS = 0; iS < nS; iS++){ basis[iL].push(vs); if(iS < nS - 1){ const w = apply(vs, Sm); vs = scl(w, 1/nrm(w)); } }
-    if(iL < nL - 1){ const w = apply(vl, Lm); vl = scl(w, 1/nrm(w)); }
-  }
-  const psi = new Map(); let energy = 0, mJ = null;
-  if(o.basis){ const iS = o.sgn < 0 ? nS - 1 : 0; basis[0][iS].forEach((c, k)=>psi.set(k, c)); mJ = L + (o.sgn < 0 ? -S : S); }
-  else {
-    const A = o.A || 0, zB = 0.466864*(o.B || 0), gs = 2.00232, dim = nL*nS, H = Array.from({ length:dim }, ()=>new Array(dim).fill(0)), id = (a, b)=>a*nS + b;
-    for(let iL = 0; iL < nL; iL++) for(let iS = 0; iS < nS; iS++){
-      const ML = L - iL, MS = S - iS, i = id(iL, iS); H[i][i] = A*ML*MS + zB*(ML + gs*MS);
-      if(iL > 0 && iS < nS - 1){ const j = id(iL - 1, iS + 1), h = 0.5*A*Math.sqrt(L*(L + 1) - ML*(ML + 1))*Math.sqrt(S*(S + 1) - MS*(MS - 1)); H[i][j] += h; H[j][i] += h; }
-    }
-    const E = jacobi(H); let k0 = 0; E.w.forEach((w, k)=>{ if(w < E.w[k0] - 1e-12) k0 = k; }); energy = E.w[k0];
-    for(let iL = 0; iL < nL; iL++) for(let iS = 0; iS < nS; iS++){ const c = E.V[id(iL, iS)][k0]; basis[iL][iS].forEach((x, k)=>psi.set(k, (psi.get(k) || 0) + c*x)); }
-  }
-  const ev = (p, q)=>{ let s = 0; psi.forEach((c, mask)=>{ const r = hop(mask, p, q); if(r){ const d = psi.get(r[0]); if(d) s += d*r[1]*c; } }); return s; };
-  const up = [], dn = [], flip = [];
-  for(let m = -l; m <= l; m++){ up.push(ev(ix(m, 0), ix(m, 0))); dn.push(ev(ix(m, 1), ix(m, 1))); if(m < l) flip.push(ev(ix(m, 0), ix(m + 1, 1))); }
-  return { l, N, L, S, up, dn, flip, energy, mJ, degenerate:deg, dim:nL*nS };
-}
-
 function create(opts){
   const orbs = opts.orbs, Z = opts.Z, sgn = opts.antimatter ? -1 : 1, rMax = opts.rMax || 100, rMin = 1e-5/Z, Rn = (opts.nuclearRadiusM || 1.2e-15)/A0, muNuc = (opts.nuclearG || 0)*MUN*(opts.nuclearI || 0);
   const N = 2400, x0 = Math.log(rMin), h = Math.log(rMax/rMin)/(N - 1), r = new Float64Array(N); for(let i = 0; i < N; i++) r[i] = Math.exp(x0 + i*h);
@@ -3512,7 +3572,7 @@ function trace(field, p, sign, o){
   }
   return { pts, mag, closed };
 }
-return { create, trace, harmonics, project, CH, termState };
+return { create, trace, harmonics, project, CH };
 });
 </script>
 <script>
@@ -4911,7 +4971,7 @@ function jacobiEig(A, n){   // symmetric n x n row-major (destroyed) -> { w asce
   return { w, V:W };
 }
 /* Lowest eigenpairs of a sparse symmetric operator: Lanczos with full re-orthogonalisation, run until the wanted Ritz values converge. */
-function lanczos(apply, n, want){
+function lanczos(apply, n, want, tol){
   const Q = [], al = [], be = []; let q = new Float64Array(n), seed = 12345;
   for(let i = 0; i < n; i++){ seed = (seed*48271) % 2147483647; q[i] = seed/2147483647 - 0.5; }
   const norm = v=>{ let s = 0; for(let i = 0; i < n; i++) s += v[i]*v[i]; return Math.sqrt(s); };
@@ -4926,7 +4986,7 @@ function lanczos(apply, n, want){
       eig = jacobiEig(T, m);
       const cur = Array.from(eig.w.slice(0, want));
       let worst = 0; for(let j = 0; j < Math.min(want, m); j++) worst = Math.max(worst, b*Math.abs(eig.V[(m-1)*m+j]));
-      if(last || (worst < 1e-7 && prev && cur.every((v, j)=>Math.abs(v - prev[j]) < 1e-9))) break;
+      if(last || (worst < (tol || 1e-7) && prev && cur.every((v, j)=>Math.abs(v - prev[j]) < (tol || 1e-9)))) break;
       prev = cur;
     }
     be.push(b); q = z; for(let i = 0; i < n; i++) q[i] /= b;
@@ -5196,17 +5256,9 @@ function slaterIntegrals(g, orbs){
     Y(pb, k, tmp); return dot(g, pa, tmp);
   };
 }
-function openShells(job, so){
-  const g = makeGrid(job.grid.x0, job.grid.h, job.grid.N);
-  const open = job.orbs.filter(o=>o.count > 0 && o.count < 4*o.l + 2);
-  const label = open.map(o=>o.n + 'spdf'[o.l] + '^' + o.count);
-  if(!open.length) return { status:'ok', closed:true, open:label, blockSize:1, levels:[{ J:0, L:0, S:0, E:0, purity:1, composition:[{ L:0, S:0, w:1 }] }], lead:1, significant:1, zeta:[] };
-  const nso = open.reduce((a, o)=>a + 4*o.l + 2, 0);
-  if(nso > 30) return { status:'skipped: ' + nso + ' open spin-orbitals exceed the 30-orbital limit', open:label };
-  const zeta = open.map(o=>{ if(o.l === 0 || !job.relativistic) return 0; const s = so.shells.find(q=>q.n === o.n && q.l === o.l); return s ? s.zeta : null; });
-  if(zeta.some(z=>z === null)) return { status:'skipped: no spin-orbit constant for an open subshell', open:label };
-  const orb = [];   // spin-orbitals: shell, m, twice m_s
-  open.forEach((o, s)=>{ for(let m = -o.l; m <= o.l; m++) for(const ms of [1, -1]) orb.push({ s, l:o.l, m, ms, mj2:2*m + ms }); });
+const popBelow = (mask, i)=>{ let x = mask & ((1 << i) - 1), c = 0; while(x){ x &= x - 1; c++; } return c; };   // fermion sign: occupied orbitals below i
+/* <ab|1/r12|cd> between the spin-orbitals orb[] of the open subshells, without the configuration-constant F^0 terms */
+function coulombElement(g, open, orb){
   /* radial integrals */
   const R = slaterIntegrals(g, open), F = new Map(), G = new Map();
   for(let s = 0; s < open.length; s++) for(let t = s; t < open.length; t++){
@@ -5223,21 +5275,12 @@ function openShells(job, so){
     for(let k = 0; k <= 6; k++){ const rk = tab.get(lo + ',' + hi + ',' + k); if(rk === undefined) continue; v += ck(k, A.l, A.m, C.l, C.m)*ck(k, D.l, D.m, B.l, B.m)*rk; }
     return v;
   };
-  /* determinants */
-  let dets = [{ mask:0, mj2:0 }], base = 0;
-  for(const o of open){
-    const size = 4*o.l + 2, part = [];
-    const rec = (start, left, mask, mj2)=>{ if(!left){ part.push({ mask, mj2 }); return; } for(let i = start; i <= base + size - left; i++) rec(i + 1, left - 1, mask | (1 << i), mj2 + orb[i].mj2); };
-    rec(base, o.count, 0, 0); base += size;
-    if(dets.length*part.length > (job.ciLimit ? 2e5 : 2e6)) return { status:'skipped: determinant space too large', open:label };
-    const next = []; for(const a of dets) for(const b of part) next.push({ mask:a.mask | b.mask, mj2:a.mj2 + b.mj2 }); dets = next;
-  }
-  const M2 = open.reduce((a, o)=>a + o.count, 0) & 1;
-  const block = dets.filter(d=>d.mj2 === M2).map(d=>d.mask), n = block.length;
-  const lim = job.ciLimit || CI_LIMIT;   // job.ciLimit: lower cap used when the solver has to run on the UI thread
-  if(n > lim) return { status:'skipped: ' + n + ' determinants exceed the limit of ' + lim + (job.ciLimit ? ' allowed on the main thread (no background worker)' : ''), open:label };
+  return two;
+}
+/* Coulomb + spin-orbit Hamiltonian over a list of determinants (bit masks over orb[]), as diagonal + upper-triangle triplets */
+function determinantH(block, orb, zeta, two){
+  const n = block.length, nso = orb.length;
   const index = new Map(block.map((m, i)=>[m, i]));
-  const popBelow = (mask, i)=>{ let x = mask & ((1 << i) - 1), c = 0; while(x){ x &= x - 1; c++; } return c; };
   const rows = [], cols = [], vals = [], diag = new Float64Array(n);
   for(let I = 0; I < n; I++){
     const D = block[I], occ = [], vir = [];
@@ -5267,6 +5310,51 @@ function openShells(job, so){
   }
   const ri = Int32Array.from(rows), ci = Int32Array.from(cols), vv = Float64Array.from(vals);
   const apply = x=>{ const y = new Float64Array(n); for(let i = 0; i < n; i++) y[i] = diag[i]*x[i]; for(let t = 0; t < vv.length; t++){ const i = ri[t], j = ci[t], v = vv[t]; y[i] += v*x[j]; y[j] += v*x[i]; } return y; };
+  return { index, diag, apply, ri, ci, vv };
+}
+function densityMatrix(v, open, block, index){
+  const n = block.length;
+    let first = 0;
+    return open.map((o, s)=>{
+      const l = o.l, up = new Array(2*l + 1).fill(0), dn = new Array(2*l + 1).fill(0), flip = new Array(2*l).fill(0), base_ = first; first += 4*l + 2;
+      for(let I = 0; I < n; I++){
+        const D = block[I]; if(!v[I]) continue;
+        for(let m = -l; m <= l; m++){
+          const u = base_ + 2*(m + l), d = u + 1;
+          if((D >>> u) & 1) up[m + l] += v[I]*v[I];
+          if((D >>> d) & 1) dn[m + l] += v[I]*v[I];
+          if(m < l){ const q = d + 2; if(((D >>> q) & 1) && !((D >>> u) & 1)){ const D1 = D ^ (1 << q), J = index.get(D1 | (1 << u)); if(J !== undefined) flip[m + l] += v[J]*v[I]*((popBelow(D, q) + popBelow(D1, u)) & 1 ? -1 : 1); } }
+        }
+      }
+      return { up, dn, flip };
+    });
+  }
+function openShells(job, so){
+  const g = makeGrid(job.grid.x0, job.grid.h, job.grid.N);
+  const open = job.orbs.filter(o=>o.count > 0 && o.count < 4*o.l + 2);
+  const label = open.map(o=>o.n + 'spdf'[o.l] + '^' + o.count);
+  if(!open.length) return { status:'ok', closed:true, open:label, blockSize:1, levels:[{ J:0, L:0, S:0, E:0, purity:1, composition:[{ L:0, S:0, w:1 }] }], lead:1, significant:1, zeta:[] };
+  const nso = open.reduce((a, o)=>a + 4*o.l + 2, 0);
+  if(nso > 30) return { status:'skipped: ' + nso + ' open spin-orbitals exceed the 30-orbital limit', open:label };
+  const zeta = open.map(o=>{ if(o.l === 0 || !job.relativistic) return 0; const s = so.shells.find(q=>q.n === o.n && q.l === o.l); return s ? s.zeta : null; });
+  if(zeta.some(z=>z === null)) return { status:'skipped: no spin-orbit constant for an open subshell', open:label };
+  const orb = [];   // spin-orbitals: shell, m, twice m_s
+  open.forEach((o, s)=>{ for(let m = -o.l; m <= o.l; m++) for(const ms of [1, -1]) orb.push({ s, l:o.l, m, ms, mj2:2*m + ms }); });
+  const two = coulombElement(g, open, orb);
+  /* determinants */
+  let dets = [{ mask:0, mj2:0 }], base = 0;
+  for(const o of open){
+    const size = 4*o.l + 2, part = [];
+    const rec = (start, left, mask, mj2)=>{ if(!left){ part.push({ mask, mj2 }); return; } for(let i = start; i <= base + size - left; i++) rec(i + 1, left - 1, mask | (1 << i), mj2 + orb[i].mj2); };
+    rec(base, o.count, 0, 0); base += size;
+    if(dets.length*part.length > (job.ciLimit ? 2e5 : 2e6)) return { status:'skipped: determinant space too large', open:label };
+    const next = []; for(const a of dets) for(const b of part) next.push({ mask:a.mask | b.mask, mj2:a.mj2 + b.mj2 }); dets = next;
+  }
+  const M2 = open.reduce((a, o)=>a + o.count, 0) & 1;
+  const block = dets.filter(d=>d.mj2 === M2).map(d=>d.mask), n = block.length;
+  const lim = job.ciLimit || CI_LIMIT;   // job.ciLimit: lower cap used when the solver has to run on the UI thread
+  if(n > lim) return { status:'skipped: ' + n + ' determinants exceed the limit of ' + lim + (job.ciLimit ? ' allowed on the main thread (no background worker)' : ''), open:label };
+  const { index, diag, apply, ri, ci, vv } = determinantH(block, orb, zeta, two);
   let pairs;
   if(n <= 120){
     const H = new Float64Array(n*n); for(let i = 0; i < n; i++) H[i*n+i] = diag[i]; for(let t = 0; t < vv.length; t++){ H[ri[t]*n+ci[t]] += vv[t]; H[ci[t]*n+ri[t]] += vv[t]; }
@@ -5324,22 +5412,7 @@ function openShells(job, so){
   };
   /* full one-body density matrix of an M_J eigenstate, per open subshell (single configuration: no terms between subshells):
      up[m+l] = <n_{m up}>, dn[m+l] = <n_{m down}>, flip[m+l] = <a+_{m up} a_{m+1 down}> (the only off-diagonal element allowed by M_J). Gives the exact current and spin density. */
-  const dmOf = v=>{
-    let first = 0;
-    return open.map((o, s)=>{
-      const l = o.l, up = new Array(2*l + 1).fill(0), dn = new Array(2*l + 1).fill(0), flip = new Array(2*l).fill(0), base_ = first; first += 4*l + 2;
-      for(let I = 0; I < n; I++){
-        const D = block[I]; if(!v[I]) continue;
-        for(let m = -l; m <= l; m++){
-          const u = base_ + 2*(m + l), d = u + 1;
-          if((D >>> u) & 1) up[m + l] += v[I]*v[I];
-          if((D >>> d) & 1) dn[m + l] += v[I]*v[I];
-          if(m < l){ const q = d + 2; if(((D >>> q) & 1) && !((D >>> u) & 1)){ const D1 = D ^ (1 << q), J = index.get(D1 | (1 << u)); if(J !== undefined) flip[m + l] += v[J]*v[I]*((popBelow(D, q) + popBelow(D1, u)) & 1 ? -1 : 1); } }
-        }
-      }
-      return { up, dn, flip };
-    });
-  };
+  const dmOf = v=>densityMatrix(v, open, block, index);
   const levels = pairs.map((p, ix)=>{
     const j2 = J2(p.v).reduce((a, x, i)=>a + x*p.v[i], 0), J = Math.round(2*qn(j2))/2, comp = composition(p.v);
     const deg = pairs.some((q, k)=>k !== ix && Math.abs(q.E - p.E) < 1e-9);
@@ -5347,6 +5420,215 @@ function openShells(job, so){
   });
   let lead = 0, significant = 0; for(const c of pairs[0].v){ const w = c*c; if(w > lead) lead = w; if(w >= 0.01) significant++; }
   return { status:'ok', closed:false, noSpinOrbit:!job.relativistic, open:label, openSubs:open.map(o=>({ n:o.n, l:o.l })), mj:(M2 & 1)/2, blockSize:n, levels, lead, significant, zeta:zeta.map(z=>z*HARTREE_EV) };
+}
+/* ---------- open-shell state in a magnetic field / with a prescribed spin ----------
+   One solver for every case, over ALL open subshells together (so every term of the configuration, and its mixing, is present):
+     H = Coulomb (F^k, G^k) + sum zeta l.s + mu_B B (L_z + g_s S_z)
+   fieldState(job, req), req = { B (tesla), mode:'lowest' }                          lowest state in the field (spin-orbit on)
+                          or  { mode:'spin', S|null, dir:[x,y,z], ml:+1|-1 }         lowest term of spin S (null: of any S), spin-orbit free,
+                                                                                    |L, M_L = ml L> times the spin S state stretched along dir
+   Determinant spaces too large to build directly are solved in a core-coupled basis: the largest subshell is represented by the lowest
+   complete multiplets of its own Coulomb problem and coupled exactly to the determinants of the others (exact when nothing is cut).
+   req.direct / req.coupled: largest block of either route (tests and the UI thread set them).
+   Not in H, by construction of a single-configuration model: two-body spin-orbit (Breit) and radial correlation. L_z + g_s S_z cannot
+   change n or l, so other configurations add no first-order magnetic mixing beyond what they do to the radial shapes. */
+const MU_B_AU = 0.5/2.35051757e5, G_S = 2.00231930436, S_PENALTY = 3;   // Bohr magneton (Hartree/tesla); penalty weight (Hartree) on spins above the requested one
+const spinOrbitals = (open, ids)=>{ const orb = []; for(const s of ids) for(let m = -open[s].l; m <= open[s].l; m++) for(const ms of [1, -1]) orb.push({ s, l:open[s].l, m, ms, mj2:2*m + ms }); return orb; };
+function determinants(open, ids, orb){   // every determinant with the prescribed number of electrons in each listed subshell
+  let dets = [{ mask:0, ml:0, ms2:0 }], base = 0;
+  for(const s of ids){
+    const size = 4*open[s].l + 2, part = [], end = base + size;
+    const rec = (start, left, mask, ml, ms2)=>{ if(!left){ part.push({ mask, ml, ms2 }); return; } for(let i = start; i <= end - left; i++) rec(i + 1, left - 1, mask | (1 << i), ml + orb[i].m, ms2 + orb[i].ms); };
+    rec(base, open[s].count, 0, 0, 0); base = end;
+    const next = []; for(const a of dets) for(const b of part) next.push({ mask:a.mask | b.mask, ml:a.ml + b.ml, ms2:a.ms2 + b.ms2 }); dets = next;
+  }
+  return dets;
+}
+const hopMask = (mask, p, r)=>{ if(!((mask >>> r) & 1)) return null; const m = mask ^ (1 << r); if((m >>> p) & 1) return null; return [m | (1 << p), (popBelow(mask, r) + popBelow(m, p)) & 1 ? -1 : 1]; };   // a+_p a_r
+const binom = (n, k)=>{ let c = 1; for(let i = 1; i <= k; i++) c = c*(n - k + i)/i; return Math.round(c); };
+function sparseApply(diag, ri, ci, vv){
+  const n = diag.length;
+  return x=>{ const y = new Float64Array(n); for(let i = 0; i < n; i++) y[i] = diag[i]*x[i]; for(let t = 0; t < vv.length; t++){ const i = ri[t], j = ci[t], v = vv[t]; y[i] += v*x[j]; y[j] += v*x[i]; } return y; };
+}
+function lowestPair(apply, n){
+  let pair;
+  if(n <= 150){
+    const H = new Float64Array(n*n); for(let j = 0; j < n; j++){ const e = new Float64Array(n); e[j] = 1; const c = apply(e); for(let i = 0; i < n; i++) H[i*n+j] = c[i]; }
+    const s = jacobiEig(H, n); pair = { E:s.w[0], v:Float64Array.from({ length:n }, (_, i)=>s.V[i*n]) };
+  } else pair = lanczos(apply, n, 1, 1e-9)[0];
+  const y = apply(pair.v); let r = 0; for(let i = 0; i < n; i++) r += (y[i] - pair.E*pair.v[i])**2;
+  pair.residual = Math.sqrt(r); return pair;
+}
+
+/* A "space" is a basis block with: n, apply (H including Zeeman), image(i, p, r, emit) listing a+_p a_r |i> over global spin-orbitals,
+   and lookup(key) -> index inside the block. All operators below (S^2, L^2, J^2, density matrix) are written against it once. */
+function directSpace(ctx, keep){
+  const block = ctx.dets.filter(keep), n = block.length; if(!n) return null;
+  const masks = block.map(d=>d.mask), H = determinantH(masks, ctx.orb, ctx.zeta, ctx.two);
+  for(let i = 0; i < n; i++) H.diag[i] += ctx.zB*(block[i].ml + G_S*block[i].ms2/2);
+  return { n, apply:sparseApply(H.diag, H.ri, H.ci, H.vv), ml:i=>block[i].ml, ms2:i=>block[i].ms2,
+    image:(i, p, r, emit)=>{ const h = hopMask(masks[i], p, r); if(h) emit(h[0], h[1]); }, lookup:k=>H.index.get(k) };
+}
+
+/* core-coupled basis |A state> x |B determinant>, A = the subshell with the most determinants */
+function coupledContext(open, orb, two, zeta, zB, limit){
+  const dim = open.map(o=>binom(4*o.l + 2, o.count)), a = dim.indexOf(Math.max(...dim));
+  const first = open.map((o, s)=>open.slice(0, s).reduce((t, q)=>t + 4*q.l + 2, 0));
+  const glob = ids=>{ const g = []; for(const s of ids) for(let k = 0; k < 4*open[s].l + 2; k++) g.push(first[s] + k); return g; };
+  const idA = [a], idB = open.map((_, s)=>s).filter(s=>s !== a), gA = glob(idA), gB = glob(idB);
+  const orbA = spinOrbitals(open, idA), orbB = spinOrbitals(open, idB);
+  if(orbB.length > 30 || idB.reduce((t, s)=>t*dim[s], 1) > 20000) throw new Error('the subshells outside the core are themselves too large (' + orbB.length + ' spin-orbitals)');
+  const sub = g=>(w, x, y, z)=>two(g[w], g[x], g[y], g[z]);
+  /* core multiplets: Coulomb problem of subshell A alone, block by block in (M_L, M_S) */
+  const groups = new Map(); for(const d of determinants(open, idA, orbA)){ const k = d.ml + ',' + d.ms2; (groups.get(k) || groups.set(k, []).get(k)).push(d); }
+  const states = [];
+  for(const list of groups.values()){
+    const masks = list.map(d=>d.mask), m = masks.length, H = determinantH(masks, orbA, [0], sub(gA)), M = new Float64Array(m*m);
+    for(let i = 0; i < m; i++) M[i*m+i] = H.diag[i]; for(let t = 0; t < H.vv.length; t++){ M[H.ri[t]*m+H.ci[t]] += H.vv[t]; M[H.ci[t]*m+H.ri[t]] += H.vv[t]; }
+    const e = jacobiEig(M, m);
+    for(let j = 0; j < m; j++) states.push({ E:e.w[j], ml:list[0].ml, ms2:list[0].ms2, masks, c:Float64Array.from({ length:m }, (_, i)=>e.V[i*m+j]) });
+  }
+  states.sort((x, y)=>x.E - y.E);
+  const dB = determinants(open, idB, orbB), zB_ = idB.map(s=>zeta[s]), orbBl = orbB.map(o=>Object.assign({}, o, { s:idB.indexOf(o.s) })), HB = determinantH(dB.map(d=>d.mask), orbBl, zB_, sub(gB));
+  /* keep whole energy levels (so multiplets stay complete) while the largest block stays within the limit */
+  const cntB = new Map(); for(const d of dB){ const k = d.ml*2 + d.ms2; cntB.set(k, (cntB.get(k) || 0) + 1); }
+  const mid = (open.reduce((t, o)=>t + o.count, 0) & 1), size = new Map(); let kept = 0;
+  while(kept < states.length){
+    let end = kept + 1; while(end < states.length && states[end].E - states[kept].E < 1e-7) end++;
+    let big = 0; for(let i = kept; i < end; i++){ const mA = 2*states[i].ml + states[i].ms2; for(const [mB, c] of cntB){ if(mA + mB === mid){ size.set(mid, (size.get(mid) || 0) + c); } } } big = size.get(mid) || 0;
+    if(kept && big > limit) break;
+    kept = end;
+  }
+  const A = states.slice(0, kept), byQ = new Map();
+  A.forEach((s, i)=>{ const k = s.ml + ',' + s.ms2; (byQ.get(k) || byQ.set(k, []).get(k)).push(i); });
+  const at = A.map(s=>new Map(s.masks.map((m, i)=>[m, i])));
+  /* matrices of a+_p a_r in the kept core states: EA[p][r][i] = [[j, <j|a+_p a_r|i>]] */
+  const EA = orbA.map((P, p)=>orbA.map((R, r)=>A.map(s=>{
+    const targets = byQ.get((s.ml + P.m - R.m) + ',' + (s.ms2 + P.ms - R.ms)); if(!targets) return [];
+    const img = new Map(); s.masks.forEach((m, i)=>{ if(!s.c[i]) return; const h = hopMask(m, p, r); if(h) img.set(h[0], (img.get(h[0]) || 0) + h[1]*s.c[i]); });
+    const out = []; for(const j of targets){ let v = 0; img.forEach((x, m)=>{ const i = at[j].get(m); if(i !== undefined) v += A[j].c[i]*x; }); if(Math.abs(v) > 1e-12) out.push([j, v]); }
+    return out; })));
+  const rowB = dB.map(()=>[]); for(let t = 0; t < HB.vv.length; t++){ rowB[HB.ri[t]].push([HB.ci[t], HB.vv[t]]); rowB[HB.ci[t]].push([HB.ri[t], HB.vv[t]]); }
+  const iB = new Map(dB.map((d, i)=>[d.mask, i])), NB = dB.length;
+  /* one-body spin-orbit of the core and the core-valence Coulomb interaction, both as operators a+_p a_r on the core */
+  const soA = [];
+  orbA.forEach((P, p)=>orbA.forEach((R, r)=>{ let v = 0; if(p === r) v = zeta[a]*R.m*R.ms/2; else if(P.ms !== R.ms && P.mj2 === R.mj2) v = zeta[a]*0.5*Math.sqrt(R.l*(R.l + 1) - R.m*P.m); if(v) soA.push([p, r, v]); }));
+  const inter = new Map();   // key q*64+s (valence) -> [[p, r, W]]
+  orbB.forEach((Q, q)=>orbB.forEach((T, s)=>{ const list = [];
+    orbA.forEach((P, p)=>orbA.forEach((R, r)=>{ const w = two(gA[p], gB[q], gA[r], gB[s]) - two(gA[p], gB[q], gB[s], gA[r]); if(Math.abs(w) > 1e-13) list.push([p, r, w]); }));
+    if(list.length) inter.set(q*64 + s, list); }));
+  const space = keep=>{
+    const basis = [], index = new Map();
+    A.forEach((s, i)=>dB.forEach((d, j)=>{ const q = { ml:s.ml + d.ml, ms2:s.ms2 + d.ms2 }; if(keep(q)){ index.set(i*NB + j, basis.length); basis.push({ i, j, ml:q.ml, ms2:q.ms2 }); } }));
+    const n = basis.length; if(!n) return null;
+    const diag = new Float64Array(n), ri = [], ci = [], vv = [];
+    basis.forEach((st, I)=>{
+      const col = new Map(), add = (i, j, v)=>{ const J = index.get(i*NB + j); if(J !== undefined && J >= I) col.set(J, (col.get(J) || 0) + v); };
+      add(st.i, st.j, A[st.i].E + HB.diag[st.j] + zB*(st.ml + G_S*st.ms2/2));
+      for(const [j, v] of rowB[st.j]) add(st.i, j, v);
+      for(const [p, r, v] of soA) for(const [i, x] of EA[p][r][st.i]) add(i, st.j, v*x);
+      inter.forEach((list, key)=>{ const q = key >> 6, s = key & 63, h = hopMask(dB[st.j].mask, q, s); if(!h) return; const j = iB.get(h[0]); if(j === undefined) return;
+        for(const [p, r, w] of list) for(const [i, x] of EA[p][r][st.i]) add(i, j, w*h[1]*x); });
+      col.forEach((v, J)=>{ if(J === I) diag[I] += v; else if(Math.abs(v) > 1e-13){ ri.push(I); ci.push(J); vv.push(v); } });
+    });
+    const inA = new Map(gA.map((g, i)=>[g, i])), inB = new Map(gB.map((g, i)=>[g, i]));
+    return { n, apply:sparseApply(diag, ri, ci, vv), ml:I=>basis[I].ml, ms2:I=>basis[I].ms2,
+      image:(I, p, r, emit)=>{ const st = basis[I];
+        if(inA.has(p) && inA.has(r)){ for(const [i, x] of EA[inA.get(p)][inA.get(r)][st.i]) emit(i*NB + st.j, x); }
+        else if(inB.has(p) && inB.has(r)){ const h = hopMask(dB[st.j].mask, inB.get(p), inB.get(r)); if(h){ const j = iB.get(h[0]); if(j !== undefined) emit(st.i*NB + j, h[1]); } } },
+      lookup:k=>index.get(k) };
+  };
+  return { space, kept, total:states.length };
+}
+
+/* X^2 = X_+^T X_+ + X_z (X_z + 1) for X = L, S or J, as an operator on a space */
+function squared(space, orb, which){
+  const ladder = [];   // [p, r, coefficient]: X_+ = sum coef a+_p a_r
+  orb.forEach((o, i)=>{ if(which !== 'S' && o.m < o.l) ladder.push([i + 2, i, Math.sqrt(o.l*(o.l + 1) - o.m*(o.m + 1))]); if(which !== 'L' && o.ms === -1) ladder.push([i - 1, i, 1]); });
+  const from = [], to = [], val = [], keys = new Map(), z = new Float64Array(space.n);
+  for(let I = 0; I < space.n; I++){
+    for(const [p, r, f] of ladder) space.image(I, p, r, (k, x)=>{ let t = keys.get(k); if(t === undefined){ t = keys.size; keys.set(k, t); } from.push(I); to.push(t); val.push(f*x); });
+    const mz = which === 'L' ? space.ml(I) : which === 'S' ? space.ms2(I)/2 : space.ml(I) + space.ms2(I)/2; z[I] = mz*(mz + 1);
+  }
+  return v=>{ const up = new Float64Array(keys.size), y = new Float64Array(space.n); for(let t = 0; t < val.length; t++) up[to[t]] += val[t]*v[from[t]];
+    for(let t = 0; t < val.length; t++) y[from[t]] += val[t]*up[to[t]]; for(let I = 0; I < space.n; I++) y[I] += z[I]*v[I]; return y; };
+}
+const expect = (op, v)=>{ const y = op(v); let s = 0; for(let i = 0; i < v.length; i++) s += y[i]*v[i]; return s; };
+const quantum = x=>0.5*(Math.sqrt(1 + 4*Math.max(0, x)) - 1);
+function spaceDensity(space, v, open){   // same layout as densityMatrix()
+  let first = 0;
+  return open.map(o=>{
+    const l = o.l, base = first; first += 4*l + 2;
+    const ev = (p, r)=>{ let s = 0; for(let I = 0; I < space.n; I++){ if(!v[I]) continue; space.image(I, p, r, (k, x)=>{ const J = space.lookup(k); if(J !== undefined) s += v[J]*x*v[I]; }); } return s; };
+    const up = [], dn = [], flip = [];
+    for(let m = -l; m <= l; m++){ const u = base + 2*(m + l); up.push(ev(u, u)); dn.push(ev(u + 1, u + 1)); if(m < l) flip.push(ev(u, u + 3)); }
+    return { n:o.n, l, up, dn, flip };
+  });
+}
+
+function fieldState(job, req){
+  const g = makeGrid(job.grid.x0, job.grid.h, job.grid.N), open = job.orbs.filter(o=>o.count > 0 && o.count < 4*o.l + 2);
+  if(!open.length) throw new Error('no open subshell');
+  const lowest = req.mode === 'lowest', N = open.reduce((t, o)=>t + o.count, 0), parity = N & 1;
+  /* spin-orbit constants: computed by the spin-orbit stage for this atom and configuration */
+  let zeta = open.map(()=>0);
+  if(lowest && job.relativistic && open.some(o=>o.l > 0)){
+    const so = req.so || spinOrbit(job);
+    zeta = open.map(o=>{ if(!o.l) return 0; const s = so.shells.find(q=>q.n === o.n && q.l === o.l); if(!s || !isFinite(s.zeta)) throw new Error('no spin-orbit constant for ' + o.n + 'spdf'[o.l] + ' (' + so.status + ')'); return s.zeta; });
+  }
+  if(lowest && zeta.every(z=>!z)) return fieldState(job, { mode:'spin', S:null, dir:[0, 0, -1], ml:-1, B:req.B, direct:req.direct, coupled:req.coupled });   // no spin-orbit: the L-S (Paschen-Back) limit is exact
+  const nso = open.reduce((t, o)=>t + 4*o.l + 2, 0), total = open.reduce((t, o)=>t*binom(4*o.l + 2, o.count), 1);
+  const orb = spinOrbitals(open, open.map((_, s)=>s)), two = coulombElement(g, open, orb), zB = MU_B_AU*(req.B || 0);
+  const directLimit = req.direct === undefined ? 6000 : req.direct;
+  let makeSpace, method = 'all determinants', kept = null;
+  if(nso <= 30 && total <= 2e6 && total/(open.reduce((t, o)=>t + o.l, 0) + 1)/2 <= directLimit){
+    const ctx = { dets:determinants(open, open.map((_, s)=>s), orb), orb, zeta, two, zB };
+    makeSpace = keep=>directSpace(ctx, keep);
+  } else {
+    if(open.length < 2) throw new Error('determinant block of a single subshell exceeds the limit');
+    const c = coupledContext(open, orb, two, zeta, zB, req.coupled || 1500);
+    makeSpace = c.space; kept = [c.kept, c.total]; method = 'core-coupled basis (' + c.kept + ' of ' + c.total + ' core states)';
+  }
+  const result = (space, pair, extra)=>Object.assign({ method, kept, blockSize:space.n, residual:pair.residual, energy:pair.E, noSpinOrbit:zeta.every(z=>!z), zeta:zeta.map(z=>z*HARTREE_EV) }, extra);
+
+  if(lowest){
+    const solve = m2=>{ const space = makeSpace(q=>2*q.ml + q.ms2 === m2); return space ? { m2, space, pair:lowestPair(space.apply, space.n) } : null; };
+    const probe = solve(parity); if(!probe) throw new Error('empty M_J block');
+    const j2 = Math.round(2*quantum(expect(squared(probe.space, orb, 'J'), probe.pair.v)));   // 2J of the level the field splits
+    let best = probe;
+    const consider = c=>{ if(c && c.pair.E < best.pair.E - 1e-10) best = c; return c; };
+    if(j2 > parity){ consider(solve(j2)); }   // a negative Lande factor puts M_J = +J lowest
+    const margin = 20*Math.abs(zB) + 1e-9;
+    for(let m2 = parity - 2; m2 >= -(nso + 2)*4; m2 -= 2){   // walk to negative M_J until the energy leaves the ground multiplet
+      const c = consider(solve(m2)); if(!c || (m2 <= -j2 && c.pair.E > best.pair.E + margin)) break;
+    }
+    const { space, pair } = best, shells = spaceDensity(space, pair.v, open);
+    let Sz = 0, Lz = 0; shells.forEach(b=>b.up.forEach((u, k)=>{ Sz += 0.5*(u - b.dn[k]); Lz += (k - b.l)*(u + b.dn[k]); }));
+    return result(space, pair, { mode:'lowest', shells, MJ:best.m2/2, J:quantum(expect(squared(space, orb, 'J'), pair.v)),
+      L:quantum(expect(squared(space, orb, 'L'), pair.v)), S:quantum(expect(squared(space, orb, 'S'), pair.v)), Sz, Lz });
+  }
+
+  /* prescribed spin: lowest eigenstate of Coulomb + (penalty on higher spin) in the block M_S = S */
+  const sMin = parity, wanted = req.S === null || req.S === undefined ? null : Math.round(2*req.S);
+  if(wanted !== null && (wanted < 0 || (wanted - parity) % 2)) throw new Error('S = ' + req.S + ' is impossible for ' + N + ' open electrons');
+  const solve = (ml, ms2, penalise)=>{
+    const space = makeSpace(q=>q.ml === ml && q.ms2 === ms2); if(!space) return null;
+    let apply = space.apply;
+    if(penalise){ const S2 = squared(space, orb, 'S'), s = ms2/2, target = s*(s + 1), H = space.apply; apply = v=>{ const y = H(v), z = S2(v); for(let i = 0; i < y.length; i++) y[i] += S_PENALTY*(z[i] - target*v[i]); return y; }; }
+    return { space, pair:lowestPair(apply, space.n) };
+  };
+  const scan = solve(0, wanted === null ? sMin : wanted, wanted !== null);
+  if(!scan) throw new Error('S = ' + req.S + ' is not available in this configuration');
+  const L = Math.round(quantum(expect(squared(scan.space, orb, 'L'), scan.pair.v)));
+  const ms2 = wanted !== null ? wanted : Math.round(2*quantum(expect(squared(scan.space, orb, 'S'), scan.pair.v)));
+  const sgnL = req.ml < 0 ? -1 : 1, st = solve(sgnL*L, ms2, true);
+  const shells = spaceDensity(st.space, st.pair.v, open), dir = req.dir || [0, 0, 1], len = Math.hypot(...dir) || 1;
+  const S = ms2/2, Lz = sgnL*L, gauss = Math.abs(expect(squared(st.space, orb, 'L'), st.pair.v) - L*(L + 1));
+  for(const b of shells){   // spin vector carried by each m orbital: the stretched state's S_z density rotated rigidly onto dir
+    const charge = b.up.map((u, k)=>u + b.dn[k]), sz = b.up.map((u, k)=>0.5*(u - b.dn[k]));
+    b.sv = dir.map(d=>sz.map(s=>s*d/len)); b.up = charge; b.dn = charge.map(()=>0); b.flip = new Array(2*b.l).fill(0);
+  }
+  return result(st.space, st.pair, { mode:'spin', shells, L, S, Lz, dir:dir.map(d=>d/len), mixed:gauss > 1e-5, energy:st.pair.E + zB*(Lz + G_S*S*dir[2]/len) });
 }
 const termLabel = lv=>(Math.round(2*lv.S) + 1) + L_NAME[lv.L] + ' J=' + (Number.isInteger(lv.J) ? lv.J : Math.round(2*lv.J) + '/2');
 
@@ -5492,11 +5774,13 @@ function analyse(job, emit, stages){   // stages: optional subset, e.g. when a c
   if(want('correlation')){ out.correlation = runStage('correlation', job); if(emit) emit('correlation', out.correlation); }
   return out;
 }
-return { analyse, spinOrbit, openShells, correlation, termLabel, w3, ck, F_SCREEN, HARTREE_EV };
+return { analyse, spinOrbit, openShells, correlation, fieldState, termLabel, w3, ck, F_SCREEN, HARTREE_EV };
 })();
 if(typeof module !== 'undefined') module.exports = QAManyBody;
 if(typeof self !== 'undefined' && typeof window === 'undefined' && typeof module === 'undefined'){   // Web Worker entry
-  self.onmessage = ev=>{ const { id, job, stages } = ev.data; QAManyBody.analyse(job, (stage, result)=>self.postMessage({ id, stage, result }), stages); };
+  self.onmessage = ev=>{ const { id, job, stages, field } = ev.data;
+    if(field){ let reply; try{ reply = { id, result:QAManyBody.fieldState(job, field) }; }catch(e){ reply = { id, error:String(e && e.message || e) }; } self.postMessage(reply); return; }
+    QAManyBody.analyse(job, (stage, result)=>self.postMessage({ id, stage, result }), stages); };
 }
 </script>
 <script id="qa-backends">
@@ -6819,6 +7103,40 @@ test('atoms: scalar relativity (ZORA) - off for light atoms by default, forced o
 test('atoms: the reply names the relativistic treatment (Fe: scalar ZORA, still the quintet)', () => {
   const r = QAAdaptive.solveAtom(jobOf(26), { basis: 'small', maxDet: 120, maxSeconds: 60 });
   assert(r.adaptive.relativistic === 'scalar ZORA' && /ZORA/.test(r.meta.method) && Math.abs(r.adaptive.S2 - 6) < 1e-5, JSON.stringify(r.adaptive));
+});
+
+/* ---------------- open-shell states in a field / with prescribed spin ---------------- */
+const F_AR = [[1, 0, 2], [2, 0, 2], [2, 1, 6]].concat([[3, 0, 2], [3, 1, 6]]), F_XE = F_AR.concat([[3, 2, 10], [4, 0, 2], [4, 1, 6], [4, 2, 10], [5, 0, 2], [5, 1, 6]]);
+const subsF = a => a.map(q => ({ n: q[0], l: q[1], count: q[2] }));
+const field = (Z, cfg, req) => QAManyBody.fieldState(jobOf(Z, subsF(cfg)), req);
+const near = (a, b, tol, what) => assert(Math.abs(a - b) <= tol, what + ': ' + a + ' != ' + b);
+const sameDm = (a, b, tol) => a.shells.forEach((s, i) => ['up', 'dn', 'flip'].forEach(k => s[k].forEach((v, q) => near(v, b.shells[i][k][q], tol, k + ' of shell ' + i))));
+test('field: boron 2p reproduces the exact spin-orbit + Zeeman 2x2 solution', () => {
+  const r = field(5, [[1, 0, 2], [2, 0, 2], [2, 1, 1]], { mode: 'lowest', B: 1 }), z = r.zeta[0] / QAManyBody.HARTREE_EV, zb = 0.5 / 2.35051757e5, gs = 2.00231930436;
+  const a = -z / 2 + zb * (-1 + gs / 2), d = -zb * gs / 2, c = z * Math.SQRT1_2, E = (a + d) / 2 - Math.hypot((a - d) / 2, c), p = c * c / (c * c + (E - a) ** 2);
+  assert(r.MJ === -0.5, 'M_J ' + r.MJ); near(r.energy, E, 1e-10, 'energy'); near(r.Sz, p - 0.5, 1e-6, 'Sz');
+});
+test('field: Hund ground levels (O 3P2, Fe 5D4, Cr 7S3) come out of the diagonalisation', () => {
+  for (const [Z, cfg, J] of [[8, [[1, 0, 2], [2, 0, 2], [2, 1, 4]], 2], [26, F_AR.concat([[3, 2, 6], [4, 0, 2]]), 4], [24, F_AR.concat([[3, 2, 5], [4, 0, 1]]), 3]]) {
+    const r = field(Z, cfg, { mode: 'lowest', B: 1 }); near(r.J, J, 0.01, 'J of ' + Z); assert(r.MJ === -J && r.residual < 1e-7, Z + ' ' + r.MJ + ' ' + r.residual);
+  }
+});
+test('field: S below U/2 gives the exact term (p3 2D spin on m = 0; d3 lowest doublet is 2G), along any axis', () => {
+  const p3 = [[1, 0, 2], [2, 0, 2], [2, 1, 3]], z = field(7, p3, { mode: 'spin', S: 0.5, dir: [0, 0, 1], ml: 1 }), x = field(7, p3, { mode: 'spin', S: 0.5, dir: [1, 0, 0], ml: 1 });
+  assert(z.L === 2 && x.L === 2); z.shells[0].sv[2].forEach((v, k) => { near(v, k === 1 ? 0.5 : 0, 1e-8, 'Sz(m)'); near(x.shells[0].sv[0][k], v, 1e-8, 'Sx(m)'); near(x.shells[0].sv[2][k], 0, 1e-12, 'no z part'); });
+  assert(field(23, F_AR.concat([[3, 2, 3], [4, 0, 2]]), { mode: 'spin', S: 0.5, dir: [0, 0, 1], ml: 1 }).L === 4);
+});
+test('field: the core-coupled route with nothing cut equals the full determinant solution (several open subshells)', () => {
+  for (const [Z, cfg, req] of [[23, F_AR.concat([[3, 2, 2], [4, 0, 1]]), { mode: 'lowest', B: 1 }], [58, F_XE.concat([[4, 3, 2], [5, 2, 1], [6, 0, 1]]), { mode: 'spin', S: 1, dir: [0, 0, 1], ml: -1 }]]) {
+    const a = field(Z, cfg, req), b = field(Z, cfg, Object.assign({ direct: 0, coupled: 1e9 }, req));
+    assert(/core-coupled/.test(b.method) && b.kept[0] === b.kept[1], b.method); near(a.energy, b.energy, 1e-9, 'energy'); sameDm(a, b, 1e-7);
+  }
+});
+test('field: a truncated core stays close to the full solution, and 32 open spin-orbitals are solved', () => {
+  const gd = F_XE.concat([[4, 3, 7], [5, 2, 1], [6, 0, 2]]), a = field(64, gd, { mode: 'lowest', B: 1 }), b = field(64, gd, { mode: 'lowest', B: 1, direct: 0, coupled: 700 });
+  near((b.energy - a.energy) * 219474.63, 0, 10, 'energy (cm^-1)'); near(b.Sz, a.Sz, 2e-3, 'Sz'); near(b.Lz, a.Lz, 2e-3, 'Lz');
+  const big = field(64, F_XE.concat([[4, 3, 7], [5, 2, 1], [6, 0, 1], [6, 1, 1]]), { mode: 'lowest', B: 1 });
+  const n = big.shells.reduce((t, s) => t + s.up.concat(s.dn).reduce((x, y) => x + y, 0), 0); near(n, 10, 1e-7, 'open electrons'); assert(big.residual < 1e-7, 'residual ' + big.residual);
 });
 
 /* ---------------- relativistic: spin-orbit and Dirac-Coulomb in the j-j basis ---------------- */
@@ -14018,13 +14336,56 @@ const EMO = (function(){
     return out;
   }
 
+  /* many-electron open-shell state (QAManyBody.fieldState) from the page's own Hartree-Fock orbitals. Large atoms take seconds, so it runs in
+     its own worker; refresh() is called again when the answer arrives. One solve per distinct request (small LRU). */
+  const fieldCache = new Map();
+  let fieldWorker = null, fieldBusy = null, fieldNoWorker = false, fieldTick = 0;
+  const stopFieldWorker = ()=>{ if(fieldWorker){ fieldWorker.terminate(); fieldWorker = null; } };
+  function settleField(key, entry){ fieldCache.set(key, entry); if(fieldCache.size > 24) fieldCache.delete(fieldCache.keys().next().value); }
+  function fieldSolution(Z, subs, req){
+    const key = JSON.stringify([Z, subs.map(s=>[s.n, s.l, s.count]), TrueCore.isRelativistic(), req]);
+    const hit = fieldCache.get(key); if(hit) return hit;
+    if(fieldBusy === key) return { pending:true };
+    const rad = TrueCore.scfRadii(subs, Z), orbs = []; let grid = null;
+    for(const s of subs){ const q = rad.get(s.n + '_' + s.l); if(!q || !q.tab) return { pending:true }; grid = grid || { x0:q.tab.x0, h:q.tab.h, N:q.tab.N }; orbs.push({ n:s.n, l:s.l, count:s.count, E:q.E, P:q.tab.P }); }
+    const job = { Z, relativistic:TrueCore.isRelativistic(), grid, orbs };
+    const here = ()=>{   // no worker available: solve on this thread with smaller spaces so the page stays responsive
+      let entry; try{ entry = { result:QAManyBody.fieldState(job, Object.assign({ direct:1500, coupled:600 }, req)) }; }catch(e){ entry = { error:e.message }; }
+      settleField(key, entry); return entry;
+    };
+    if(fieldNoWorker || typeof Worker === 'undefined') return here();
+    try{
+      if(fieldBusy) stopFieldWorker();   // only the newest request is of interest
+      if(!fieldWorker){
+        const url = URL.createObjectURL(new Blob([document.getElementById('qa-manybody').textContent], { type:'text/javascript' }));
+        fieldWorker = new Worker(url); URL.revokeObjectURL(url);
+      }
+      fieldWorker.onmessage = ev=>{ if(ev.data.id !== fieldBusy) return; fieldBusy = null; settleField(ev.data.id, ev.data); fieldTick++; refresh(); };
+      fieldWorker.onerror = ()=>{ fieldNoWorker = true; fieldBusy = null; stopFieldWorker(); fieldTick++; refresh(); };
+      fieldBusy = key; fieldWorker.postMessage({ id:key, job, field:req });
+      return { pending:true };
+    }catch(e){ fieldNoWorker = true; fieldBusy = null; return here(); }
+  }
+  function describeFieldState(r, req, c){
+    const num = v=>(Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), shells = c.openShells > 1 ? 'all ' + c.openShells + ' open subshells together' : 'the open subshell';
+    const basis = ' Solved in ' + (r.kept ? 'a ' + r.method + ', an approximation that keeps the lowest core multiplets' : 'the full determinant space of ' + shells) + ' (block of ' + r.blockSize + ', residual ' + r.residual.toExponential(0) + ' Ha).';
+    const model = ' Model: one configuration; Slater integrals from the page’s Hartree–Fock orbitals, exchange and k > 0 terms scaled by ' + QAManyBody.F_SCREEN + '; no Breit terms; radial correlation enters the drawn shapes only.';
+    if(r.mode === 'lowest'){
+      const so = r.zeta.filter(z=>z).map(z=>(z*8065.54).toFixed(z*8065.54 < 10 ? 2 : 0)).join(', ');
+      return 'Lowest state in the ' + c.B + ' T field along z (M<sub>J</sub> = ' + c.fr(r.MJ) + ', J = ' + num(r.J) + '): Coulomb + computed spin-orbit (ζ = ' + so + ' cm<sup>-1</sup>) + Zeeman, so mixing between all terms and J levels of the configuration is included. ⟨S<sub>z</sub>⟩ = ' + num(r.Sz) + ', ⟨L<sub>z</sub>⟩ = ' + num(r.Lz) + '.' + basis + model;
+    }
+    const along = Math.abs(r.dir[2]) > 0.5 ? (r.dir[2] > 0 ? '+z' : '−z') : Math.abs(r.dir[0]) > 0.5 ? '+x' : '+y';
+    const chosen = req.S === null && !req.B ? '' : !req.B ? ' (' + c.who + ')' : r.noSpinOrbit && r.dir[2] < 0 && req.S === null ? ' (no spin-orbit coupling here, so this L–S state is the lowest in the field)' : ' (a state with the spin you set; the lowest state in the field is the Auto setting)';
+    return 'Lowest term with S = ' + c.fr(r.S) + ' (L = ' + r.L + ')' + chosen + ': M<sub>L</sub> = ' + r.Lz + ', spin stretched along ' + along + ', without spin-orbit coupling. Charge, spin density and orbital current come from this one state' + (r.mixed ? ' (it is degenerate with another term, and one combination is drawn)' : '') + '.' + basis + model;
+  }
+
   /* ---------------- True mode: field of the drawn wavefunction, at linear (real) scale ---------------- */
   const TF = window.QATrueField;
   function trueSample(el, ex){
     const subs = ex ? ex.subs : el.config, extent = Math.max.apply(null, subs.map(s=>subshellOuterRadius(s.n,s.l)));
     const D = TRUE_MODE.fieldData(el, subs, ex), A = shownA(el), iso = window.__isoNuc ? window.__isoNuc(el.Z, A) : null, anti = !!state.antimatter;
     const I = iso && iso.sp ? EM.parseSpin(iso.sp) : 0, g = iso && iso.g!=null ? iso.g : 0;
-    const key = ['T', el.Z, A, anti?1:0, I, g, extent.toFixed(3), D.Rg.toFixed(4), D.ci, D.level, D.jj?1:0, S.src, S.spin, S.axis, S.applied, D.rec.done?1:0, D.rec.stages.correlation ? D.rec.stages.correlation.source || 'local' : '', ex ? ex.key + ':' + state.excitedOrb : ''].concat(D.all.map(o=>o.n+'.'+o.l+'.'+o.idx+'.'+o.occ.toFixed(3)+'.'+o.Z)).join('|');
+    const key = ['T', fieldTick, el.Z, A, anti?1:0, I, g, extent.toFixed(3), D.Rg.toFixed(4), D.ci, D.level, D.jj?1:0, S.src, S.spin, S.axis, S.applied, D.rec.done?1:0, D.rec.stages.correlation ? D.rec.stages.correlation.source || 'local' : '', ex ? ex.key + ':' + state.excitedOrb : ''].concat(D.all.map(o=>o.n+'.'+o.l+'.'+o.idx+'.'+o.occ.toFixed(3)+'.'+o.Z)).join('|');
     let c = cache.get(key); if(c) return c;
     /* spin and orbital moment carried by the drawn state */
     const os = D.rec && D.rec.stages && D.rec.stages.openShells;
@@ -14051,32 +14412,25 @@ const EMO = (function(){
       if(U > 0) spin = D.all.map(o=>Ms*unp(o)/u);
       const who = S.spin !== 'auto' ? 'your choice' : bks ? (bks.source === 'occupations' ? 'derived by your backend from the occupations (maximum multiplicity); it did not solve for spin' : 'reported by your backend: S = '+fr(bks.S)+', M<sub>S</sub> solved = '+fr(bks.Ms)+(Math.abs(bks.Ms) < bks.S ? '; the aligned M<sub>S</sub> = S component is drawn' : '')) : 'assumed Hund high spin: no backend spin report';
       state_ = U === 0 ? 'All electrons paired: no electronic B without an applied field.' : 'Spin M<sub>S</sub> = '+fr(Ms)+' ('+who+')' + (Ms > 0 ? ' along '+(S.axis === 'auto' ? '+z' : S.axis).replace('-','−')+'.' : ': the spin density vanishes everywhere, so spins give no B.') +
-        (Ms > 0 && Ms < high ? (exactSplit ? ' S = U/2 is a maximal-spin multiplet, so every open orbital carries M<sub>S</sub>/U exactly.' : ' ⚠ S < U/2: how the spin splits between open orbitals depends on the spin coupling of the state, which a single set of occupations does not fix; the average over couplings is drawn. The M<sub>J</sub> view gives it exactly for a chosen level.') : '') + ' Real orbitals carry no orbital current.';
+        (Ms > 0 && Ms < high && exactSplit ? ' S = U/2 is a maximal-spin multiplet, so every open orbital carries M<sub>S</sub>/U exactly.' : '') + ' Real orbitals carry no orbital current.';
       const openK = []; D.all.forEach(o=>{ if(open(o) && !openK.some(q=>q.n===o.n && q.l===o.l)) openK.push(o); });
-      const nOf = o=>subs.find(s=>s.n===o.n && s.l===o.l).count, one = openK.length === 1 ? openK[0] : null, inF = !!(B0 && S.src !== 'nucleus');
-      const ang = S.axis === 'auto' ? (inF ? [0,0,-1] : [0,0,1]) : AXES[S.axis], blockR = o=>r=>TrueCore.radialR(o.n, o.l, o.Z, r);
-      const sums = b=>{ let sz = 0, lz = 0; b.up.forEach((q, k)=>{ sz += 0.5*(q - b.dn[k]); lz += (k - b.l)*(q + b.dn[k]); }); return [sz, lz]; };
-      const subS = o=>{ const n2 = 2*o.l + 1, N = nOf(o); return (N <= n2 ? N : 2*n2 - N)/2; };
-      const zeroOpen = ()=>D.all.forEach((o, i)=>{ if(open(o)){ spin[i] = 0; zset[o.n+','+o.l] = 1; } });
-      /* spin-orbit constant estimate: zeta = (alpha^2/2) Z_eff <r^-3>, A = +-zeta/(2S) (sign flips past half filling) */
-      const zeta = o=>{ let s = 0, r = 1e-3; const h = 0.01; while(r < 250){ const v = TrueCore.radialR(o.n, o.l, o.Z, r); s += v*v*h; r *= 1 + h; } return 0.5*Math.pow(1/137.035999, 2)*o.Z*s*219474.63; };
-      if(inF && U > 0){
-        let done = false;
-        if(one && S.spin === 'auto' && S.axis === 'auto'){   // exact lowest state in the field: spin-orbit + Zeeman diagonalised over the whole (L, S) term
-          const N = nOf(one), Sg = subS(one), A = Sg > 0 ? (N <= 2*one.l + 1 ? 1 : -1)*zeta(one)/(2*Sg) : 0, b = TF.termState(one.l, N, { S:Sg, A, B:B0 });
-          if(b){ b.rho = true; b.R = blockR(one); ci = [b]; zeroOpen(); const q = sums(b);
-            state_ = 'Open shell in the '+B0+' T field along z: lowest state of the ground term <sup>'+(2*Sg + 1)+'</sup>L (L = '+b.L+'), from exact diagonalisation of spin-orbit (A ≈ '+A.toFixed(1)+' cm<sup>-1</sup>, estimated) plus Zeeman over the whole term, so mixing between its J levels is included: ⟨S<sub>z</sub>⟩ = '+q[0].toFixed(3)+', ⟨L<sub>z</sub>⟩ = '+q[1].toFixed(3)+'. Mixing with other terms and configurations is not included.'; done = true; } }
-        if(!done){   // constrained product state: lowest-Zeeman orbital pattern (M_L = -L) with the spin you set (Auto = along -z, the aligned state)
-          let Us = 0; const blocks = openK.map(o=>{ const N = nOf(o), n2 = 2*o.l + 1, nd = Math.min(N, n2), nu = N - nd, nm = new Array(n2).fill(0); for(let m = 0; m < nd; m++) nm[m]++; for(let m = 0; m < nu; m++) nm[m]++; Us += nm.filter(v=>v === 1).length; return { o, nm }; });
-          const per = Us > 0 ? Ms/Us : 0;
-          ci = blocks.map(q=>({ l:q.o.l, rho:true, R:blockR(q.o), up:q.nm, dn:q.nm.map(()=>0), flip:new Array(2*q.o.l).fill(0), sv:[0, 1, 2].map(k=>q.nm.map(v=>v === 1 ? per*ang[k] : 0)) })); zeroOpen();
-          let lz = 0; ci.forEach(b=>b.up.forEach((q, k)=>{ lz += (k - b.l)*q; }));
-          state_ = 'Open shells in the field: the orbital pattern of the lowest Zeeman state (M<sub>L</sub> = '+lz+') with the spin you set, M<sub>S</sub> = '+fr(Ms)+' along '+(ang[2] > 0 ? '+z' : ang[2] < 0 ? '−z' : ang[0] ? '+x' : '+y')+(S.spin === 'auto' && S.axis === 'auto' ? ' (several open subshells: one stretched determinant, L–S limit).' : ' (a constrained state you chose, not the energy minimum unless it is −z).') + (Ms > 0 && Ms < high ? ' ⚠ S < U/2: spin shared equally between singly occupied orbitals.' : '');
-        }
-      } else if(U > 0 && one && Ms > 0 && !exactSplit && S.axis !== '+x' && S.axis !== '+y' && !D.jj){   // S < U/2 without a field: the exact term state
-        const sg = ang[2] < 0 ? -1 : 1, b = TF.termState(one.l, nOf(one), { S:Ms, basis:true, sgn:sg });
-        if(b){ b.rho = true; b.R = blockR(one); ci = [b]; zeroOpen();
-          state_ = 'Exact term state for S = '+fr(Ms)+' ('+who+'): the density matrix of |L = '+b.L+', M<sub>L</sub> = '+b.L+'; S, M<sub>S</sub> = '+fr(sg*Ms)+'⟩ built in the full determinant space of the open subshell (L is the largest allowed for this S'+(b.degenerate > 1 ? '; several terms share this L and S, one representative is drawn' : '')+'). Charge, spin and orbital current all come from this one state.'; }
+      const inF = !!(B0 && S.src !== 'nucleus');
+      const ang = S.axis === 'auto' ? (inF ? [0,0,-1] : [0,0,1]) : AXES[S.axis];
+      /* a field, or a spin below U/2 (its split between orbitals is fixed only by the spin coupling), needs the many-electron state itself */
+      let req = null;
+      if(U > 0 && openK.length){
+        if(inF) req = S.spin === 'auto' && S.axis === 'auto' ? { mode:'lowest', B:B0 } : { mode:'spin', B:B0, S:S.spin === 'auto' && !bks ? null : Ms, dir:ang, ml:-1 };
+        else if(Ms > 0 && !exactSplit) req = { mode:'spin', S:Ms, dir:ang, ml:1 };
+      }
+      if(req){
+        D.all.forEach((o, i)=>{ if(open(o)){ spin[i] = 0; } });
+        const sol = fieldSolution(el.Z, subs, req);
+        if(sol.result){
+          ci = sol.result.shells.map(b=>{ const o = D.all.find(a=>a.n===b.n && a.l===b.l); zset[b.n+','+b.l] = 1;
+            return Object.assign({ rho:true, R:x=>TrueCore.radialR(o.n, o.l, o.Z, x) }, b); });
+          state_ = describeFieldState(sol.result, req, { B:B0, who, fr, openShells:openK.length });
+        } else state_ = sol.pending ? 'Solving the many-electron state of the open shell… Until it is ready the open shell is drawn without spin or orbital current.'
+          : 'The many-electron state could not be solved (' + sol.error + '): the open shell is drawn without spin or orbital current.';
       }
     }
     const atom = TF.create({ Z:el.Z, antimatter:anti, source:S.src, rMax:Math.max(60, 3*D.Rg), nuclearRadiusM:1.2e-15*Math.cbrt(A), nuclearI:I, nuclearG:g, ci, applied:S.src === 'nucleus' ? 0 : B0, spinAxis:AXES[S.axis],
@@ -14084,7 +14438,7 @@ const EMO = (function(){
     let induced = false;
     if(B0 && S.src !== 'nucleus'){
       induced = true; const closedAll = !D.all.some(open);
-      state_ += (zset && Object.keys(zset).length ? '' : ' Applied field '+B0+' T along z.') + ' The diamagnetic current of the full, possibly non-spherical density is included in B; the applied uniform field itself is not drawn.' + (closedAll && atom.info.spherical ? ' Shielding at the nucleus: '+(-atom.B(0,0,0.5/el.Z/1e3)[2]/B0*1e6).toFixed(1)+' ppm.' : ' B at the nucleus includes the permanent moments, so it is not a shielding. Mixing with other terms and configurations (the rest of the Van Vleck response) is not included.');
+      state_ += (zset && Object.keys(zset).length ? '' : ' Applied field '+B0+' T along z.') + ' The diamagnetic current of the full, possibly non-spherical density is included in B; the applied uniform field itself is not drawn.' + (closedAll && atom.info.spherical ? ' Shielding at the nucleus: '+(-atom.B(0,0,0.5/el.Z/1e3)[2]/B0*1e6).toFixed(1)+' ppm.' : ' B at the nucleus includes the permanent moments, so it is not a shielding.');
     }
     const targets = D.all.map((o,i)=>({ o, i })).filter(q=>ex && q.o.n===ex.to.n && q.o.l===ex.to.l && q.o.slot===ex.to.orbitalIndex);
     const co = D.rec && D.rec.stages && D.rec.stages.correlation;
@@ -14207,7 +14561,6 @@ const EMO = (function(){
     if(c.ex) h.push('<i>Excited '+c.ex.from.n+'spdfg'[c.ex.from.l]+'→'+c.ex.to.n+'spdfg'[c.ex.to.l]+' configuration. Highlighted lines run into the excited orbital. Standard mode is a spherical E / axial B model; turn on True mode for the field of the orbital shapes.</i>');
     if(info.nuclearSpinI>0 && !info.nuclearMomentKnown) h.push('<i>Nuclear magnetic moment not tabulated for this isotope: nuclear B omitted.</i>');
     if(out.stat.map) h.push(mapLegend(out.stat));
-    if(S.spin!=='auto' || S.axis!=='auto' || S.applied!=='0') h.push('<i>Spin state, spin direction and applied field act in True mode only.</i>');
     out.notes.forEach(n=>h.push('<b>'+n+'</b>'));
     legend.innerHTML = h[0] + '<span class="em-more">details ▾</span><span class="em-det"><br>' + h.slice(1).join('<br>') + '</span>'; legend.style.display = '';
   }
@@ -14216,6 +14569,13 @@ const EMO = (function(){
   function free(){ drop(); geos.forEach(g=>g.dispose()); geos = []; mapRes.forEach(o=>o.dispose()); mapRes = []; group = null; cur = null; }
 
   function refresh(){
+    /* the EM field belongs to True mode: outside it the button, its options, the legend and the drawn field do not exist,
+       and leaving True mode switches the field off (the chosen options are kept for next time) */
+    btn.style.display = state.trueMode ? '' : 'none';
+    if(!state.trueMode){
+      if(S.on){ S.on = false; btn.classList.remove('on'); }
+      picker.style.display = 'none'; legend.style.display = 'none'; free(); return;
+    }
     picker.style.display = S.on ? '' : 'none';
     const avail = state.mode==='atom' && ELEMENT_BY_Z[state.Z];
     if(!S.on || !avail || (!S.E && !S.B)){
