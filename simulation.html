@@ -1838,6 +1838,71 @@ html:root #toolbar #true-picker>:is(#bk-box,#true-about){margin:10px 0 0;padding
   html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:none;}
 }
 </style>
+<style id="qa-mobile-pro">
+/* Mobile / tablet pass (<=1000px): header never collides, assistant button never covers an open sheet. */
+@media(min-width:641px) and (max-width:1000px){
+  /* header was overlapping at tablet and landscape-phone widths: logo + 2.0 badge only, HOME dropped (logo links home) */
+  html:root nav .brand{font-size:0;gap:8px;}
+  html:root nav .brand .ver-pill{font-size:.6rem;padding:2px 8px;margin-left:0;}
+  html:root nav .nav-home{display:none;}
+  html:root nav .nav-right{gap:10px;}
+}
+@media(max-width:900px){
+  /* the assistant button steps aside while a bottom sheet / drawer is open, so it never sits on tiles or switches */
+  html body:not(.panel-collapsed) .qai-root:not(.qai-in-bar) .qai-fab:not(.active),
+  html body:not(.toolbar-collapsed) .qai-root:not(.qai-in-bar) .qai-fab:not(.active){
+    opacity:0;visibility:hidden;pointer-events:none;transform:scale(.8);}
+  html body .qai-root:not(.qai-in-bar) .qai-fab{transition:opacity .2s,transform .2s,visibility 0s;}
+}
+@media(max-width:900px) and (hover:none){
+  /* comfortable touch targets */
+  html body .ptab,html body .mchip{min-height:40px;}
+  html body #panel-toggle,html body #toolbar-toggle{min-height:44px;}
+}
+</style>
+<style id="qa-data-roomy">
+/* Data panel: more breathing room, lighter sticky jump bar, taller sheet on phones. Presentation only. */
+html body #data-content{padding:10px 14px 44px 12px;}
+html body #data-content .dhead{margin:4px 0 16px;padding:14px 16px 14px 14px;column-gap:16px;}
+html body #data-content .dgrid{margin:0 0 18px;}
+html body #data-content .dgrid:not(.kpi) .dstat{padding:12px 14px;gap:16px;}
+html body #data-content .dgrid:not(.kpi) .dstat span{font-size:.72rem;max-width:50%;}
+html body #data-content .dgrid:not(.kpi) .dstat b{font-size:.82rem;}
+html body #data-content .dgrid.kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+html body #data-content .dgrid.kpi .dstat,html body #data-content .at-kpis .dstat{padding:14px 4px 12px;gap:5px;border-radius:12px;}
+html body #data-content .dgrid.kpi .dstat span{font-size:.62rem;max-width:100%;hyphens:none;overflow-wrap:normal;}
+html body #data-content > .dsect,html body #dossier > .dsect{margin:28px 2px 14px;}
+html body #data-content .dnote{line-height:1.8;margin-bottom:16px;}
+html body #data-content .chips{gap:8px;margin-bottom:10px;}
+html body #data-content details.ddet{margin-bottom:12px;}
+html body #data-content details.ddet>summary.dsect{min-height:50px;padding:10px 16px;}
+html body #atlas{gap:16px;margin-top:26px;}
+html body .at-card{padding:16px 14px 14px;}
+
+html body #data-content .dgrid:not(.kpi) .dstat{border-radius:0 !important;background:none !important;}
+
+/* Jump bar: slimmer pill, calmer halo, solid so nothing shows through it while scrolling */
+html body #data-nav{gap:4px;padding:3px;margin:0 0 14px;
+  background:rgb(30,30,32);box-shadow:0 0 0 5px rgb(var(--sf-rgb)),0 8px 14px 0 rgba(0,0,0,.35);}
+html body .dn-chip{min-height:32px;padding:0 14px;}
+
+@media(max-width:900px){
+  html body .ptabs{padding-top:14px;}
+  html body #data-content{padding:10px 16px 56px 14px;}
+  html body #data-nav{top:-6px;}
+  html body .dn-chip{min-height:38px;padding:0 15px;font-size:.7rem;}
+  /* tiles: 3 across on phones so labels and "−1 e each" never wrap into 3 lines */
+  html body #data-content .dgrid.kpi .dstat b{font-size:1.15rem;}
+  html body #data-content .dgrid:not(.kpi) .dstat{padding:13px 14px;}
+}
+@media(max-width:900px) and (min-height:521px){
+  /* more of the data visible at once */
+  html body:has(#left-panel:not(.collapsed) #tab-data.active){--sheet-h:min(76%,640px);}
+}
+@media(max-width:900px) and (orientation:landscape){
+  html body #data-content .dgrid.kpi{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
