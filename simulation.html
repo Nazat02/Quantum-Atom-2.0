@@ -1088,14 +1088,23 @@ input[type=range]{touch-action:pan-y;}
   #left-panel{width:288px;}
   #toolbar{width:252px;}
 }
+/* desktop EM legend: a one-line pill at the top of the free area (click to expand), like on phones, so it no longer sits on top of the atom and the radioactive card */
+@media(min-width:901px){
+  #em-legend:not(.inline){top:64px;bottom:auto;pointer-events:auto;cursor:pointer;padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(520px,calc(100vw - var(--inset-l,16px) - var(--inset-r,16px) - 16px));z-index:24}
+  #em-legend:not(.inline) .em-more{display:inline;color:var(--cx2);margin-left:6px}
+  #em-legend:not(.inline) .em-det{display:none}
+  #em-legend:not(.inline).open{white-space:normal;padding:10px 12px;max-height:calc(100vh - 200px);overflow-y:auto}
+  #em-legend:not(.inline).open .em-det{display:inline}
+  #em-legend:not(.inline).open .em-more{display:none}
+}
 /* short laptop screens: drop the decorative hint, keep room for the HUD */
 @media(min-width:901px) and (max-height:700px){#hint{display:none;}}
 </style>
 <style id="smart-ui-css-sim">
 /* centre the floating overlays in the FREE area between the two panels */
 @media(min-width:901px){
-  #hint{left:calc(var(--inset-l,16px) + (100% - var(--inset-l,16px) - var(--inset-r,16px))/2);max-width:calc(100% - var(--inset-l,16px) - var(--inset-r,16px) - 16px);}
-  #scale-hud{left:calc(var(--inset-l,16px) + (100% - var(--inset-l,16px) - var(--inset-r,16px))/2);width:min(600px,calc(100% - var(--inset-l,16px) - var(--inset-r,16px) - 16px));}
+  #hint{left:calc(var(--inset-l,16px) + (100% - var(--inset-l,16px) - var(--inset-r,16px))/2);right:auto;transform:translateX(-50%);margin:0;max-width:calc(100% - var(--inset-l,16px) - var(--inset-r,16px) - 16px);}
+  #scale-hud{left:calc(var(--inset-l,16px) + (100% - var(--inset-l,16px) - var(--inset-r,16px))/2);right:auto;transform:translateX(-50%);margin:0;width:min(600px,calc(100% - var(--inset-l,16px) - var(--inset-r,16px) - 16px));}
   #em-legend{left:calc(var(--inset-l,16px) + (100vw - var(--inset-l,16px) - var(--inset-r,16px))/2);max-width:min(420px,calc(100vw - var(--inset-l,16px) - var(--inset-r,16px) - 16px));}
 }
 </style>
@@ -1782,6 +1791,52 @@ html:root #toolbar #true-picker>:is(#true-info,#true-status){margin:0;padding:0;
 html:root #toolbar #true-picker>#true-status:not(:empty){margin:10px 0 0;font-size:.72rem;color:var(--lo)}
 html:root #toolbar #true-picker #true-info .ti-bar{margin:10px 0 0}
 html:root #toolbar #true-picker>:is(#bk-box,#true-about){margin:10px 0 0;padding:0}
+</style>
+<style id="qa-desktop-pro">
+/* Desktop pro pass (>=901px): no overlaps, predictable panel geometry, keyboard-friendly collapse.
+   Presentation only: no render, physics or licence code is touched. */
+@media(min-width:901px){
+  :root{--qa-fab-reserve:68px;}
+
+  /* 1. The assistant button owns the bottom-right corner: the Tools panel stops above it, never under it */
+  html body #toolbar{max-height:calc(100% - 32px - var(--qa-fab-reserve));}
+  html body #toolbar.collapsed{max-height:none;}
+  html body #toolbar.collapsed::after{display:none;}
+
+  /* 2. A collapsed Elements panel is fully out of the tab order, not just off-screen */
+  html body #left-panel.collapsed{visibility:hidden;pointer-events:none;
+    transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s .32s;}
+
+  /* 3. Both edge handles: one consistent, bigger hit target with clear hover / focus feedback */
+  html body .panel-toggle:hover,html body .toolbar-toggle:hover{border-color:var(--cx-40);}
+  html body .panel-toggle:focus-visible,html body .toolbar-toggle:focus-visible,
+  html body #left-panel :focus-visible,html body #toolbar :focus-visible{outline:2px solid var(--cx2);outline-offset:2px;border-radius:8px;}
+
+  /* 4. Content never hides under the rounded bottom edge */
+  html body #photon-panel{padding-bottom:30px;scroll-padding-bottom:30px;}
+  html body #data-content{padding-bottom:28px;}
+
+  /* 5. Mode chips: even rhythm, PHOTON / ENTANGLE no longer touch */
+  html body .mode-switch{gap:4px;}
+  html body .mode-switch .mchip{flex:1 1 0;min-height:34px;padding:0 3px;font-size:.62rem;letter-spacing:.05em;text-overflow:clip;}
+  html body #mode-photon{flex:1.15;}
+  html body #mode-ent{flex:1.45;font-size:.6rem;letter-spacing:.03em;}
+  html body #mode-4d,html body #mode-nd{flex:.8;}
+
+  /* 6. Data jump-bar: scrolls sideways, so say so (edge fades) and allow wheel / drag */
+  html body #data-nav{scroll-snap-type:x proximity;overscroll-behavior-x:contain;}
+  html body #data-nav > *{scroll-snap-align:start;flex:0 0 auto;}
+  html body #data-nav.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);}
+  html body #data-nav.fade-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent);}
+  html body #data-nav.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);}
+
+  /* 7. Smooth, quiet reveal when a panel is expanded */
+  @keyframes qaPnlIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:qaPnlIn .22s ease both;}
+}
+@media(min-width:901px) and (prefers-reduced-motion:reduce){
+  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:none;}
+}
 </style>
 </head>
 <body>
@@ -13507,8 +13562,20 @@ const RAD = (function(){
 
   /* n points of a neutral atom Z, sampled from its own occupied orbitals, with their subshell colours */
   function daughterCloud(Z,n){
-    const el=ELEMENT_BY_Z[Z], pos=new Float32Array(n*3), col=new Float32Array(n*3), rank=new Float32Array(n), plan=[];
-    for(const sub of el.config.slice().sort((x,y)=>x.n-y.n||x.l-y.l)) hundOccupancy(sub.l,sub.count).forEach((e,oi)=>{ const orb=orbitalDefs(sub.l)[oi]; if(e&&orb) plan.push({sub,orb,e}); });
+    const el=ELEMENT_BY_Z[Z];
+    /* True mode: sample the daughter from its own Schroedinger orbitals at its own physical scale (the same builder the atom view uses),
+       not the stylised shapes, so the electrons flow into the shape the finished atom really has. */
+    if(state.trueMode && window.__TRUE_HOOK && !window.__TRUE_HOOK.active() && TRUE_MODE.supported()){
+      try{ return TRUE_MODE.detached(()=>{
+          TRUE_MODE.begin(el,el.config,null,Math.max(...el.config.map(s=>subshellOuterRadius(s.n,s.l))));
+          try{ return daughterCloudRaw(el,n,true); } finally{ TRUE_MODE.end(); } }); }
+      catch(err){ console.warn('[fission] True-mode daughter cloud unavailable, using the standard shapes', err); }
+    }
+    return daughterCloudRaw(el,n,false);
+  }
+  function daughterCloudRaw(el,n,inTrue){
+    const pos=new Float32Array(n*3), col=new Float32Array(n*3), rank=new Float32Array(n), plan=[];
+    for(const sub of el.config.slice().sort((x,y)=>x.n-y.n||x.l-y.l)) ((inTrue&&TRUE_MODE.occupancy(sub,null))||hundOccupancy(sub.l,sub.count)).forEach((e,oi)=>{ const orb=orbitalDefs(sub.l)[oi]; if(e&&orb) plan.push({sub,orb,e}); });
     const total=plan.reduce((t,q)=>t+q.e,0), c=new THREE.Color();
     let done=0, acc=0;
     for(const q of plan){
@@ -13650,12 +13717,18 @@ const RAD = (function(){
   }
 
   /* ---------- nuclear shape ---------- */
+  /* One definition of "which nucleons end up where" for the drawing AND for choosing the cut (see sfDecay): along the split axis the
+     lowest AH kept nucleons form the heavy fragment; the prompt neutrons nearest the cut are the ones that boil off. */
+  function fisSplit(m,a,AH,nu){
+    const list=m.map(n=>({n,s:n.center[0]*a.x+n.center[1]*a.y+n.center[2]*a.z}));
+    const cut0=list.map(x=>x.s).sort((x,y)=>x-y)[AH]||0;
+    const gone=list.filter(x=>!x.n.isProton).sort((x,y)=>Math.abs(x.s-cut0)-Math.abs(y.s-cut0)).slice(0,Math.min(nu,FIS_MAXN));
+    const kept=list.filter(x=>!gone.includes(x)).sort((x,y)=>x.s-y.s);
+    return {list,cut0,gone,kept};
+  }
   function fisPlan(F){
     const a=F.axis, m=NUC.meta;
-    const list=m.map(n=>({n,s:n.center[0]*a.x+n.center[1]*a.y+n.center[2]*a.z}));
-    const cut0=list.map(x=>x.s).sort((x,y)=>x-y)[F.AH]||0;
-    const gone=list.filter(x=>!x.n.isProton).sort((x,y)=>Math.abs(x.s-cut0)-Math.abs(y.s-cut0)).slice(0,Math.min(F.nu,FIS_MAXN));
-    const kept=list.filter(x=>!gone.includes(x)).sort((x,y)=>x.s-y.s);
+    const {list,cut0,gone,kept}=fisSplit(m,a,F.AH,F.nu);
     const cutAt=kept.length>F.AH?(kept[F.AH-1].s+kept[F.AH].s)/2:cut0;
     const R0=Math.max(1e-12,...m.map(n=>Math.hypot(...n.center)))*1.03, x=Math.max(-0.99,Math.min(0.99,cutAt/R0));
     NJIT.uFisAxis.value.copy(a);
@@ -13668,7 +13741,7 @@ const RAD = (function(){
     F.cloud=null; if(!state.fourD) cloudPlan(F);
     F.built=NUC;
   }
-  function fisFrame(){
+  function fisFrame(dt){
     const F=S.fiss; if(!F||!NUC) return;
     if(F.built!==NUC) fisPlan(F);
     const t=S.fisT, t0=FIS_NECK_T-0.55, R=NUC.nucRadius, a=F.axis, sh=NJIT.uFisShape.value;
@@ -13683,6 +13756,7 @@ const RAD = (function(){
     const cH=-sep*F.AL/af, cL=sep*F.AH/af;                               // recoil distances are inversely proportional to mass
     [[NJIT.uFisHeavy.value,cH],[NJIT.uFisLight.value,cL]].forEach(([u,c])=>u.set(c,1+beta,1/Math.sqrt(1+beta),0));
     CLOUD.uFisCH.value.copy(a).multiplyScalar(cH*v); CLOUD.uFisCL.value.copy(a).multiplyScalar(cL*v);
+    F.posH.copy(a).multiplyScalar(cH); F.posL.copy(a).multiplyScalar(cL);   // where each daughter atom is (atom-local), for its EM field, marker and focus
     CLOUD.uFisE.value=F.cloud?smoother((w-0.1)/0.9):0; CLOUD.uFisTime.value=t;
     const x=Math.max(0,Math.min(1,(t-FIS_FLY_T)/(FIS_END_T-0.4-FIS_FLY_T)));      // path fraction through the medium
     if(F.beta){
@@ -13692,6 +13766,7 @@ const RAD = (function(){
       readout(F,t,x,H,L);
     }
     if(F.cloud) CLOUD.uFisExt.value=F.cloud.extent;
+    F.neutral=!!(F.beta&&F.cloud&&x>=0.999&&w>=0.999&&t>=FIS_END_T);   // both atoms formed, neutral and at rest: their own EM fields and focus start here
     if(F.cloud&&F.cloud.twins){                             // as each ion fills up, its atom takes shape in the selected style
       const grow=smoother((x-0.55)/0.4), built=F.cloud.twins.every(solved);
       F.cloud.twins.forEach((g,i)=>{ if(!g) return; g.visible=grow>0.01; g.scale.setScalar(0.35+0.65*grow); g.position.copy(a).multiplyScalar(i?cL:cH); });
@@ -13699,7 +13774,21 @@ const RAD = (function(){
     }
     NUC.group.children.forEach(o=>{ if(o.isSprite){ if(o.userData.o0==null) o.userData.o0=o.material.opacity; o.material.opacity=o.userData.o0*(1-e); } });
     if(!F.beacons||F.beacons[0].parent!==NUC.group.parent) F.beacons=[0,1].map(()=>{ const g=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW_TEX,color:COL.f,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false})); NUC.group.parent.add(g); return g; });
-    F.beacons.forEach((g,i)=>{ g.position.copy(a).multiplyScalar(i?cL:cH); g.scale.setScalar(camZ*0.13); g.material.opacity=Math.sin(Math.PI*w); });
+    const gW=new THREE.Vector3();
+    F.beacons.forEach((g,i)=>{ g.position.copy(a).multiplyScalar(i?cL:cH); const foc=F.neutral&&F.focus===i;
+      g.scale.setScalar(camZ*0.13*(foc?1.4:1));
+      /* the real nuclei are ~1e-5 of their atoms: after the pull-back each stays marked by a soft glow that fades out as you zoom in to it */
+      const near=smoother((camera.position.distanceTo(NUC.group.parent.localToWorld(gW.copy(g.position)))-R*25)/(R*115));
+      g.material.opacity=Math.max(Math.sin(Math.PI*w), w>0.5?w*(foc?0.9:0.55)*near:0); });
+    if(F.neutral){                                                         // focus rings: the tap targets
+      if(!F.rings||F.rings[0].parent!==NUC.group.parent) F.rings=[0,1].map(()=>{ const g=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex(),color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false})); g.renderOrder=20; NUC.group.parent.add(g); return g; });
+      F.rings.forEach((g,i)=>{ const r=(F.cloud.radii&&F.cloud.radii[i])||F.cloud.extent*1.2, foc=F.focus===i;
+        g.position.copy(i?F.posL:F.posH); g.scale.setScalar(2.35*r*(1+0.015*Math.sin(performance.now()/420)));
+        g.material.color.setHex(foc?0xffd36b:0x7fb2ff); g.material.opacity=foc?0.4:0.14; });
+      /* focus 'one': the focused atom glides to the centre of the view (rotation and zoom then work about it); 'both': back to the pair */
+      const tgt=F.view==='one'?(F.focus?F.posL:F.posH):gW.set(0,0,0), wp=NUC.group.parent.localToWorld(tgt.clone());
+      mainGroup.position.addScaledVector(wp,-(1-Math.exp(-Math.min(dt||0.016,0.1)*4.5)));
+    }
     const cv=renderer.domElement.getBoundingClientRect(), box=document.getElementById('rad-card').getBoundingClientRect();
     if(box.height&&box.top>cv.top+cv.height*0.5){                       // card docked at the bottom: centre the pair in the space above it
       const pr=panel&&!panel.hidden?panel.offsetHeight+8:0;
@@ -13712,27 +13801,65 @@ const RAD = (function(){
       const upright=camera.aspect<1, spanFar=sep0=>sep0+Math.max(2.1*atom,1.08*(rH+rL));
       const zNear=R*(upright?9:7);
       const zFar=Math.max(zNear, spanFar(far)/(2*Math.tan(camera.fov*Math.PI/360)*(upright?bandShare(F)*0.92:0.8*camera.aspect)));
+      F.zBoth=clampZ(zFar);
       const zIn=F.z0*Math.pow(zNear/F.z0,smoother(t/1.4));
       deepActive=false; diveAnim=null;
       camZ=clampZ(w>0?zNear*Math.pow(zFar/zNear,w):zIn);
     }
   }
+  let RING_TEX=null;
+  const ringTex=()=>RING_TEX||(RING_TEX=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), g=x.createRadialGradient(64,64,46,64,64,62);
+    g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(0.55,'rgba(255,255,255,0.95)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.beginPath(); x.arc(64,64,62,0,Math.PI*2); x.fill(); return new THREE.CanvasTexture(c); })());
+  /* ---------- focus between the two daughter atoms ---------- */
+  const atomR=(F,i)=>(F.cloud&&((F.cloud.radii&&F.cloud.radii[i])||F.cloud.extent*1.2))||1;
+  function focusAtom(i){
+    const F=S.fiss; if(!F||!F.neutral) return;
+    F.focus=i; F.view='one'; camZ=clampZ(Math.max(atomR(F,i)*2.6,ZOOM_MIN_Z));   // frame that atom; the wheel then zooms on towards its nucleus
+    if(panel) panel.dataset.k=''; try{ EMO.refresh(); }catch(e){}
+  }
+  function focusBoth(){ const F=S.fiss; if(!F||!F.neutral) return; F.view='both'; camZ=clampZ(F.zBoth||camZ); if(panel) panel.dataset.k=''; try{ EMO.refresh(); }catch(e){} }
+  /* a tap (not a drag) on or near an atom focuses it */
+  (function(){
+    const cv=renderer.domElement; let d=null;
+    cv.addEventListener('pointerdown',e=>{ d={x:e.clientX,y:e.clientY,t:performance.now()}; });
+    cv.addEventListener('pointerup',e=>{
+      const st=d; d=null; if(!st||Math.hypot(e.clientX-st.x,e.clientY-st.y)>7||performance.now()-st.t>650) return;
+      const F=S.fiss; if(!S.on||!F||!F.neutral) return;
+      const rc=cv.getBoundingClientRect(), gP=NUC&&NUC.group.parent; if(!gP) return;
+      camera.updateMatrixWorld(); gP.updateMatrixWorld(true);
+      let best=-1, bd=Infinity;
+      [F.posH,F.posL].forEach((p,i)=>{
+        const w=gP.localToWorld(p.clone()), c=w.clone().project(camera);
+        if(c.z>1) return;
+        const sx=rc.left+(c.x*0.5+0.5)*rc.width, sy=rc.top+(-c.y*0.5+0.5)*rc.height, dist=Math.hypot(e.clientX-sx,e.clientY-sy);
+        const side=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(atomR(F,i)).add(w).project(camera);
+        const rPx=Math.max(40,Math.abs(side.x-c.x)*0.5*rc.width);
+        if(dist<=rPx&&dist/rPx<bd){ bd=dist/rPx; best=i; } });
+      if(best>=0) focusAtom(best);
+    });
+  })();
   let panel=null;
   const sci=(v,u)=>{ if(v<=0) return '0 '+u; const e=Math.floor(Math.log10(v)); return (v/Math.pow(10,e)).toFixed(1)+'×10<sup>'+e+'</sup> '+u; };
   function readout(F,t,x,H,L){
     if(!panel){ panel=document.createElement('div'); panel.id='fis-readout'; panel.setAttribute('role','status');
       panel.style.cssText='position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:8px 12px;border-radius:14px;background:rgba(18,20,26,.86);color:#eef2fa;font-size:11.5px;line-height:1.5;pointer-events:none;box-sizing:border-box';
+      panel.addEventListener('click',e=>{ const b=e.target.closest('[data-fis]'); if(!b) return; const v=b.dataset.fis; if(v==='b') focusBoth(); else focusAtom(+v); });
       document.body.appendChild(panel); }
     const card=document.getElementById('rad-card').getBoundingClientRect();
     panel.hidden=t<FIS_NECK_T||!card.height;
     if(panel.hidden) return;
     const low=card.top>innerHeight*0.5;
-    panel.style.bottom=low?(innerHeight-card.top+8)+'px':'110px'; panel.style.top='';
+    const lg=document.getElementById('em-legend'), legendOn=F.neutral&&lg&&lg.style.display!=='none'&&getComputedStyle(lg).display!=='none';
+    if(legendOn){ panel.style.top='64px'; panel.style.bottom=''; lg.style.top=(64+panel.offsetHeight+8)+'px'; }   // stack: readout, then the EM legend pill under it
+    else{ panel.style.bottom=low?(innerHeight-card.top+8)+'px':'110px'; panel.style.top=''; }
     const stage=x>=1?'Stopped: both atoms are neutral':x>0?'Slowing in air: capturing electrons':'Flying apart as highly charged ions';
     const row=(Z,A,S_)=>'<div><b>'+labTxt(Z,A)+'</b> · charge +'+Math.round(S_.q)+' · '+Math.round(Z-S_.q)+' e⁻ · '+(S_.v/1e9).toFixed(2)+' cm/ns</div>';
-    const key=stage+Math.round(H.q)+Math.round(L.q)+Math.round(x*50);
+    const key=stage+Math.round(H.q)+Math.round(L.q)+Math.round(x*50)+(F.neutral?'n'+F.focus+F.view:'');
     if(panel.dataset.k===key) return; panel.dataset.k=key;
-    panel.innerHTML='<div style="font-weight:700">'+stage+'</div>'+row(F.ZH,F.AH,H)+row(F.ZL,F.AL,L)
+    const chip=(id,label,on)=>'<button type="button" data-fis="'+id+'" aria-pressed="'+on+'" style="pointer-events:auto;cursor:pointer;font:inherit;color:inherit;padding:3px 10px;border-radius:999px;border:1px solid '+(on?'#ffd36b':'rgba(255,255,255,.3)')+';background:'+(on?'rgba(255,211,107,.18)':'rgba(255,255,255,.06)')+'">'+label+'</button>';
+    const focusUI=F.neutral?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;pointer-events:none">'+chip(0,'<b>'+labTxt(F.ZH,F.AH)+'</b>',F.focus===0&&F.view==='one')+chip(1,'<b>'+labTxt(F.ZL,F.AL)+'</b>',F.focus===1&&F.view==='one')+chip('b','Both',F.view==='both')+'</div>'
+      +'<div style="opacity:.75;margin-top:4px">Each atom now has its own EM field (EM field button). Tap an atom, or a button, to change focus.</div>':'';
+    panel.innerHTML='<div style="font-weight:700">'+stage+'</div>'+row(F.ZH,F.AH,H)+row(F.ZL,F.AL,L)+focusUI
       +'<div style="opacity:.75">Real path '+(H.x_cm).toFixed(2)+' / '+(L.x_cm).toFixed(2)+' cm · time '+sci(Math.max(H.t_s,L.t_s),'s')+'</div>'
       +'<div style="opacity:.6">Estimate for dry air, 1 atm. Screen distance and speed are not to scale.</div>';
   }
@@ -13743,16 +13870,19 @@ const RAD = (function(){
   function bandShare(F){                                  // share of the canvas height not covered by the docked card and readout
     const cv=renderer.domElement.getBoundingClientRect(), card=document.getElementById('rad-card').getBoundingClientRect();
     if(!card.height||card.top<=cv.top+cv.height*0.5) return 0.65;
-    if(!F.share||F.shareH!==cv.height){ F.shareH=cv.height; F.share=Math.max(0.22,Math.min(0.65,(card.top-cv.top-headerInset(cv)-(panel&&!panel.hidden?panel.offsetHeight+8:130))/cv.height)); }
+    const shk=cv.height+'|'+Math.round(card.top)+'|'+(panel&&!panel.hidden?panel.offsetHeight:0);
+    if(!F.share||F.shareH!==shk){ F.shareH=shk; F.share=Math.max(0.22,Math.min(0.65,(card.top-cv.top-headerInset(cv)-(panel&&!panel.hidden?panel.offsetHeight+8:130))/cv.height)); }
     return F.share;
   }
   function fisReset(){
     if(panel) panel.hidden=true;
+    { const lg=document.getElementById('em-legend'); if(lg) lg.style.top=''; }
     const F=S.fiss; if(!F) return;
     S.fiss=null; NJIT.uFisOn.value=0; NJIT.uFisSplit.value=0; CLOUD.uFisE.value=0;
     cloudRestore(F);
     if(F.lifted) camera.clearViewOffset();
-    (F.beacons||[]).forEach(g=>{ if(g.parent) g.parent.remove(g); g.material.dispose(); });
+    (F.beacons||[]).concat(F.rings||[]).forEach(g=>{ if(g.parent) g.parent.remove(g); g.material.dispose(); });
+    mainGroup.position.set(0,0,0);
     if(F.built===NUC&&NUC){
       NUC.group.children.forEach(o=>{ if(o.userData.o0!=null) o.material.opacity=o.userData.o0; });
       camZ=clampZ(F.z0);
@@ -13765,12 +13895,21 @@ const RAD = (function(){
     const Z=S.Z,A=S.A, T_=hq(), NB=T_?QARad.nubar(Z,A):null;
     const nu=T_?QARad.multiplicity(NB.v):Math.max(1,Math.min(5,Math.round(2.3+0.03*(A-236)+(Math.random()-0.5)*2.2))), Af=A-nu;
     let f=Z>=100?0.5+0.04*Math.abs(gs()):0.585+0.025*gs(); f=Math.max(0.5,Math.min(0.68,f));
-    const AH=Math.round(Af*f), AL=Af-AH, ZH=Math.round(Z*AH/Af), ZL=Z-ZH;
+    const AH=Math.round(Af*f), AL=Af-AH; let ZH=Math.round(Z*AH/Af), ZL=Z-ZH;
     /* split axis kept in the screen plane (upright on tall screens) so both atoms stay in view */
     const ang=(camera.aspect<1?Math.PI/2:0)+(Math.random()-0.5)*0.3;
     NUC.group.updateWorldMatrix(true,false);
-    const ax=new THREE.Vector3(Math.cos(ang),Math.sin(ang),0).applyQuaternion(NUC.group.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-    S.fiss={axis:ax,AH,AL,ZH,ZL,nu,built:null,z0:camZ}; S.rv.set(0,0,0);
+    const qInv=NUC.group.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const axAt=th=>new THREE.Vector3(Math.cos(th),Math.sin(th),0).applyQuaternion(qInv).normalize();
+    /* Charge and mass of each fragment must be what is drawn: the heavy half has to hold exactly ZH protons and AH-ZH neutrons.
+       The cut is therefore chosen (still in the screen plane, nearest to the random angle) among the axes that give that exact split;
+       if none does, the labels follow the nucleons that are drawn. */
+    const protonsHeavy=a=>{ const k=fisSplit(NUC.meta,a,AH,nu).kept; let z=0; for(let i=0;i<AH&&i<k.length;i++) if(k[i].n.isProton) z++; return z; };
+    let ax=axAt(ang), miss=NUC.meta.length>=AH?Math.abs(protonsHeavy(ax)-ZH):0;
+    if(miss>0){ const cands=[ang+Math.PI]; for(let k=1;k<=60;k++){ const d=k*0.01; cands.push(ang+d,ang-d,ang+Math.PI+d,ang+Math.PI-d); }
+      for(const th of cands){ if(!miss) break; const cand=axAt(th), d=Math.abs(protonsHeavy(cand)-ZH); if(d<miss){ miss=d; ax=cand; } } }
+    if(miss>0){ ZH=protonsHeavy(ax); ZL=Z-ZH; }
+    S.fiss={axis:ax,AH,AL,ZH,ZL,nu,built:null,z0:camZ,focus:0,view:'both',neutral:false,posH:new THREE.Vector3(),posL:new THREE.Vector3()}; S.rv.set(0,0,0);
     fisPlan(S.fiss);                                     // sampled up front so the animation itself never stalls
     later(FIS_NECK_T,()=>{
       const TKE=T_?QARad.viola(Z,A):0.1071*Z*Z/Math.cbrt(A)+22.2, EH=TKE*AL/Af, EL=TKE*AH/Af;
@@ -13870,7 +14009,7 @@ const RAD = (function(){
     }
     paintClock();
     if(NUC){
-      if(S.fiss){ S.fisT=Math.min(FIS_END_T+0.1,S.fisT+dt); fisFrame(); }   // both atoms persist, also after a re-render
+      if(S.fiss){ S.fisT=Math.min(FIS_END_T+0.1,S.fisT+dt); fisFrame(dt); const F_=S.fiss; if(F_&&F_.neutral){ S.emT=(S.emT||0)+dt; if(!F_.cardShut){ F_.cardShut=true; const c_=$q('rad-card'); if(innerWidth>900&&c_&&c_.classList.contains('open')) $q('rc-bar').click(); } if(!F_.emDone||S.emT>2){ F_.emDone=true; S.emT=0; try{ EMO.refresh(); }catch(e){} } } }   // both atoms persist, also after a re-render
       NUC.group.position.copy(S.rv); S.rv.multiplyScalar(Math.exp(-6*dt));
     }
     for(let i=S.parts.length-1;i>=0;i--){
@@ -14108,6 +14247,7 @@ const RAD = (function(){
     out.series = z>=104 ? 'Superheavy chain' : (z>=81&&a>=200&&out.end==='stable') ? SERIES[a%4] : null;
     return out;
   }
+  window.__RADPAIR=()=>{ const F=S.fiss; if(!S.on||!F||!F.neutral||state.fourD) return null; return { atoms:[{Z:F.ZH,A:F.AH,pos:F.posH},{Z:F.ZL,A:F.AL,pos:F.posL}], focus:F.focus, view:F.view }; };   // the two finished daughter atoms, for their EM fields
   window.__chain={ status:(z,a)=>{ if(isStable(z,a)) return 'Stable'; const d=DT(z,a); return d?'Radioactive · t½ '+d[0]:null; }, info:chainInfo, modeText:MODE_TXT };
   return {sync,decay,state:S};
 })();
@@ -14381,9 +14521,9 @@ const EMO = (function(){
 
   /* ---------------- True mode: field of the drawn wavefunction, at linear (real) scale ---------------- */
   const TF = window.QATrueField;
-  function trueSample(el, ex){
+  function trueSample(el, ex, Aover){
     const subs = ex ? ex.subs : el.config, extent = Math.max.apply(null, subs.map(s=>subshellOuterRadius(s.n,s.l)));
-    const D = TRUE_MODE.fieldData(el, subs, ex), A = shownA(el), iso = window.__isoNuc ? window.__isoNuc(el.Z, A) : null, anti = !!state.antimatter;
+    const D = TRUE_MODE.fieldData(el, subs, ex), A = Aover || shownA(el), iso = window.__isoNuc ? window.__isoNuc(el.Z, A) : null, anti = !!state.antimatter;
     const I = iso && iso.sp ? EM.parseSpin(iso.sp) : 0, g = iso && iso.g!=null ? iso.g : 0;
     const key = ['T', fieldTick, el.Z, A, anti?1:0, I, g, extent.toFixed(3), D.Rg.toFixed(4), D.ci, D.level, D.jj?1:0, S.src, S.spin, S.axis, S.applied, D.rec.done?1:0, D.rec.stages.correlation ? D.rec.stages.correlation.source || 'local' : '', ex ? ex.key + ':' + state.excitedOrb : ''].concat(D.all.map(o=>o.n+'.'+o.l+'.'+o.idx+'.'+o.occ.toFixed(3)+'.'+o.Z)).join('|');
     let c = cache.get(key); if(c) return c;
@@ -14566,7 +14706,43 @@ const EMO = (function(){
   }
 
   function drop(){ if(group && group.parent) group.parent.remove(group); }
-  function free(){ drop(); geos.forEach(g=>g.dispose()); geos = []; mapRes.forEach(o=>o.dispose()); mapRes = []; group = null; cur = null; }
+  function freePrimary(){ drop(); geos.forEach(g=>g.dispose()); geos = []; mapRes.forEach(o=>o.dispose()); mapRes = []; group = null; cur = null; }
+  const free = ()=>{ freePrimary(); freePair(); };
+
+  /* ---- after spontaneous fission: each finished daughter atom carries its OWN field, computed for that nuclide (Z, A, electrons, spin,
+     nuclear moment) by the same solver as a single atom, drawn at that atom's position. RAD owns which atom has focus. ---- */
+  const pairSlots = [null, null];
+  function freePair(){ pairSlots.forEach((q, i)=>{ if(!q) return; if(q.g.parent) q.g.parent.remove(q.g); q.geos.forEach(g=>g.dispose()); q.res.forEach(o=>o.dispose()); pairSlots[i] = null; }); }
+  /* Gauss's law check on the computed field: the flux through a sphere beyond the cloud, as enclosed charge in e (a neutral atom encloses ~0) */
+  function enclosedCharge(c){
+    try{ const R = Math.max(60, 3*c.D.Rg)*0.9, ds = dirsFor(40), BOHR = 5.29177210903e-11; let sum = 0;
+      ds.forEach(d=>{ const e = c.atom.E(d[0]*R, d[1]*R, d[2]*R); sum += e[0]*d[0] + e[1]*d[1] + e[2]*d[2]; });
+      return (sum/ds.length)*4*Math.PI*8.8541878128e-12*Math.pow(R*BOHR, 2)/1.602176634e-19;
+    }catch(e){ return null; }
+  }
+  function refreshPair(P){
+    freePrimary();
+    P.atoms.forEach((a, i)=>{
+      const el = ELEMENT_BY_Z[a.Z]; if(!el) return;
+      const c = trueSample(el, null, a.A);
+      const sig = [c.key, S.E, S.B, S.src, S.scale, S.dens, S.thick, S.bright, S.map, S.mapq, S.space].join('#');
+      let q = pairSlots[i];
+      if(!q || q.sig !== sig){
+        if(q){ if(q.g.parent) q.g.parent.remove(q.g); q.geos.forEach(g=>g.dispose()); q.res.forEach(o=>o.dispose()); }
+        const g0 = geos.length, m0 = mapRes.length, out = buildTrue(c);
+        q = pairSlots[i] = { sig, out, g:out.g, c, el, geos:geos.splice(g0), res:mapRes.splice(m0), Q:enclosedCharge(c) };
+      }
+      attachLive(q.g); q.g.position.copy(a.pos);
+    });
+    const f = P.focus === 1 ? 1 : 0, q = pairSlots[f]; if(!q) return;
+    paintTrue(q.c, q.out, q.el);
+    const o = pairSlots[1-f], Zs = q.el.Z, tag = '<b>Focused atom ' + (f+1) + ' of 2 · </b>';
+    const gauss = q.Q == null ? '' : '<br><i>Gauss check on this field: charge enclosed beyond the cloud = ' + (q.Q >= 0 ? '+' : '−') + Math.abs(q.Q).toFixed(2) + ' e (neutral atom, Z = ' + Zs + ': expected 0).</i>';
+    const other = o ? '<br><i>The other atom, ' + (state.antimatter ? 'anti-' : '') + o.el.name + '-' + o.c.A + ', draws its own field (E ' + (o.out.stat.E ? sci(o.out.stat.E.w[0]) + '–' + sci(o.out.stat.E.w[1]) + ' V/m' : 'none') + '; B ' + (o.out.stat.B ? sci(o.out.stat.B.w[0]) + '–' + sci(o.out.stat.B.w[1]) + ' T' : 'none') + '). Tap it, or its button, to change focus.</i>' : '';
+    legend.innerHTML = tag + legend.innerHTML.replace(/<span class="em-more">/, '<span class="em-more">').replace(/<\/span>$/, gauss + other + '</span>');
+    legend.style.display = '';
+  }
+  renderLoop.push(()=>{ const P = window.__RADPAIR && window.__RADPAIR(); if(P) pairSlots.forEach((q, i)=>{ if(q && P.atoms[i]) q.g.position.copy(P.atoms[i].pos); }); });
 
   function refresh(){
     /* the EM field belongs to True mode: outside it the button, its options, the legend and the drawn field do not exist,
@@ -14584,6 +14760,9 @@ const EMO = (function(){
       else { legend.innerHTML = !avail ? '<i>EM field view is available for single atoms (not molecules).</i>' : '<i>Switch on Electric E or Magnetic B to see the field.</i>'; legend.style.display = ''; }
       return;
     }
+    { const P = window.__RADPAIR && window.__RADPAIR();
+      if(P && TF){ try{ refreshPair(P); }catch(err){ console.error('[EM field]', err); free(); legend.innerHTML = '<i>EM field could not be computed for these atoms.</i>'; legend.style.display = ''; } return; }
+      if(pairSlots[0] || pairSlots[1]) freePair(); }
     const el = ELEMENT_BY_Z[state.Z]; let c;
     try{
       const ex = excitedNow(el), isTrue = !!(state.trueMode && TF);
@@ -22777,6 +22956,11 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   ['keydown', 'keyup', 'keypress'].forEach(function (t_) { root.addEventListener(t_, onKey, true); });
   doc.addEventListener('pointerdown', function (e) {
     if (ui.picker && !ui.picker.contains(e.target) && !el.model.contains(e.target)) closePicker();
+    /* Click / tap anywhere outside the AI panel collapses it (the launcher button and the panel's own popups are exempt). */
+    if (ui.open && el.panel && e.target && e.target.closest && !e.target.closest('.qai-panel,.qai-picker,.qai-launch,.qai-root')) {
+      if (ui.picker) closePicker();
+      close();
+    }
   }, true);
 
   /* ───────────── launcher ───────────── */
@@ -23167,5 +23351,38 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
 })();
 </script>
 <!-- qai:end -->
+<script id="qa-desktop-pro-js">
+/* Desktop pro pass: tooltips with shortcuts, live aria labels and data-bar scroll affordance. UI only. */
+(function(){'use strict';
+function $(i){return document.getElementById(i);}
+function init(){
+  var pt=$('panel-toggle'), tt=$('toolbar-toggle'), lp=$('left-panel'), tb=$('toolbar');
+  if(!pt||!tt||!lp||!tb) return;
+  function label(){
+    var lc=lp.classList.contains('collapsed'), tc=tb.classList.contains('collapsed');
+    var nm=(document.body.classList.contains('mph')?'controls':'elements')+' panel';
+    pt.title=(lc?'Show ':'Hide ')+nm+'  ( [ )';
+    tt.title=(tc?'Show':'Hide')+' tools  ( ] )';
+  }
+  new MutationObserver(label).observe(lp,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(label).observe(tb,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:['class']});
+  label();
+  /* data jump-bar: edge fades + wheel scrolls it sideways */
+  function fades(n){ if(!n) return; var max=n.scrollWidth-n.clientWidth;
+    n.classList.toggle('fade-r',max>2&&n.scrollLeft<max-2); n.classList.toggle('fade-l',n.scrollLeft>2); }
+  var box=$('data-content');
+  if(box){
+    var upd=function(){fades($('data-nav'));};
+    new MutationObserver(function(){requestAnimationFrame(upd);}).observe(box,{childList:true});
+    box.addEventListener('scroll',function(e){ if(e.target&&e.target.id==='data-nav') fades(e.target); },true);
+    box.addEventListener('wheel',function(e){ var n=e.target.closest&&e.target.closest('#data-nav');
+      if(n&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){ n.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
+    window.addEventListener('resize',upd); setTimeout(upd,300);
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
 </body>
 </html>

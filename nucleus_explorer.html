@@ -1108,7 +1108,57 @@ html[data-theme="glass"] #toolbar .tbtn.flash .ti,html[data-theme="glass"] #tool
 html:root .cbtn.flash,html:root .cbtn.rst:active{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--cx),var(--cx2));box-shadow:0 3px 12px var(--cx-40);}
 html[data-theme="glass"] .cbtn.flash,html[data-theme="glass"] .cbtn.rst:active{background:var(--cx-btn);border-color:transparent;color:#fff;box-shadow:var(--glow-sm);}
 </style>
-</head>
+<style id="qa-desktop-pro">
+/* Desktop pro pass (>=901px): no overlaps, predictable panel geometry, keyboard-friendly collapse.
+   Presentation only: no render, physics or licence code is touched. */
+@media(min-width:901px){
+  :root{--qa-fab-reserve:68px;}
+
+  /* 1. The assistant button owns the bottom-right corner: the Tools panel stops above it, never under it */
+  html body #toolbar{max-height:calc(100% - 32px - var(--qa-fab-reserve));}
+  html body #toolbar.collapsed{max-height:none;}
+  html body #toolbar.collapsed::after{display:none;}
+
+  /* 2. A collapsed Elements panel is fully out of the tab order, not just off-screen */
+  html body #left-panel.collapsed{visibility:hidden;pointer-events:none;
+    transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s .32s;}
+
+  /* 3. Both edge handles: one consistent, bigger hit target with clear hover / focus feedback */
+  html body .panel-toggle:hover,html body .toolbar-toggle:hover{border-color:var(--cx-40);}
+  html body .panel-toggle:focus-visible,html body .toolbar-toggle:focus-visible,
+  html body #left-panel :focus-visible,html body #toolbar :focus-visible{outline:2px solid var(--cx2);outline-offset:2px;border-radius:8px;}
+
+  /* 4. Content never hides under the rounded bottom edge */
+  html body #photon-panel{padding-bottom:30px;scroll-padding-bottom:30px;}
+  html body #data-content{padding-bottom:28px;}
+
+  /* 5. Mode chips: even rhythm, PHOTON / ENTANGLE no longer touch */
+  html body .mode-switch{gap:4px;}
+  html body .mode-switch .mchip{flex:1 1 0;min-height:34px;padding:0 3px;font-size:.62rem;letter-spacing:.05em;text-overflow:clip;}
+  html body #mode-photon{flex:1.15;}
+  html body #mode-ent{flex:1.45;font-size:.6rem;letter-spacing:.03em;}
+  html body #mode-4d,html body #mode-nd{flex:.8;}
+
+  /* 6. Data jump-bar: scrolls sideways, so say so (edge fades) and allow wheel / drag */
+  html body #data-nav{scroll-snap-type:x proximity;overscroll-behavior-x:contain;}
+  html body #data-nav > *{scroll-snap-align:start;flex:0 0 auto;}
+  html body #data-nav.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);}
+  html body #data-nav.fade-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 34px),transparent);}
+  html body #data-nav.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);}
+
+  /* 7. Smooth, quiet reveal when a panel is expanded */
+  @keyframes qaPnlIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:qaPnlIn .22s ease both;}
+}
+@media(min-width:901px) and (prefers-reduced-motion:reduce){
+  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:none;}
+}
+@media(min-width:901px){
+  /* collapsed Tools pill is ~168px wide: keep centre HUD clear of it; keep legend clear of the left handle */
+  body.toolbar-collapsed{--inset-r:184px;}
+  html body #ovl{left:calc(var(--inset-l) + 20px);width:min(250px,calc(100% - var(--inset-l) - var(--inset-r) - 28px));}
+}
+</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
@@ -12011,6 +12061,11 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   ['keydown', 'keyup', 'keypress'].forEach(function (t_) { root.addEventListener(t_, onKey, true); });
   doc.addEventListener('pointerdown', function (e) {
     if (ui.picker && !ui.picker.contains(e.target) && !el.model.contains(e.target)) closePicker();
+    /* Click / tap anywhere outside the AI panel collapses it (the launcher button and the panel's own popups are exempt). */
+    if (ui.open && el.panel && e.target && e.target.closest && !e.target.closest('.qai-panel,.qai-picker,.qai-launch,.qai-root')) {
+      if (ui.picker) closePicker();
+      close();
+    }
   }, true);
 
   /* ───────────── launcher ───────────── */
@@ -12401,4 +12456,37 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
 })();
 </script>
 <!-- qai:end -->
+<script id="qa-desktop-pro-js">
+/* Desktop pro pass: tooltips with shortcuts, live aria labels and data-bar scroll affordance. UI only. */
+(function(){'use strict';
+function $(i){return document.getElementById(i);}
+function init(){
+  var pt=$('panel-toggle'), tt=$('toolbar-toggle'), lp=$('left-panel'), tb=$('toolbar');
+  if(!pt||!tt||!lp||!tb) return;
+  function label(){
+    var lc=lp.classList.contains('collapsed'), tc=tb.classList.contains('collapsed');
+    var nm=(document.body.classList.contains('mph')?'controls':'elements')+' panel';
+    pt.title=(lc?'Show ':'Hide ')+nm+'  ( [ )';
+    tt.title=(tc?'Show':'Hide')+' tools  ( ] )';
+  }
+  new MutationObserver(label).observe(lp,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(label).observe(tb,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:['class']});
+  label();
+  /* data jump-bar: edge fades + wheel scrolls it sideways */
+  function fades(n){ if(!n) return; var max=n.scrollWidth-n.clientWidth;
+    n.classList.toggle('fade-r',max>2&&n.scrollLeft<max-2); n.classList.toggle('fade-l',n.scrollLeft>2); }
+  var box=$('data-content');
+  if(box){
+    var upd=function(){fades($('data-nav'));};
+    new MutationObserver(function(){requestAnimationFrame(upd);}).observe(box,{childList:true});
+    box.addEventListener('scroll',function(e){ if(e.target&&e.target.id==='data-nav') fades(e.target); },true);
+    box.addEventListener('wheel',function(e){ var n=e.target.closest&&e.target.closest('#data-nav');
+      if(n&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){ n.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
+    window.addEventListener('resize',upd); setTimeout(upd,300);
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
 </body></html>
