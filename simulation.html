@@ -1903,6 +1903,134 @@ html body .dn-chip{min-height:32px;padding:0 14px;}
   html body #data-content .dgrid.kpi{grid-template-columns:repeat(4,minmax(0,1fr));}
 }
 </style>
+<style id="qalic-ux-css">
+/* ===== Licence gate · premium dialog (presentation only; licence text, integrity check and accept/decline logic untouched) ===== */
+html:root #qalic{z-index:20000;--gx:24px;--ink:#f5f6f8;--ink2:rgba(245,246,248,.74);--ink3:rgba(245,246,248,.5);--rule:rgba(255,255,255,.08);
+  --a1:var(--cx2,#5aa9ff);--a2:var(--cx,#0a84ff);--ok:#4cd08a;--no:#ff7b72;
+  align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));
+  background:radial-gradient(900px 520px at 50% 38%,color-mix(in srgb,var(--a2) 16%,transparent),transparent 70%),rgba(5,6,9,.76);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);}
+html:root #qalic .qalic-orb{opacity:.35;filter:blur(90px);}
+html:root #qalic .qalic-card{width:min(520px,100%);max-height:100%;border-radius:24px;color:var(--ink);overflow:hidden;
+  font-family:var(--prose,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif);-webkit-font-smoothing:antialiased;
+  background:linear-gradient(180deg,rgba(30,32,38,.96),rgba(18,19,23,.98));
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 40px 90px -20px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.5),0 0 120px -40px color-mix(in srgb,var(--a2) 55%,transparent);
+  animation:qalicIn .28s cubic-bezier(.2,.85,.25,1);}
+html:root #qalic .qalic-card::before{display:block;content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:3;pointer-events:none;inset:0 0 auto 0;border-radius:0;
+  background:linear-gradient(90deg,transparent,var(--a1) 30%,var(--a2) 70%,transparent);opacity:.9;}
+html:root #qalic .qalic-card::after{display:none;}
+html:root #qalic .qalic-card.bad{border-color:rgba(255,99,90,.4);box-shadow:0 40px 90px -20px rgba(0,0,0,.8),0 0 100px -40px rgba(255,80,70,.6);}
+html:root #qalic .qalic-card.bad::before{background:linear-gradient(90deg,transparent,#ff6a5f 30%,#ff3b30 70%,transparent);}
+
+/* header */
+html:root #qalic .qalic-card header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:26px var(--gx) 20px;border:0;
+  background:radial-gradient(420px 140px at 0% 0%,color-mix(in srgb,var(--a2) 14%,transparent),transparent 75%);}
+html:root #qalic .qalic-ic{flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;border-radius:15px;
+  background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 8px 24px -8px color-mix(in srgb,var(--a2) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.12);}
+html:root #qalic .qalic-logo{width:34px;height:34px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--a1) 55%,transparent));}
+html:root #qalic .qalic-hd{flex:1 1 0;min-width:0;margin:0;}
+html:root #qalic .qalic-card h2{margin:0;font-weight:700;font-size:1.3rem;line-height:1.15;font-family:inherit;letter-spacing:-.015em;text-transform:none;text-shadow:none;color:var(--ink);white-space:normal;}
+html:root #qalic .qalic-sub{margin:4px 0 0;font-weight:500;font-size:.8rem;line-height:1.2;font-family:inherit;letter-spacing:.01em;text-transform:none;color:var(--ink3);white-space:normal;}
+html:root #qalic .qalic-badge{order:3;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;margin:0 0 0 68px;padding:5px 11px 5px 9px;border-radius:999px;
+  font-weight:600;font-size:.68rem;line-height:1.2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--ok);background:rgba(76,208,138,.1);border:1px solid rgba(76,208,138,.28);box-shadow:none;}
+html:root #qalic .qalic-badge svg{width:13px;height:13px;}
+html:root #qalic .qalic-badge.bad{color:var(--no);background:rgba(255,123,114,.1);border-color:rgba(255,123,114,.32);}
+html:root #qalic .qalic-card header+.qalic-body{border-top:1px solid var(--rule);}
+
+/* body */
+html:root #qalic .qalic-body{padding:20px var(--gx) 22px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;}
+html:root #qalic .qalic-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 20px;}
+html:root #qalic .qalic-meta span{padding:0;border:0;background:none;font-weight:400;font-size:.84rem;line-height:1.3;font-family:inherit;letter-spacing:0;color:var(--ink2);}
+html:root #qalic .qalic-meta span:nth-child(1){margin-right:0;}
+html:root #qalic .qalic-meta span:nth-child(2)::before{content:"";}
+html:root #qalic .qalic-meta span:nth-child(2){flex:1 1 calc(100% - 70px);min-width:0;}
+html:root #qalic .qalic-meta span:nth-child(n+3){padding:4px 10px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font-weight:700;font-size:.6rem;line-height:1.2;font-family:inherit;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);background:rgba(255,255,255,.04);}
+html:root #qalic .qalic-meta .hot{color:#fff;background:color-mix(in srgb,var(--a2) 28%,transparent);border-color:color-mix(in srgb,var(--a1) 55%,transparent);box-shadow:0 0 18px -6px var(--a2);}
+
+html:root #qalic .qalic-cols{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 16px;}
+html:root #qalic .qalic-col{margin:0;padding:14px 16px 6px;border-radius:16px;border:1px solid var(--rule);box-shadow:none;background:rgba(255,255,255,.025);}
+html:root #qalic .qalic-col.ok{background:linear-gradient(180deg,rgba(76,208,138,.07),rgba(76,208,138,.015));border-color:rgba(76,208,138,.2);}
+html:root #qalic .qalic-col.no{background:linear-gradient(180deg,rgba(255,123,114,.07),rgba(255,123,114,.015));border-color:rgba(255,123,114,.2);}
+html:root #qalic .qalic-col h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-weight:700;font-size:.7rem;line-height:1.2;font-family:inherit;letter-spacing:.13em;text-transform:uppercase;}
+html:root #qalic .qalic-col.ok h3{color:var(--ok);} html:root #qalic .qalic-col.no h3{color:var(--no);}
+html:root #qalic .qalic-col h3 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:currentColor;}
+html:root #qalic .qalic-col h3 b svg{width:11px;height:11px;color:#0c0d10;}
+html:root #qalic .qalic-col ul{display:block;margin:0;padding:0;list-style:none;}
+html:root #qalic .qalic-col li{position:relative;margin:0;padding:10px 0 10px 24px;border-top:1px solid var(--rule);font-weight:400;font-size:.9rem;line-height:1.4;font-family:inherit;letter-spacing:0;color:var(--ink);}
+html:root #qalic .qalic-col li:first-child{border-top:0;}
+html:root #qalic .qalic-col li::before{content:"";position:absolute;left:0;top:13px;width:14px;height:14px;border-radius:0;box-shadow:none;background:center/14px 14px no-repeat;}
+html:root #qalic .qalic-col.ok li::before{background-color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234cd08a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");}
+html:root #qalic .qalic-col.no li::before{background-color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7b72' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");}
+
+html:root #qalic .qalic-credit{position:relative;margin:0 0 14px;padding:13px 16px 13px 18px;border:1px solid color-mix(in srgb,var(--a1) 28%,transparent);border-radius:14px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--a2) 14%,transparent),color-mix(in srgb,var(--a2) 4%,transparent));font-weight:400;font-size:.88rem;line-height:1.5;font-family:inherit;color:var(--ink);overflow:hidden;}
+html:root #qalic .qalic-credit::before{display:block;content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--a1),var(--a2));}
+html:root #qalic .qalic-credit span{display:block;margin:0 0 4px;font-weight:700;font-size:.6rem;line-height:1.2;font-family:inherit;letter-spacing:.14em;color:var(--a1);}
+html:root #qalic .qalic-warn{margin:0 0 14px;padding:11px 14px;border-radius:12px;font-weight:400;font-size:.8rem;line-height:1.45;font-family:inherit;color:#f0cf7a;background:rgba(233,196,106,.09);border:1px solid rgba(233,196,106,.28);}
+html:root #qalic .qalic-full{margin:0;border:1px solid var(--rule);border-radius:14px;background:rgba(255,255,255,.025);overflow:hidden;}
+html:root #qalic .qalic-full[open]{background:rgba(255,255,255,.035);}
+html:root #qalic .qalic-full summary{display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 16px;cursor:pointer;font-weight:600;font-size:.88rem;line-height:1.2;font-family:inherit;letter-spacing:0;text-transform:none;color:var(--ink);}
+@media(hover:hover){html:root #qalic .qalic-full summary:hover{background:rgba(255,255,255,.04);}}
+html:root #qalic .qalic-chev{color:var(--ink3);transition:transform .2s;}
+html:root #qalic .qalic-full[open] .qalic-chev{transform:rotate(180deg);}
+html:root #qalic #qalic-text{padding:6px 16px 16px;border-top:1px solid var(--rule);font-weight:400;font-size:.84rem;line-height:1.6;font-family:inherit;color:var(--ink2);}
+html:root #qalic #qalic-text h3{font-size:.95rem;letter-spacing:0;color:var(--ink);}
+html:root #qalic #qalic-text h4{font-size:.78rem;letter-spacing:.06em;}
+html:root #qalic .qalic-links{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0 0;}
+html:root #qalic .qalic-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-weight:500;font-size:.8rem;line-height:1.2;font-family:inherit;letter-spacing:0;text-transform:none;text-decoration:none;color:var(--ink);transition:background .15s,border-color .15s;}
+@media(hover:hover){html:root #qalic .qalic-links a:hover{background:color-mix(in srgb,var(--a2) 20%,transparent);border-color:color-mix(in srgb,var(--a1) 50%,transparent);}}
+html:root #qalic .qalic-lock{display:grid;place-items:center;width:64px;height:64px;margin:6px auto 16px;border-radius:20px;color:var(--no);background:rgba(255,123,114,.1);border:1px solid rgba(255,123,114,.28);box-shadow:none;}
+html:root #qalic .qalic-lead{font-weight:700;font-size:1.12rem;line-height:1.3;font-family:inherit;letter-spacing:-.01em;}
+html:root #qalic .qalic-p{font-weight:400;font-size:.92rem;line-height:1.55;font-family:inherit;color:var(--ink2);}
+html:root #qalic .qalic-lock,html:root #qalic .qalic-lead,html:root #qalic .qalic-lock+.qalic-lead{text-align:center;}
+
+/* footer */
+html:root #qalic .qalic-card footer{position:relative;z-index:1;display:flex;gap:10px;justify-content:stretch;padding:16px var(--gx) 18px;border-top:1px solid var(--rule);background:rgba(0,0,0,.22);}
+html:root #qalic .qalic-b{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);box-shadow:none;transform:none;text-shadow:none;font-weight:600;font-size:.94rem;font-family:inherit;letter-spacing:0;text-transform:none;text-decoration:none;color:var(--ink);cursor:pointer;transition:background .15s,filter .15s,transform .1s,box-shadow .15s;}
+html:root #qalic .qalic-b:not(.pri){flex:0 0 auto;min-width:108px;}
+html:root #qalic .qalic-b.pri{flex:1 1 0;border-color:color-mix(in srgb,var(--a1) 55%,transparent);color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 10px 26px -10px var(--a2),inset 0 1px 0 rgba(255,255,255,.28);}
+@media(hover:hover){html:root #qalic .qalic-b:hover{background:rgba(255,255,255,.1);transform:none;} html:root #qalic .qalic-b.pri:hover{background:linear-gradient(135deg,var(--a1),var(--a2));filter:brightness(1.1);box-shadow:0 14px 32px -10px var(--a2),inset 0 1px 0 rgba(255,255,255,.3);}}
+html:root #qalic .qalic-b:active{transform:scale(.98);}
+html:root #qalic .qalic-b:focus-visible,html:root #qalic .qalic-links a:focus-visible,html:root #qalic .qalic-full summary:focus-visible{outline:2px solid color-mix(in srgb,var(--a1) 80%,#fff);outline-offset:2px;}
+
+/* "more below" cue */
+html:root #qalic .qalic-more .qalic-body{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent);}
+html:root #qalic .qalic-hint{position:absolute;left:50%;bottom:calc(var(--qf,76px) + 12px);z-index:2;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 16px;border-radius:999px;cursor:pointer;
+  font:600 .74rem/1 var(--prose,system-ui,sans-serif);letter-spacing:.01em;color:#fff;background:rgba(40,42,50,.82);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 22px -6px rgba(0,0,0,.7);
+  opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,6px);transition:opacity .2s,transform .2s,visibility 0s .2s;}
+html:root #qalic .qalic-more .qalic-hint{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);transition:opacity .2s,transform .2s,visibility 0s;}
+html:root #qalic .qalic-hint svg{width:14px;height:14px;animation:qalicBob 1.4s ease-in-out infinite;}
+html:root #qalic .qalic-hint:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+@keyframes qalicBob{50%{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){html:root #qalic .qalic-hint svg{animation:none} html:root #qalic .qalic-card{animation:none}}
+
+@media(min-width:641px){
+  html:root #qalic{--gx:30px;}
+  html:root #qalic .qalic-card{width:min(720px,100%);max-height:min(88vh,100%);}
+  html:root #qalic .qalic-cols{grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+  html:root #qalic .qalic-card header{flex-wrap:nowrap;}
+  html:root #qalic .qalic-badge{order:0;margin:0;}
+  html:root #qalic .qalic-card footer{justify-content:flex-end;}
+  html:root #qalic .qalic-b.pri{flex:0 0 auto;min-width:220px;}
+}
+@media(max-width:640px){
+  html:root #qalic .qalic-card h2{font-size:1.2rem;}
+  html:root #qalic .qalic-hd{flex-basis:calc(100% - 70px);}
+  html:root #qalic{--gx:20px;}
+  html:root #qalic .qalic-card header{padding-top:20px;padding-bottom:16px;}
+  html:root #qalic .qalic-body{padding-top:16px;}
+  html:root #qalic .qalic-col{padding:12px 14px 4px;}
+  html:root #qalic .qalic-col li{padding-top:8px;padding-bottom:8px;font-size:.88rem;}
+  html:root #qalic .qalic-col li::before{top:11px;}
+}
+@media(max-height:520px){
+  html:root #qalic .qalic-ic{display:none;} html:root #qalic .qalic-badge{margin-left:0;} html:root #qalic .qalic-hd{flex-basis:auto;}
+  html:root #qalic .qalic-card header{padding-top:14px;padding-bottom:10px;}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -23447,6 +23575,44 @@ function init(){
   }
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+<script id="qalic-ux">
+/* Licence gate: shows a fade + "Scroll to read more" pill while there is more to read (presentation only). */
+(function(){
+  'use strict';
+  var root = null, card = null, body = null, obs = null;
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+  function sync(){
+    if(!card) return;
+    var b = card.querySelector('.qalic-body'), f = card.querySelector('footer');
+    if(!b){ card.classList.remove('qalic-more'); return; }
+    if(f) card.style.setProperty('--qf', f.offsetHeight + 'px');
+    card.classList.toggle('qalic-more', b.scrollHeight - b.scrollTop - b.clientHeight > 24);
+  }
+  function wire(){
+    if(!card) return;
+    var b = card.querySelector('.qalic-body');
+    if(b && b !== body){ body = b; b.addEventListener('scroll', sync, {passive:true}); }
+    if(!card.querySelector('.qalic-hint')){
+      var h = document.createElement('button'); h.type = 'button'; h.className = 'qalic-hint'; h.setAttribute('aria-label','Scroll down to read more');
+      h.innerHTML = 'Scroll to read more ' + ARROW;
+      h.addEventListener('click', function(){ if(body) body.scrollBy({top: Math.round(body.clientHeight*.8), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); });
+      card.appendChild(h);
+    }
+    sync(); requestAnimationFrame(sync);
+  }
+  function init(){
+    root = document.getElementById('qalic');
+    if(!root){ new MutationObserver(function(m,o){ if(document.getElementById('qalic')){ o.disconnect(); init(); } }).observe(document.body,{childList:true}); return; }
+    card = root.querySelector('.qalic-card'); if(!card) return;
+    obs = new MutationObserver(function(){ wire(); }); obs.observe(card,{childList:true});
+    new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});
+    addEventListener('resize', sync); addEventListener('orientationchange', sync);
+    var det = function(){ setTimeout(sync, 30); }; card.addEventListener('toggle', det, true);   /* opening "Read the full licence" changes the height */
+    wire();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
