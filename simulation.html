@@ -2031,6 +2031,127 @@ html:root #qalic .qalic-hint:focus-visible{outline:2px solid #fff;outline-offset
   html:root #qalic .qalic-card header{padding-top:14px;padding-bottom:10px;}
 }
 </style>
+<style id="qa-paths-css">
+/* ============ PATHS MODE · Quantum paths, skinned with the simulator's tokens (Glass + Ember) ============ */
+#pa-stage{position:absolute;inset:0;display:none;z-index:1;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .32s cubic-bezier(.4,0,.2,1);}
+#pa-stage.drag{cursor:grabbing;}
+#pa-stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block;}
+#pa-hud{display:none;position:absolute;inset:0;z-index:20;pointer-events:none;--acc:var(--cx2);}
+#pa-panel{display:none;flex:1;min-height:0;flex-direction:column;--acc:var(--cx2);}
+body.pa-flame #pa-hud,body.pa-flame #pa-panel{--acc:#ff9f0a;}
+body.mpa #pa-stage,body.mpa #pa-hud{display:block;}
+body.mpa #pa-panel{display:flex;}
+body.mpa #stage{visibility:hidden;pointer-events:none;}
+body.mpa :is(.search-wrap,.tile-scroll,#nd-ctrl,#fd-switch,#dim-note,#hint,#toolbar,#dock-tools,#hud,#scale-hud,#deep,#photon-stage,#photon-panel),
+body.mpa .ptab[data-tab="data"]{display:none!important;}
+body.mpa{--inset-r:16px;}
+/* keep the scene centred in the space the drawer / sheet leaves free (same rules as the other stages) */
+@media(max-width:900px) and (min-height:521px){body:not(.panel-collapsed) #pa-stage{transform:translateY(calc(var(--sheet-h) / -2));}}
+@media(max-width:900px) and (max-height:520px){body:not(.panel-collapsed) #pa-stage{transform:translateX(calc(var(--drawer-w) / -2));}}
+/* HUD */
+#pa-hud .pa-head{position:absolute;left:var(--inset-l);right:calc(var(--inset-r) + 76px);top:12px;text-shadow:0 2px 12px #000;}
+#pa-hud h1{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;letter-spacing:.02em;text-shadow:var(--glow-text,0 0 28px var(--cx-40)),0 2px 14px rgba(0,0,0,.9);}
+#pa-sub{margin-top:3px;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cx2);}
+.pa-card{background:var(--g-surface,rgba(0,0,0,.45));border:1px solid var(--glass-border);border-radius:14px;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shadow);}
+#pa-readout{margin-top:10px;padding:9px 11px;max-width:46ch;font-size:.72rem;line-height:1.55;color:var(--mid);text-shadow:none;}
+#pa-readout b{color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums;}
+#pa-readout .w{color:#ffd60a;}
+#pa-readout.off{display:none;}
+#pa-hud .pa-fab{position:absolute;right:var(--inset-r);top:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;}
+#pa-hud .pa-fab button{min-width:62px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass-bg-hi);color:var(--mid);font:600 .72rem var(--display);letter-spacing:.08em;cursor:pointer;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);}
+#pa-hud .pa-fab button[aria-pressed=true]{background:var(--cx-btn,var(--cx));border-color:transparent;color:#fff;box-shadow:var(--glow-sm,0 0 12px var(--cx-40));}
+#pa-plotcard{position:absolute;left:var(--inset-l);bottom:14px;padding:7px 9px 5px;}
+#pa-plotl{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:.6rem;letter-spacing:.08em;color:var(--lo);}
+#pa-wheel{width:12px;height:12px;border-radius:50%;background:conic-gradient(hsl(0 80% 58%),hsl(60 80% 58%),hsl(120 80% 58%),hsl(180 80% 58%),hsl(240 80% 58%),hsl(300 80% 58%),hsl(360 80% 58%));}
+#pa-plot{display:block;width:150px;height:72px;}
+#pa-hud.short #pa-plotcard{display:none;}
+#pa-hud.short #pa-readout{max-height:calc(100vh - 120px);overflow:hidden;font-size:.64rem;}
+@media(max-width:900px) and (min-height:521px){body:not(.panel-collapsed) #pa-plotcard{display:none;}}
+#pa-msg{display:none;position:absolute;left:var(--inset-l);right:var(--inset-r);bottom:16px;padding:12px 14px;border-radius:12px;background:rgba(120,30,30,.88);font-size:.8rem;pointer-events:auto;}
+/* panel */
+#pa-seg button[aria-selected=true]{background:var(--cx-btn,var(--cx));color:#fff;box-shadow:var(--glow-sm,0 2px 10px var(--cx-40));}
+#pa-seg .mchip{letter-spacing:.04em;}
+#pa-transport{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 10px;}
+#pa-transport .pa-ic{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--glass-border);background:var(--cx-18);color:var(--cx2);display:grid;place-items:center;cursor:pointer;}
+#pa-tlab{flex:none;min-width:58px;text-align:right;font-size:.7rem;color:var(--lo);font-variant-numeric:tabular-nums;}
+#pa-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 24px 0;}
+#pa-panel :is(.pa-chip,.btn){border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--mid);border-radius:999px;font:600 .72rem var(--display);letter-spacing:.06em;cursor:pointer;min-height:36px;padding:0 14px;white-space:nowrap;}
+#pa-panel .btn{background:var(--cx-08);color:var(--cx2);}
+#pa-panel .pa-chip[aria-pressed=true]{background:var(--cx-18);color:var(--hi);border-color:var(--cx-40);}
+#pa-panel .presets{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;}
+#pa-panel .row{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 4px;}
+#pa-panel details.grp{margin:0 0 8px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:14px;}
+#pa-panel details.grp>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;cursor:pointer;font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--cx2);}
+#pa-panel details.grp>summary::-webkit-details-marker{display:none;}
+#pa-panel details.grp>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--lo);border-bottom:2px solid var(--lo);transform:rotate(45deg);transition:transform .2s;}
+#pa-panel details.grp[open]>summary::after{transform:rotate(-135deg);}
+#pa-panel .gl{display:grid;gap:2px;padding:0 14px 10px;}
+#pa-panel .ctl{padding:6px 0 2px;}
+#pa-panel .ctl .top{display:flex;align-items:center;gap:8px;}
+#pa-panel .ctl label{flex:1;min-width:0;font-size:.78rem;color:var(--mid);}
+#pa-panel .ctl .val{display:flex;align-items:center;gap:4px;color:var(--lo);font-size:.72rem;}
+#pa-panel :is(.ctl input[type=number],.ctl select){font:inherit;font-size:16px;color:var(--hi);background:var(--g-well,rgba(0,0,0,.3));border:1px solid var(--glass-border);border-radius:8px;padding:5px 7px;}
+#pa-panel .ctl input[type=number]{width:74px;text-align:right;-moz-appearance:textfield;font-variant-numeric:tabular-nums;}
+#pa-panel .ctl input[type=number]::-webkit-inner-spin-button{display:none;}
+#pa-panel .rs{width:28px;height:28px;border:1px solid var(--glass-border);border-radius:50%;background:var(--glass-bg);color:var(--lo);cursor:pointer;padding:0;}
+#pa-panel .rs[hidden]{display:none;}
+#pa-panel :is(.ctl.tog,.ctl.sg){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;min-height:44px;font-size:.78rem;color:var(--mid);}
+#pa-panel .sw{width:51px;height:31px;border-radius:999px;border:0;background:rgba(120,120,128,.36);position:relative;cursor:pointer;flex:none;transition:background .2s;}
+#pa-panel .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .2s;}
+#pa-panel .sw[aria-checked=true]{background:var(--cx-btn,var(--cx));box-shadow:var(--glow-sm,none);}
+#pa-panel .sw[aria-checked=true]::after{transform:translateX(20px);}
+#pa-panel .mini{display:flex;padding:2px;border-radius:8px;background:var(--g-well,rgba(0,0,0,.3));border:1px solid var(--glass-border);}
+#pa-panel .mini button{border:0;background:none;color:var(--lo);padding:6px 12px;border-radius:6px;font:600 .72rem var(--display);cursor:pointer;}
+#pa-panel .mini button[aria-pressed=true]{background:var(--cx-btn,var(--cx));color:#fff;}
+#pa-panel input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;--p:50%;touch-action:pan-y;flex:1;min-width:0;}
+#pa-panel input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--cx) var(--p),rgba(120,120,128,.36) var(--p));}
+#pa-panel input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(120,120,128,.36);}
+#pa-panel input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--cx);}
+#pa-panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+#pa-panel input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+#pa-panel .about{padding:0 14px 12px;font-size:.72rem;line-height:1.55;color:var(--lo);}
+#pa-panel .about b{color:var(--acc);font-weight:600;}
+#pa-panel .eq{margin:0 10px 8px;padding:10px 12px;border-radius:10px;background:var(--g-well,rgba(0,0,0,.35));border:1px solid var(--glass-border);}
+#pa-panel .eq h3{margin:0;font-size:.72rem;color:var(--acc);}
+#pa-panel .eq .m{overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:.8rem;}
+#pa-panel .eq .v{color:var(--lo);}
+#pa-panel .eq .katex-display{margin:.25em 0;text-align:left;}
+#pa-panel .eq .katex-display>.katex{text-align:left;}
+#pa-panel :is(button,input,summary):focus-visible,#pa-hud button:focus-visible{outline:2px solid var(--cx2);outline-offset:2px;}
+@media(prefers-reduced-motion:reduce){#pa-stage,#pa-panel .sw,#pa-panel .sw::after{transition:none;}}
+/* ---- phone fixes: taller sheet, one scroller, compact HUD ---- */
+@media(max-width:900px) and (min-height:521px){
+  body.mpa{--sheet-h:min(62%,540px);}
+  body.mpa #pa-panel{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  body.mpa #pa-scroll{overflow:visible;padding-bottom:28px;}
+  #pa-head{position:static;padding:0 0 4px;}
+  #pa-transport{padding:10px 0 6px;margin:0;}
+  /* info card: its own scrollable box that always ends above the sheet (or dock when the sheet is closed) */
+  #pa-hud .pa-head{bottom:calc(var(--dock-h) + 10px);display:flex;flex-direction:column;pointer-events:none;}
+  body:not(.panel-collapsed) #pa-hud .pa-head{bottom:calc(var(--dock-h) + var(--sheet-h) + 10px);}
+  #pa-readout{min-height:0;max-height:100%;overflow-y:auto;pointer-events:auto;overscroll-behavior:contain;flex:0 1 auto;}
+  #pa-plotcard{bottom:calc(var(--dock-h) + 10px);}
+  #pa-hud h1{font-size:1.15rem;}
+  #pa-sub{font-size:.54rem;letter-spacing:.12em;}
+  #pa-hud .pa-head{right:calc(var(--inset-r) + 70px);top:8px;}
+  #pa-hud .pa-fab{top:8px;gap:6px;}
+  #pa-hud .pa-fab button{min-width:56px;min-height:32px;font-size:.66rem;}
+  #pa-readout{font-size:.64rem;max-width:calc(100vw - 100px);}
+}
+/* particle chips + any native <select>: themed, no raw browser styling */
+#pa-panel .ctl.pick{display:block;padding:8px 0;font-size:.78rem;color:var(--mid);}
+#pa-panel .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+#pa-panel .pchips button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--mid);font:600 .72rem var(--display);letter-spacing:.03em;cursor:pointer;}
+#pa-panel .pchips button[aria-pressed=true]{background:var(--cx-btn,var(--cx));border-color:transparent;color:#fff;box-shadow:var(--glow-sm,none);}
+#pa-panel .ctl select{-webkit-appearance:none;appearance:none;color-scheme:dark;padding-right:28px;background-color:var(--g-well,rgba(0,0,0,.3));background-image:linear-gradient(45deg,transparent 50%,var(--lo) 50%),linear-gradient(135deg,var(--lo) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;}
+#pa-panel .ctl select option{background:#1c1c1e;color:#fff;}
+/* desktop: six mode chips no longer fit one row of the 320px panel, so they sit in a 3 x 2 grid */
+@media(min-width:901px){
+  html body .mode-switch:has(#mode-paths){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+  html body .mode-switch:has(#mode-paths) .mchip{flex:none!important;min-width:0!important;width:100%;padding:10px 2px!important;font-size:.72rem!important;letter-spacing:.08em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  html body .mode-switch:has(#mode-paths) .mchip[hidden]{display:none!important;}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -2075,6 +2196,8 @@ html:root #qalic .qalic-hint:focus-visible{outline:2px solid #fff;outline-offset
 <div id="app">
   <canvas id="stage"></canvas>
   <canvas id="photon-stage" aria-label="Photon 3D view"></canvas>
+  <div id="pa-stage" aria-label="Quantum paths 3D view"></div>
+  <div id="pa-hud"><div class="pa-head"><h1 id="pa-ttl"></h1><p id="pa-sub"></p><div id="pa-readout" class="pa-card" aria-live="off"></div></div><div class="pa-fab"><button id="pa-bInfo" type="button" aria-pressed="true">Info</button><button id="pa-bView" type="button">View</button><button id="pa-bSpin" type="button" aria-pressed="true">Spin</button></div><div id="pa-plotcard" class="pa-card"><div id="pa-plotl"><span id="pa-wheel"></span><span id="pa-plotlt"></span></div><canvas id="pa-plot"></canvas></div><div id="pa-msg" role="alert"></div></div>
   <div id="hint" role="note" data-desktop="DRAG TO ROTATE · SCROLL TO ZOOM · ← → CYCLE · / SEARCH · R RANDOM" data-touch="DRAG TO ROTATE · PINCH TO ZOOM">DRAG TO ROTATE · SCROLL TO ZOOM · ← → CYCLE · / SEARCH · R RANDOM</div>
   <canvas id="deep" aria-hidden="true"></canvas>
   <div id="scale-hud" aria-live="off"><div class="sh-top"><span class="sh-val" id="sh-val"></span><span class="sh-name" id="sh-name"></span></div><div class="sh-cap" id="sh-cap"></div><div class="sh-ladder" id="sh-ladder"></div></div>
@@ -2094,6 +2217,7 @@ html:root #qalic .qalic-hint:focus-visible{outline:2px solid #fff;outline-offset
           <button class="mchip" id="mode-nd" title="N-dimensional atom: 3D, 4D, 5D … 10D">N-D</button>
           <button class="mchip" id="mode-photon" title="Photon in volumetric 3D: waves, wave packet, twisted light, atomic emission, yin-yang">PHOTON</button>
           <button class="mchip" id="mode-ent" title="Quantum entanglement: type-II SPDC rings and Bell pairs">ENTANGLE</button>
+          <button class="mchip" id="mode-paths" title="Quantum paths: one particle and every Feynman path from A to B, with the exact propagator">PATHS</button>
         </div>
         <div class="mode-switch only4d" id="fd-switch" role="group" aria-label="4D time representation">
           <button class="mchip active" id="fd-discrete" title="Separate snapshots of the atom at distinct moments">DISCRETE</button>
@@ -2106,6 +2230,12 @@ html:root #qalic .qalic-hint:focus-visible{outline:2px solid #fff;outline-offset
         </div>
         <div class="only4d" id="dim-note" style="font-size:.6rem;line-height:1.6;color:var(--lo);margin:-4px 2px 10px"></div>
         <div id="photon-panel" role="region" aria-label="Photon controls"></div>
+        <div id="pa-panel" role="region" aria-label="Quantum paths controls">
+<div id="pa-head"><div class="mode-switch" id="pa-seg" data-i="0" role="tablist"><button class="mchip" role="tab" data-i="0" aria-selected="true">One particle</button><button class="mchip" role="tab" data-i="1" aria-selected="false">Every path A→B</button></div>
+<div id="pa-transport"><button id="pa-bPlay" class="pa-ic" type="button" aria-label="Pause"></button><input id="pa-scrub" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="pa-tlab"></span><button id="pa-bLoop" class="pa-chip" type="button" aria-pressed="true">Loop</button></div></div>
+<div id="pa-scroll"><div id="pa-c0"></div><div id="pa-c1" hidden></div><div class="row"><button id="pa-bNew" class="btn" type="button">New random samples</button><button id="pa-bReset" class="btn" type="button">Reset all</button></div><div class="ctl sg"><span>PDF report theme</span><div class="mini" id="pa-pdfTheme" role="group" aria-label="PDF report theme"><button type="button" data-t="blue" aria-pressed="true">Blue</button><button type="button" data-t="white" aria-pressed="false">White</button></div></div>
+ <div class="row"><button id="pa-bPdf" class="btn" type="button">Download PDF report</button><button id="pa-bCsv" class="btn" type="button">Data (CSV)</button><button id="pa-bJson" class="btn" type="button">Raw data (JSON)</button></div></div>
+</div>
         <div class="search-wrap"><input id="search" type="search" placeholder="Search name, symbol, group…" autocomplete="off" enterkeyhint="go" aria-label="Search"><span class="kbd">/</span></div>
         <div class="tile-scroll">
           <div class="tile-grid" id="element-grid"></div>
@@ -8959,7 +9089,7 @@ renderLoop.push(dt=>{
   // keep fog proportional to viewing distance so large atoms are not fogged out
   scene.fog.density = 0.012*16/Math.max(16, camera.position.z);
   JIT.uZoom.value = Math.max(1, camera.position.z/Math.max(1,fitZ));
-  if(!document.body.classList.contains('mph')) renderer.render(scene, camera);   // Photon mode owns the screen: skip the hidden atom draw
+  if(!document.body.classList.contains('mph') && !document.body.classList.contains('mpa')) renderer.render(scene, camera);   // Photon mode owns the screen: skip the hidden atom draw
 });
 
 /* =====================================================================
@@ -13042,7 +13172,7 @@ const HYPER = QAHyper.create(THREE, renderer, {
   getVacuum3D:()=>vac3d,
   getVacuumView:()=>deepView.view(),   // 3D vacuum on: the composite keeps the depth of the 3-D scene instead of painting a flat 2-D lattice over it
   getOverlay:()=> deepCanvas.style.visibility==='visible' ? { canvas:deepCanvas, opacity:parseFloat(deepCanvas.style.opacity)||0 } : null,
-  skip:()=>document.body.classList.contains('mph'),
+  skip:()=>document.body.classList.contains('mph')||document.body.classList.contains('mpa'),
   getNucleons:()=> QA2.ANTIMATTER ? { p:0xff2ec4, n:0xc724ff } : { p:0xff2200, n:0x2255ff }
 });
 HYPER.gain(5.0);   // electron clouds are sparse points, so they need more ink than the nucleus page
@@ -15914,6 +16044,861 @@ sync();
   const fix=()=>{ if(hide() && document.querySelector('#tab-data.active')){ const e=document.querySelector('.ptab[data-tab="explore"]'); if(e) e.click(); } };
   new MutationObserver(fix).observe(b,{attributes:true,attributeFilter:['class']}); fix(); })();
 </script>
+<script id="qa-paths-core">
+
+(function(){
+'use strict';
+var TAU=Math.PI*2,$=function(i){return document.getElementById('pa-'+i)};
+/* ================= PHYSICS (hbar explicit, exact) ================= */
+//<physics>
+// 1-D Gaussian in  V = 1/2 m w^2 (x-xe)^2 - m a x  (w=0: free / uniform force).  y(t)=cos wt + i c0 sin(wt)/w solves the classical EOM.
+function axisState(t,s0,m,hb,w){
+ var c0=hb/(2*m*s0*s0),wt=w*t,cs=Math.cos(wt),sn=Math.sin(wt),s=w<1e-6?t:sn/w;
+ var yr=cs,yi=c0*s,a1=-w*w*s,a2=c0*cs,mag2=yr*yr+yi*yi,re=a1*yr+a2*yi,im=a2*yr-a1*yi,base=Math.atan2(yi,yr);
+ return{sig:s0*Math.sqrt(mag2),b:m/(2*hb)*re/mag2,a:m/(2*hb)*im/mag2,arg:base+TAU*Math.round((wt-base)/TAU)};
+}
+function centerState(t,P){
+ var w=P.w,wt=w*t,s=w<1e-6?t:Math.sin(wt)/w,c1=w<1e-6?t*t/2:2*Math.pow(Math.sin(wt/2),2)/(w*w),A0=P.a-w*w*(P.x0-P.xe);
+ return{x:P.x0+P.v*s+A0*c1,v:P.v*Math.cos(wt)+A0*s};
+}
+function thetaOf(t,P,m,hb){
+ if(t<=0)return 0;
+ var n=2*Math.ceil(300+120*P.w*t/Math.PI),h,sum=0,i,c,V;if(n>20000)n=20000;h=t/n;
+ for(i=0;i<=n;i++){c=centerState(i*h,P);V=0.5*m*P.w*P.w*(c.x-P.xe)*(c.x-P.xe)-m*P.a*c.x;
+  sum+=(0.5*m*c.v*c.v-V)*((i===0||i===n)?1:(i%2?4:2));}
+ return sum*h/3/hb;
+}
+function psi1(x,t,P,s0,m,hb){
+ var c=centerState(t,P),ax=axisState(t,s0,m,hb,P.w),d=x-c.x;
+ var amp=Math.pow(TAU*s0*s0,-0.25)*Math.pow(ax.sig/s0,-0.5)*Math.exp(-ax.a*d*d);
+ var ph=m*c.v/hb*d+ax.b*d*d+thetaOf(t,P,m,hb)-0.5*ax.arg;
+ return[amp*Math.cos(ph),amp*Math.sin(ph)];
+}
+// <H> of the 3-D packet (conserved), and the 1-D x-axis Schroedinger residual, used as live accuracy checks
+function energy3(t,P,sx,sy,m,hb){var c=centerState(t,P),ax=axisState(t,sx,m,hb,P.w),ay=axisState(t,sy,m,hb,P.w),w2=P.w*P.w;
+ function dP2(a){return hb*hb*(1/(4*a.sig*a.sig)+4*a.sig*a.sig*a.b*a.b)}
+ return (m*m*c.v*c.v+dP2(ax))/(2*m)+.5*m*w2*((c.x-P.xe)*(c.x-P.xe)+ax.sig*ax.sig)-m*P.a*c.x+2*(dP2(ay)/(2*m)+.5*m*w2*ay.sig*ay.sig);}
+function seResidual(t,P,s0,m,hb){
+ var c=centerState(t,P),ax=axisState(t,s0,m,hb,P.w),x=c.x+.7*ax.sig,k=Math.abs(m*c.v/hb)+12*Math.abs(ax.b)*ax.sig+1/ax.sig,e=.01/k,h=1e-6,
+  p=psi1(x,t,P,s0,m,hb),a=psi1(x,t+h,P,s0,m,hb),b=psi1(x,t-h,P,s0,m,hb),xp=psi1(x+e,t,P,s0,m,hb),xm=psi1(x-e,t,P,s0,m,hb),
+  V=.5*m*P.w*P.w*(x-P.xe)*(x-P.xe)-m*P.a*x,dr=(a[0]-b[0])/(2*h),di=(a[1]-b[1])/(2*h),
+  lr=-hb*di,li=hb*dr,k2=hb*hb/(2*m),rr=-k2*(xp[0]-2*p[0]+xm[0])/(e*e)+V*p[0],ri=-k2*(xp[1]-2*p[1]+xm[1])/(e*e)+V*p[1];
+ return Math.hypot(lr-rr,li-ri)/Math.max(Math.hypot(lr,li),Math.hypot(rr,ri),1e-300);
+}
+function erf(x){var s=x<0?-1:1,t;x=Math.abs(x);t=1/(1+0.3275911*x);
+ return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));}
+// exact 3-D propagator between A=-D/2 and B=+D/2 (trap centred midway). Maslov phase for harmonic case.
+function kernel3(m,hb,T,w,D2){
+ if(w<1e-4)return{mag:Math.pow(m/(TAU*hb*T),1.5),S:m*D2/(2*T),ph:m*D2/(2*T)/hb-0.75*Math.PI,nu:0,sn:1};
+ var wT=w*T,sn=Math.sin(wT),nu=Math.floor(wT/Math.PI+1e-9),S=m*w*D2/4/Math.tan(wT/2);
+ return{mag:Math.pow(m*w/(TAU*hb*Math.abs(sn)),1.5),S:S,ph:S/hb-1.5*Math.PI*(nu+0.5),nu:nu,sn:sn};
+}
+// expected <exp(i dS/hb)> for Brownian-bridge samples (free particle, 3 axes, S slices, per-slice sd s)
+function meanFree(m,hb,T,S,s){var z=m*S/(hb*T)*s*s,n=3*(S-1);return{mag:Math.pow(1+z*z,-n/4),arg:n*Math.atan(z)/2,z:z};}
+// composition of S free time slices (damped time T(1-0.5i)) versus the exact kernel; relative error
+function sliceCheck(slices){
+ var EPS=0.5,h=0.2,n=300,r=60,size=2*n+1,d=1+EPS*EPS,i,j,s;
+ function kernel(u,t){var a=t,b=-t*EPS,m2=a*a+b*b,er=a/m2,ei=-b/m2,mag=Math.exp(-u*u*ei/2)*Math.sqrt(1/(2*Math.PI*t*Math.sqrt(d))),ph=u*u*er/2-Math.PI/4+Math.atan(EPS)/2;return[mag*Math.cos(ph),mag*Math.sin(ph)];}
+ var k=[];for(j=-r;j<=r;j++)k.push(kernel(j*h,1));
+ var re=new Float64Array(size),im=new Float64Array(size);
+ for(i=0;i<size;i++){var z=kernel((i-n)*h,1);re[i]=z[0];im[i]=z[1];}
+ for(s=1;s<slices;s++){var nr=new Float64Array(size),ni=new Float64Array(size);
+  for(i=0;i<size;i++)for(j=-r;j<=r;j++){var q=i-j;if(q<0||q>=size)continue;var c=k[j+r];nr[i]+=h*(re[q]*c[0]-im[q]*c[1]);ni[i]+=h*(re[q]*c[1]+im[q]*c[0]);}
+  re=nr;im=ni;}
+ var e=kernel(0,slices);return Math.hypot(re[n]-e[0],im[n]-e[1])/Math.hypot(e[0],e[1]);
+}
+//</physics>
+/* ================= helpers ================= */
+var MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&Math.min(innerWidth,innerHeight)<800);
+var REDUCED=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var DEFN=MOBILE?50000:100000,NMAX=300000;
+function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v)}
+// Flame palette: phase fraction h in [0,1) -> deep red (h=0) through orange to amber (h=.5); continuous around the circle
+function flameHSL(h){var t=.5-.5*Math.cos(TAU*h);return[(4+44*t)/360,1,.46+.14*t]}
+function flameCol(c,h,dl){var f=flameHSL(h);c.setHSL(f[0],f[1],Math.min(.9,f[2]+(dl||0)))}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fx(v,d){if(!isFinite(v))return'∞';var a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5))return v.toExponential(2);return v.toFixed(d===undefined?2:d)}
+function msg(t,reload){var m=$('msg');m.style.display='block';m.innerHTML=esc(t)+(reload?'<br><button class="btn" onclick="location.reload()">Reload</button>':'')}
+var CDN=['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];
+function loadThree(i,cb){if(window.THREE)return cb(true);if(i>=CDN.length)return cb(false);var s=document.createElement('script');s.src=CDN[i];s.onload=function(){window.THREE?cb(true):loadThree(i+1,cb)};s.onerror=function(){loadThree(i+1,cb)};document.head.appendChild(s)}
+/* ================= parameter specs ================= */
+var SPEC=[[
+{k:'sx',n:'Width along motion σ∥',min:.15,max:4,step:.05,def:.8,u:'L',dec:2,g:'Wave packet'},
+{k:'sy',n:'Transverse width σ⊥',min:.15,max:4,step:.05,def:.8,u:'L',dec:2,g:'Wave packet'},
+{k:'k0',n:'Wavenumber k₀ (p = ħk₀)',min:-12,max:12,step:.1,def:3,u:'1/L',dec:1,g:'Wave packet'},
+{k:'m',n:'Mass m',min:.1,max:20,log:1,def:1,dec:2,g:'Wave packet'},
+{k:'hb',n:'ħ (quantum scale)',min:.05,max:10,log:1,def:1,dec:2,g:'Wave packet'},
+{k:'L',n:'Distance A→B',min:3,max:30,step:.5,def:14,u:'L',dec:1,g:'Setup'},
+{k:'w',n:'Trap frequency ω',min:0,max:2.5,step:.01,def:0,u:'1/T',dec:2,g:'Potential'},
+{k:'xe',n:'Trap centre x',min:-20,max:20,step:.5,def:0,u:'L',dec:1,g:'Potential'},
+{k:'F',n:'Uniform force F (along x)',min:-8,max:8,step:.1,def:0,u:'F',dec:1,g:'Potential'},
+{k:'pOn',n:'Show zigzag paths of the dots',t:'tog',def:1,g:'Paths of the dots'},
+{k:'pn',n:'Number of paths',min:10,max:3000,step:10,def:MOBILE?80:150,dec:0,g:'Paths of the dots'},
+{k:'pS',n:'Path detail (segments)',min:8,max:256,step:1,def:MOBILE?64:96,dec:0,g:'Paths of the dots'},
+{k:'pSp',n:'Zigzag spread × √(ħT/m)',min:.1,max:4,log:1,def:1,dec:2,g:'Paths of the dots'},
+{k:'pLo',n:'Path brightness',min:.02,max:1,step:.01,def:.5,dec:2,g:'Paths of the dots'},
+{k:'pCl',n:'Colour paths like their dot (phase)',t:'tog',def:1,g:'Paths of the dots'},
+{k:'pDt',n:'Mark path endpoints',t:'tog',def:1,g:'Paths of the dots'},
+{k:'spd',n:'Playback speed',min:.1,max:5,log:1,def:1,dec:2,g:'Time'},
+{k:'ts',n:'Time window ×',min:.25,max:4,log:1,def:1,dec:2,g:'Time'},
+{k:'N',n:'Dots',min:5000,max:300000,log:1,step:1000,def:DEFN,dec:0,g:'Display'},
+{k:'ps',n:'Dot size',min:.02,max:.4,step:.01,def:.08,dec:2,g:'Display'},
+{k:'ex',n:'Exposure',min:.1,max:8,log:1,def:1,dec:2,g:'Display'},
+{k:'sys',n:'Colour system',t:'seg',opts:['Phase','Flame'],def:0,g:'Display'},
+{k:'col',n:'Colour',t:'seg',opts:['Phase','Density'],def:0,g:'Display'},
+{k:'cl',n:'Classical trajectory & centre',t:'tog',def:1,g:'Display'},
+{k:'gd',n:'Guides & trap marker',t:'tog',def:1,g:'Display'},
+{k:'aq',n:'Auto quality (keeps FPS up)',t:'tog',def:1,g:'Display'}
+],[
+{k:'dx',n:'Separation Δx',min:2,max:30,step:.5,def:14,u:'L',dec:1,g:'Endpoints'},
+{k:'dy',n:'Separation Δy',min:-12,max:12,step:.1,def:3.2,u:'L',dec:1,g:'Endpoints'},
+{k:'dz',n:'Separation Δz',min:-12,max:12,step:.1,def:0,u:'L',dec:1,g:'Endpoints'},
+{k:'hb',n:'ħ (quantum scale)',min:.05,max:20,log:1,def:1.5,dec:2,g:'Quantum'},
+{k:'m',n:'Mass m',min:.1,max:10,log:1,def:1,dec:2,g:'Quantum'},
+{k:'T',n:'Travel time T',min:.1,max:10,log:1,def:1,u:'T',dec:2,g:'Quantum'},
+{k:'w',n:'Harmonic trap ω (0 = free)',min:0,max:4,step:.01,def:0,u:'1/T',dec:2,g:'Potential'},
+{k:'n',n:'Sample paths',min:10,max:2000,step:10,def:MOBILE?120:150,dec:0,g:'Sampling'},
+{k:'S',n:'Time slices',min:2,max:64,step:1,def:14,dec:0,g:'Sampling'},
+{k:'sp',n:'Sampling spread',min:.05,max:3,step:.05,def:.7,u:'L',dec:2,g:'Sampling'},
+{k:'fin',n:'Only paths staying between A and B',t:'tog',def:1,g:'Phase filter'},
+{k:'flt',n:'Show only near-stationary paths',t:'tog',def:0,g:'Phase filter'},
+{k:'fw',n:'Window |ΔS/ħ| ≤',min:.5,max:60,log:1,def:6,dec:1,g:'Phase filter'},
+{k:'sys',n:'Colour system',t:'seg',opts:['Phase','Flame'],def:0,g:'Display'},
+{k:'spd',n:'Playback speed',min:.1,max:4,log:1,def:1,dec:2,g:'Display'},
+{k:'lo',n:'Line opacity',min:.02,max:1,step:.01,def:.55,dec:2,g:'Display'},
+{k:'ps',n:'Dot size',min:.1,max:2,step:.05,def:.5,dec:2,g:'Display'},
+{k:'ln',n:'Show lines',t:'tog',def:1,g:'Display'},
+{k:'dt',n:'Show dots',t:'tog',def:1,g:'Display'},
+{k:'cl',n:'Classical path',t:'tog',def:1,g:'Display'}
+]];
+var PRESET=[[
+{n:'Default',v:{}},
+{n:'Fast spreading',v:{sx:.3,sy:.3,m:.5,k0:4}},
+{n:'Heavy & sharp',v:{m:8,sx:.5,sy:.5,hb:.5}},
+{n:'At rest, spreading',v:{k0:0,sx:.3,sy:.3,L:8}},
+{n:'Coherent state in trap',v:{w:.8,sx:.79,sy:.79,k0:0}},
+{n:'Breathing in trap',v:{w:.8,sx:.4,sy:.4,k0:0,L:6}},
+{n:'Uniform force',v:{F:3,k0:1}},
+{n:'Decelerate & return',v:{F:-2,k0:4}},
+{n:'Large ħ',v:{hb:6,sx:.5,sy:.5}},
+{n:'Flame',v:{sys:1,pOn:1,pCl:1,pLo:.7}}
+],[
+{n:'Default',v:{}},
+{n:'Large ħ (quantum)',v:{hb:8}},
+{n:'Small ħ (classical)',v:{hb:.1}},
+{n:'Many paths',v:{n:1500,S:24,lo:.2}},
+{n:'Harmonic trap',v:{w:1.5}},
+{n:'Near a caustic',v:{w:3.12}},
+{n:'Stationary-phase band',v:{flt:1,fw:3,n:800,hb:.5}},
+{n:'Flame',v:{sys:1,lo:.7}}
+]];
+/* ================= state ================= */
+var KEY='quantum-paths.v2',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
+var S=[{},{}];
+SPEC.forEach(function(sp,mi){sp.forEach(function(s){var v=s.def,sv=saved['s'+mi]&&saved['s'+mi][s.k];
+ if(typeof sv==='number'&&isFinite(sv)){if(s.t){v=sv?1:0;if(s.t==='seg')v=Math.max(0,Math.min(s.opts.length-1,Math.round(sv)))}else if(sv>=s.min&&sv<=s.max)v=sv}
+ S[mi][s.k]=v})});
+var mode=saved.mode===1?1:0,rot=saved.rot===undefined?!REDUCED:!!saved.rot,infoOn=saved.info!==false,loop=saved.loop!==false,playing=!REDUCED;
+var U=[0,0],sheetH=typeof saved.sh==='number'?saved.sh:0,saveT=0;
+/* ===== real-scale (SI) system: m = particle mass, hbar = 1 in internal units; time unit T = m L^2 / hbar ===== */
+var CONST={hbar:1.054571817e-34,e:1.602176634e-19,u:1.66053906892e-27};
+var PART=[{n:'Electron',m:9.1093837139e-31},{n:'Proton',m:1.67262192595e-27},{n:'Neutron',m:1.67492750056e-27},{n:'Rubidium-87 atom',m:86.909180531*1.66053906892e-27},{n:'C60 molecule',m:720*1.66053906892e-27}];
+var LEN=[{n:'Å',s:1e-10},{n:'nm',s:1e-9},{n:'µm',s:1e-6}];
+var SI={on:false,p:0,l:1,keep:[{},{}]},UL=[],RG=[];
+(function(){var v=saved.si;if(v&&typeof v==='object'){SI.on=!!v.on;if(v.p>=0&&v.p<PART.length)SI.p=v.p|0;if(v.l>=0&&v.l<LEN.length)SI.l=v.l|0;if(Array.isArray(v.keep)&&v.keep[0]&&v.keep[1])SI.keep=v.keep}})();
+function units(){var m=PART[SI.p].m,L=LEN[SI.l].s,T=m*L*L/CONST.hbar;return{m:m,L:L,T:T,v:L/T,E:CONST.hbar/T,F:m*L/(T*T)}}
+var PFX=[[1e-18,'a'],[1e-15,'f'],[1e-12,'p'],[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,''],[1e3,'k'],[1e6,'M'],[1e9,'G']];
+function eng(v,u,d){if(!isFinite(v))return'∞ '+u;if(v===0)return'0 '+u;var a=Math.abs(v),p=PFX[0],i;for(i=0;i<PFX.length;i++)if(a>=PFX[i][0]*.9995)p=PFX[i];return (v/p[0]).toPrecision(d||4)+' '+p[1]+u}
+function sci(v,d){return isFinite(v)?Number(v).toExponential(d===undefined?4:d):String(v)}
+function unitText(t){if(!SI.on)return t==='F'?'':t;var U_=units();
+ if(t==='L')return LEN[SI.l].n;if(t==='1/L')return'1/'+LEN[SI.l].n;if(t==='T')return'×'+eng(U_.T,'s',3);if(t==='1/T')return'/'+eng(U_.T,'s',3);if(t==='F')return'×'+sci(U_.F,2)+' N';return t}
+function paintUnits(){UL.forEach(function(o){o.el.textContent=unitText(o.u)})}
+function realGroup(){
+ var d=document.createElement('details');d.className='grp';d.open=true;
+ d.innerHTML='<summary>Real scale (SI units)</summary><div class="gl"><div class="ctl tog"><span>Real physical units</span><button type="button" class="sw" role="switch" aria-label="Real physical units"></button></div><div class="ctl pick"><span>Particle</span><div class="pchips" role="group" aria-label="Particle"></div></div><div class="ctl sg"><span>Length unit</span><div class="mini" role="group" aria-label="Length unit"></div></div><div class="about rinfo" style="padding:4px 0 6px"></div></div>';
+ var sw=d.querySelector('.sw'),pc=d.querySelector('.pchips'),sel={},mn=d.querySelector('.mini'),info=d.querySelector('.rinfo');
+ var pb=PART.map(function(p,i){var b=document.createElement('button');b.type='button';b.textContent=p.n;b.addEventListener('click',function(){SI.p=i;applySI()});pc.appendChild(b);return b});
+ Object.defineProperty(sel,'value',{set:function(v){pb.forEach(function(b,i){b.setAttribute('aria-pressed',String(i===+v))})}});
+ var bs=LEN.map(function(l,i){var b=document.createElement('button');b.type='button';b.textContent=l.n;b.addEventListener('click',function(){SI.l=i;applySI()});mn.appendChild(b);return b});
+ sw.addEventListener('click',function(){SI.on=!SI.on;applySI()});
+ RG.push({sw:sw,sel:sel,bs:bs,info:info});return d}
+function paintReal(){var U_=units();RG.forEach(function(r){
+ r.sw.setAttribute('aria-checked',SI.on?'true':'false');r.sel.value=SI.p;
+ r.bs.forEach(function(b,i){b.setAttribute('aria-pressed',SI.l===i?'true':'false')});
+ r.info.innerHTML=SI.on?'m = <b>'+sci(U_.m,5)+' kg</b> · ħ = <b>'+sci(CONST.hbar,6)+' J·s</b><br>1 L = <b>'+LEN[SI.l].n+'</b> · 1 T = <b>'+eng(U_.T,'s',4)+'</b><br>speed unit <b>'+eng(U_.v,'m/s',3)+'</b> · energy unit <b>'+eng(U_.E/CONST.e,'eV',3)+'</b> · force unit <b>'+sci(U_.F,3)+' N</b><br>Mass and ħ are locked to the real values (they are the units m = 1, ħ = 1 here). Every slider and readout is the exact SI quantity in the unit shown.':'Off: dimensionless model units, ħ and m are free sliders. Turn on to compute with the real ħ = 1.0546×10⁻³⁴ J·s and the real mass of the chosen particle.'})}
+function lockHbM(mi){['hb','m'].forEach(function(k){if(reg[mi][k])reg[mi][k].set(1)})}
+function applySI(){
+ [0,1].forEach(function(mi){['hb','m'].forEach(function(k){var r=reg[mi][k],sp;if(!r)return;
+  if(SI.on){if(SI.keep[mi][k]===undefined)SI.keep[mi][k]=S[mi][k];r.set(1);r.el.hidden=true}
+  else{sp=SPEC[mi].filter(function(x){return x.k===k})[0];r.set(SI.keep[mi][k]!==undefined?SI.keep[mi][k]:sp.def);delete SI.keep[mi][k];r.el.hidden=false}})});
+ paintReal();paintUnits();[0,1].forEach(function(mi){onch(mi,'hb');onch(mi,'m')});save()}
+
+function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify({mode:mode,s0:S[0],s1:S[1],rot:rot,info:infoOn,loop:loop,sh:sheetH,si:{on:SI.on,p:SI.p,l:SI.l,keep:SI.keep}}))}catch(e){}},300)}
+/* ===== slider guard: a slider only moves after a deliberate horizontal drag; taps and vertical scrolls never change it ===== */
+(function(){
+ var g=null;
+ function isR(e){return false}
+ document.addEventListener('pointerdown',function(e){if(!isR(e)||e.pointerType==='mouse')return;
+  g={el:e.target,id:e.pointerId,x:e.clientX,y:e.clientY,v:e.target.value,armed:false,t:performance.now()}},true);
+ document.addEventListener('pointermove',function(e){if(!g||e.pointerId!==g.id||g.armed)return;
+  var dx=Math.abs(e.clientX-g.x),dy=Math.abs(e.clientY-g.y);
+  if(dx>7&&dx>dy*1.5)g.armed=true;else if(dy>9&&dy>=dx){g.el.value=g.v;g.el.style.setProperty('--p',(g.v/10)+'%')}},true);
+ function done(e){if(!g||e.pointerId!==g.id)return;
+  var s=g;g=null;
+  if(!s.armed&&s.el.value!==s.v){s.el.value=s.v;s.el.style.setProperty('--p',(s.v/10)+'%')}}
+ document.addEventListener('pointerup',done,true);document.addEventListener('pointercancel',done,true);
+ // block the jump-to-tap value change that browsers apply on press, until the drag is deliberate
+ document.addEventListener('input',function(e){if(!isR(e)||!g||g.el!==e.target||g.armed)return;
+  e.target.value=g.v;e.target.style.setProperty('--p',(g.v/10)+'%');e.stopImmediatePropagation()},true);
+})();
+/* ================= live equations ================= */
+var EQ=[],KX='https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.';
+window.__paKatex=function(){if(window.__paKx)return;window.__paKx=1;var l=document.createElement('link');l.rel='stylesheet';l.href=KX+'css';document.head.appendChild(l);var j=document.createElement('script');j.src=KX+'js';document.head.appendChild(j)};
+function eqGroup(mi){var d=document.createElement('details');d.className='grp';d.open=true;d.innerHTML='<summary>Equations (live)</summary><div></div>';EQ[mi]=d;return d}
+function tn(v){if(!isFinite(v))return'\\infty';var a=Math.abs(v);if(a===0)return'0';if(a>=1e-3&&a<1e5)return String(+v.toPrecision(4));var p=v.toExponential(3).split('e');return p[0]+'\\times10^{'+(+p[1])+'}'}
+// q(value, SI factor, SI unit): model number, or the SI quantity when real units are on
+function qv(v,f,u){return SI.on?tn(v*f)+'\\,\\mathrm{'+u+'}':tn(v)}
+// cards: [title, [symbolic lines], [lines with current values]]
+function eqRender(mi,cards){var box=EQ[mi].lastChild;
+ cards.forEach(function(c,i){var e=box.children[i],key=c.join('|')+!!window.katex;
+  if(!e){e=document.createElement('div');e.className='eq';box.appendChild(e)}
+  if(e.dataset.k===key)return;e.dataset.k=key;e.innerHTML='<h3>'+c[0]+'</h3>';
+  [1,2].forEach(function(j){c[j].forEach(function(t){var m=document.createElement('div');m.className=j===2?'m v':'m';e.appendChild(m);
+   if(window.katex)katex.render(t,m,{displayMode:true,throwOnError:false});else m.textContent=t})})});
+ while(box.children.length>cards.length)box.removeChild(box.lastChild)}
+/* ================= control panel builder ================= */
+function toPos(sp,v){return Math.round(1000*(sp.log?Math.log(v/sp.min)/Math.log(sp.max/sp.min):(v-sp.min)/(sp.max-sp.min)))}
+function quant(sp,v,free){v=Math.max(sp.min,Math.min(sp.max,v));
+ if(sp.step)v=Math.round((v-sp.min)/sp.step)*sp.step+sp.min;else if(sp.log)v=+v.toPrecision(free?5:3);
+ return Math.max(sp.min,Math.min(sp.max,+v.toFixed(6)))}
+function fromPos(sp,p){var f=p/1000;return quant(sp,sp.log?sp.min*Math.pow(sp.max/sp.min,f):sp.min+f*(sp.max-sp.min))}
+var reg=[{},{}],onch=function(){};
+function buildPanel(mi,holder){
+ var st=S[mi],grid={},pre=document.createElement('div');pre.className='presets';
+ PRESET[mi].forEach(function(p){var b=document.createElement('button');b.className='pa-chip';b.textContent=p.n;b.addEventListener('click',function(){
+  SPEC[mi].forEach(function(s){reg[mi][s.k].set(s.def)});for(var k in p.v)reg[mi][k].set(p.v[k]);onch(mi,'*')});pre.appendChild(b)});
+ holder.appendChild(pre);holder.appendChild(eqGroup(mi));holder.appendChild(realGroup());
+ SPEC[mi].forEach(function(sp){
+  if(!grid[sp.g]){var d=document.createElement('details');d.className='grp';d.open=true;d.innerHTML='<summary>'+esc(sp.g)+'</summary><div class="gl"></div>';holder.appendChild(d);grid[sp.g]=d.querySelector('.gl')}
+  var el=document.createElement('div'),id='p'+mi+sp.k;
+  if(sp.t==='tog'){el.className='ctl tog';el.innerHTML='<span id="'+id+'l">'+esc(sp.n)+'</span><button type="button" class="sw" role="switch" aria-labelledby="'+id+'l"></button>';
+   var sw=el.querySelector('.sw');function pt(v){sw.setAttribute('aria-checked',v?'true':'false')}
+   sw.addEventListener('click',function(){st[sp.k]=st[sp.k]?0:1;pt(st[sp.k]);onch(mi,sp.k)});
+   reg[mi][sp.k]={set:function(v){st[sp.k]=v?1:0;pt(st[sp.k])}};pt(st[sp.k]);
+  }else if(sp.t==='seg'){el.className='ctl sg';el.innerHTML='<span>'+esc(sp.n)+'</span><div class="mini" role="group" aria-label="'+esc(sp.n)+'"></div>';
+   var mn=el.querySelector('.mini'),bs=sp.opts.map(function(o,i){var b=document.createElement('button');b.type='button';b.textContent=o;b.addEventListener('click',function(){st[sp.k]=i;pt2();onch(mi,sp.k)});mn.appendChild(b);return b});
+   function pt2(){bs.forEach(function(b,i){b.setAttribute('aria-pressed',st[sp.k]===i?'true':'false')})}
+   reg[mi][sp.k]={set:function(v){st[sp.k]=v;pt2()}};pt2();
+  }else{el.className='ctl';
+   el.innerHTML='<div class="top"><label for="'+id+'">'+esc(sp.n)+'</label><span class="val"><input type="number" inputmode="decimal" step="any" aria-label="'+esc(sp.n)+' value"><span class="un"></span><button type="button" class="rs" aria-label="Reset '+esc(sp.n)+'" hidden>↺</button></span></div><input id="'+id+'" type="range" min="0" max="1000" step="1">';
+   var rg=el.querySelector('input[type=range]'),nm=el.querySelector('input[type=number]'),rs=el.querySelector('.rs');UL.push({el:el.querySelector('.un'),u:sp.u||''});
+   var paint=function(v,mv){nm.value=v.toFixed(sp.dec||0);if(mv)rg.value=toPos(sp,v);rg.style.setProperty('--p',(rg.value/10)+'%');rs.hidden=Math.abs(v-sp.def)<=1e-6*Math.max(1,Math.abs(sp.def))};
+   rg.addEventListener('input',function(){var v=fromPos(sp,+rg.value);st[sp.k]=v;paint(v,false);onch(mi,sp.k)});
+   nm.addEventListener('change',function(){var v=parseFloat(nm.value);if(!isFinite(v)){paint(st[sp.k],true);return}v=quant(sp,v,true);st[sp.k]=v;paint(v,true);onch(mi,sp.k)});
+   rs.addEventListener('click',function(){st[sp.k]=sp.def;paint(sp.def,true);onch(mi,sp.k)});
+   reg[mi][sp.k]={el:el,set:function(v){st[sp.k]=v;paint(v,true)}};paint(st[sp.k],true);
+  }
+  grid[sp.g].appendChild(el);
+ });
+ var ab=document.createElement('details');ab.className='grp';
+ ab.innerHTML='<summary>About &amp; validity</summary><div class="about">'+(mi===0?
+ '<p>Units: lengths L, times T, mass m; ħ is a free parameter. The packet is an <b>exact</b> solution of the 3-D Schrödinger equation for V = ½mω²|r−r<sub>c</sub>|² − Fx (trap centre on the x-axis), including spreading, breathing, acceleration and the full phase.</p><p>Each dot is a random sample from |ψ|², so brightness = probability density (fewer dots means more shot noise). Colour is arg ψ. The plot is |ψ(B,t)|².</p><p><b>Zigzag paths of the dots:</b> path k belongs to dot k. It starts inside the initial Gaussian and ends exactly on that dot at the current time, so the paths and the cloud are the same ensemble. Its smooth backbone is the dot&#39;s own flow, c(τ) + σ(τ)·g (the exact way a Gaussian density moves), and the zigzag is a Brownian-bridge wiggle with step √(ħΔt/m) × your spread. The wiggles are illustrative, not a computation of the wave.</p><p><b>Exact vs illustrative.</b> Exact: the packet, its density, widths, phase, the readouts and the check values. Illustrative: the zigzag wiggles. The Info box shows a live Schrödinger-equation residual and the conservation of ⟨H⟩; the propagator and its Maslov phase were checked against the exact Gaussian evolution through ωT up to 7.</p><p>Readouts are analytic: Δx·Δp ≥ ħ/2 always; with k₀=0, F=0 and σ = √(ħ/2mω) the packet is a stationary coherent state and does not breathe.</p>':
+ '<p>The amplitude shown in the readout is the <b>exact</b> propagator K(B,T;A,0) (free, or harmonic with the Maslov phase after each conjugate point).</p><p>The lines are random example paths, A+classical path plus a Brownian-bridge wiggle, coloured by their extra action ΔS/ħ (for ω≠0 the quadratic fluctuation action). They illustrate how phases scramble away from the classical path; they are <b>not</b> the whole sum, and the sampling shape is a visual choice. The sample mean of e<sup>iΔS/ħ</sup> is compared with its exact expectation for the free case.</p><p>In the trap case the trap is centred midway between A and B. At ωT = nπ the propagator diverges (caustic): all paths refocus.</p>')+'</div>';
+ holder.appendChild(ab);
+}
+/* ================= main ================= */
+function main(){
+var T3=THREE,renderer;
+try{renderer=new T3.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){msg('This browser could not start WebGL.',true);return}
+var stage=$('stage'),PR=Math.min(window.devicePixelRatio||1,2),FOV=50;
+renderer.setPixelRatio(PR);renderer.domElement.className='gl';stage.insertBefore(renderer.domElement,stage.firstChild);
+renderer.domElement.addEventListener('webglcontextlost',function(e){e.preventDefault();msg('Graphics context was lost by the system.',true)});
+var camera=new T3.PerspectiveCamera(FOV,1,.1,400),sc={value:600};
+function tex(stops){var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);stops.forEach(function(s){r.addColorStop(s[0],s[1])});g.fillStyle=r;g.fillRect(0,0,128,128);return new T3.CanvasTexture(c)}
+var tHalo=tex([[0,'rgba(255,255,255,1)'],[.12,'rgba(255,255,255,.55)'],[.4,'rgba(255,255,255,.12)'],[1,'rgba(255,255,255,0)']]);
+function sprite(sc_,col,sz){var s=new T3.Sprite(new T3.SpriteMaterial({map:tHalo,color:col,transparent:true,depthWrite:false,blending:T3.AdditiveBlending}));s.scale.setScalar(sz);sc_.add(s);return s}
+function addMat(c,o){return new T3.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T3.AdditiveBlending,depthWrite:false})}
+function bar(scene,col,o,r){var g=new T3.CylinderGeometry(1,1,1,8,1,true);g.rotateZ(Math.PI/2);var m=new T3.Mesh(g,addMat(col,o));m.userData.r=r;scene.add(m);return m}
+function setBar(m,x0,x1,y){m.position.set((x0+x1)/2,y||0,0);m.scale.set(Math.max(1e-3,Math.abs(x1-x0)),m.userData.r,m.userData.r)}
+var views=[{th:.5,ph:1.25,rad:26},{th:.55,ph:1.3,rad:24}];
+/* ---------- scene 0: wave packet ---------- */
+var sc0=new T3.Scene(),pmat0=new T3.ShaderMaterial({transparent:true,depthWrite:false,blending:T3.AdditiveBlending,
+ uniforms:{sc:sc,xc:{value:0},kc:{value:0},ph0:{value:0},alpha:{value:.02},size:{value:.08},mono:{value:0},fl:{value:0},sig:{value:new T3.Vector3(1,1,1)},bq:{value:new T3.Vector3()}},
+ vertexShader:['attribute vec3 g;uniform float sc,xc,kc,ph0,alpha,size,mono,fl;uniform vec3 sig,bq;varying vec3 vc;varying float va;',
+ 'vec3 hsl(float h,float s,float l){vec3 c=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);return l+s*(c-.5)*(1.-abs(2.*l-1.));}',
+ 'void main(){vec3 d=sig*g;vec3 p=vec3(xc,0.,0.)+d;float ph=kc*d.x+dot(bq,d*d)+ph0;',
+ 'float fh=fract(ph/6.28318530718),ft=.5-.5*cos(6.28318530718*fh);',
+ 'vc=fl>.5?(mono>.5?vec3(1.,.42,.06):hsl((4.+44.*ft)/360.,1.,.46+.14*ft)):(mono>.5?vec3(.39,.82,1.):hsl(fh,.8,.58));va=alpha;',
+ 'vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(size*sc/-mv.z,1.5,96.);gl_Position=projectionMatrix*mv;}'].join('\n'),
+ fragmentShader:'varying vec3 vc;varying float va;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float f=exp(-d*d*4.)*(1.-smoothstep(.8,1.,d))*va;gl_FragColor=vec4(vc,min(f,1.));}'});
+var gA=new Float32Array(NMAX*3),geo0=new T3.BufferGeometry();
+function fillG(){for(var i=0;i<NMAX*3;i++)gA[i]=gauss();geo0.attributes.g.needsUpdate=true}
+geo0.setAttribute('position',new T3.BufferAttribute(new Float32Array(NMAX*3),3));geo0.setAttribute('g',new T3.BufferAttribute(gA,3));fillG();
+var pts0=new T3.Points(geo0,pmat0);pts0.frustumCulled=false;sc0.add(pts0);
+var A0h=sprite(sc0,0x7fd6ff,3),A0c=sprite(sc0,0xffffff,1),B0h=sprite(sc0,0xc9a2ff,3),B0c=sprite(sc0,0xffffff,1),ctr=sprite(sc0,0xdffcff,1.3),trapS=sprite(sc0,0xffa0d0,2.4);
+var clBar=bar(sc0,0xd8fff6,.6,.025),axBar=bar(sc0,0x8fb4ff,.22,.012),trapBar=new T3.Mesh(new T3.CylinderGeometry(.015,.015,8,6),addMat(0xffa0d0,.35));sc0.add(trapBar);
+/* ---------- scene 1: paths ---------- */
+var sc1=new T3.Scene(),TL=12,HID=null,pathsGrp=null,tubes=[],V=null,CS=null,PS=null,D=null,PH=null,lineMat=null,lines=null,pgeo=null,pPts=null,net={re:0,im:0,vis:0};
+var pmat1=new T3.ShaderMaterial({uniforms:{sc:sc},transparent:true,depthWrite:false,blending:T3.AdditiveBlending,
+ vertexShader:'attribute float size;attribute float alpha;attribute vec3 col;varying vec3 vc;varying float va;uniform float sc;void main(){vc=col;va=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*sc/-mv.z,1.,96.);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying vec3 vc;varying float va;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float core=exp(-d*d*18.);float halo=exp(-d*d*3.5)*.45;float f=(core+halo)*va*(1.-smoothstep(.8,1.,d));gl_FragColor=vec4(vc+vec3(core*.6),f);}'});
+var A1h=sprite(sc1,0x7fd6ff,3.4),A1c=sprite(sc1,0xffffff,1.1),B1h=sprite(sc1,0xc9a2ff,3.4),B1c=sprite(sc1,0xffffff,1.1),trap1=sprite(sc1,0xffa0d0,2.4);
+var tubeGrp=new T3.Group();sc1.add(tubeGrp);
+function disp(o){o.traverse(function(x){if(x.geometry)x.geometry.dispose();if(x.material&&x.material!==pmat1)x.material.dispose()})}
+var sysApplied=[-1,-1];
+function paintScene(i,on){
+ var c=on?{A:0xff3b1f,B:0xffb02e,C:0xffe9a8,T:0xff5a1f,CL:0xffd27a,AX:0xff7a2a}:{A:0x7fd6ff,B:0xc9a2ff,C:0xdffcff,T:0xffa0d0,CL:0xd8fff6,AX:0x8fb4ff};
+ if(i===0){A0h.material.color.setHex(c.A);B0h.material.color.setHex(c.B);ctr.material.color.setHex(c.C);trapS.material.color.setHex(c.T);clBar.material.color.setHex(c.CL);axBar.material.color.setHex(c.AX);trapBar.material.color.setHex(c.T)}
+ else{A1h.material.color.setHex(c.A);B1h.material.color.setHex(c.B);trap1.material.color.setHex(c.T)}}
+/* ---------- mode 0 logic ---------- */
+var seT=-1e9,seV=0,pI={Tab:1,reached:true,sd:0,N:0,S:0,xB:0},pGen=true,pDirty=true,pg0=null,pLn=null,pLM=null,PV=null,PC=null,pU1=null,pU2=null,pDg=null,pDs=null,pDa=null,pDc=null,PTL=6,P1={x0:-7,v:3,xe:0,a:0,w:0},tEnd1=20,plot1={y:[],max:1},dirty0=true,q=1,qLow=0,qHi=0;
+function calcTEnd(P,L){
+ if(P.w>1e-3)return Math.min(TAU/P.w,400);
+ var D_=L/2+5-P.x0,v=P.v,a=P.a,disc,r,c,best=1e9;
+ if(Math.abs(a)<1e-12)return v>1e-9?D_/v:30;
+ disc=v*v+2*a*D_;
+ if(disc>=0){c=[(-v+Math.sqrt(disc))/a,(-v-Math.sqrt(disc))/a];c.forEach(function(t){if(t>1e-9&&t<best)best=t});if(best<1e9)return Math.min(best,400)}
+ return v>0&&a<0?2.5*v/-a:30;
+}
+function derive0(){
+ var s=S[0],i,n=140,mx=0,y=[],t,c,ax,ay,dd,rho;
+ P1.x0=-s.L/2;P1.v=s.hb*s.k0/s.m;P1.xe=s.xe;P1.a=s.F/s.m;P1.w=s.w;
+ tEnd1=Math.max(.5,Math.min(calcTEnd(P1,s.L)*s.ts,400));
+ for(i=0;i<=n;i++){t=tEnd1*i/n;c=centerState(t,P1);ax=axisState(t,s.sx,s.m,s.hb,P1.w);ay=axisState(t,s.sy,s.m,s.hb,P1.w);dd=s.L/2-c.x;
+  rho=Math.exp(-dd*dd/(2*ax.sig*ax.sig))/(Math.pow(TAU,1.5)*ax.sig*ay.sig*ay.sig);y.push(rho);if(rho>mx)mx=rho}
+ plot1={y:y,max:mx||1};dirty0=false;
+ pI.lo=pI.hi=P1.x0;for(i=1;i<=600;i++){var xc=centerState(tEnd1*i/600,P1).x;pI.lo=Math.min(pI.lo,xc);pI.hi=Math.max(pI.hi,xc)}
+ var tm=Math.min(calcTEnd(P1,s.L),400),nn=4000,prev=P1.x0,tt,xx;pI.Tab=tm;pI.reached=false;
+ for(i=1;i<=nn;i++){tt=tm*i/nn;xx=centerState(tt,P1).x;if(xx>=s.L/2){pI.Tab=tm*(i-1)/nn+(s.L/2-prev)/(xx-prev)*tm/nn;pI.reached=true;break}prev=xx}
+ pDirty=true;
+ var E0=energy3(0,P1,s.sx,s.sy,s.m,s.hb),dr=0;for(i=0;i<=n;i++)dr=Math.max(dr,Math.abs(energy3(tEnd1*i/n,P1,s.sx,s.sy,s.m,s.hb)-E0));pI.E=E0;pI.dE=dr;seT=-1e9;
+}
+function genP0(){
+ var s=S[0],SS=Math.round(s.pS),N=Math.max(1,Math.min(Math.round(s.pn),NMAX,Math.floor(450000/SS))),k,i,a,b,w=new Float64Array((SS+1)*3);
+ if(pg0){disp(pg0);sc0.remove(pg0)}
+ var d=new Float32Array(N*(SS+1)*3);
+ for(k=0;k<N;k++){b=k*(SS+1)*3;
+  for(a=0;a<3;a++)w[a]=0;
+  for(i=1;i<=SS;i++)for(a=0;a<3;a++)w[i*3+a]=w[(i-1)*3+a]+gauss();
+  for(i=0;i<=SS;i++)for(a=0;a<3;a++)d[b+i*3+a]=w[i*3+a]-i/SS*w[SS*3+a]}
+ pD=d;pI.N=N;pI.S=SS;
+ pg0=new T3.Group();sc0.add(pg0);
+ PV=new Float32Array(N*(SS+1)*3);PC=new Float32Array(N*(SS+1)*3);
+ var g=new T3.BufferGeometry(),idx=new Uint32Array(N*SS*2),o=0;
+ for(k=0;k<N;k++)for(i=0;i<SS;i++){idx[o++]=k*(SS+1)+i;idx[o++]=k*(SS+1)+i+1}
+ g.setAttribute('position',new T3.BufferAttribute(PV,3));g.setAttribute('color',new T3.BufferAttribute(PC,3));g.setIndex(new T3.BufferAttribute(idx,1));
+ pLM=new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:T3.AdditiveBlending,depthWrite:false});
+ pLn=new T3.LineSegments(g,pLM);pLn.frustumCulled=false;pg0.add(pLn);
+ pDg=new T3.BufferGeometry();pDs=new Float32Array(N*3);pDc=new Float32Array(N);
+ pDg.setAttribute('position',new T3.BufferAttribute(new Float32Array(N*3),3));pDg.setAttribute('col',new T3.BufferAttribute(pDs,3));
+ pDg.setAttribute('size',new T3.BufferAttribute(pDc,1));pDg.setAttribute('alpha',new T3.BufferAttribute(new Float32Array(N),1));
+ var pp=new T3.Points(pDg,pmat1);pp.frustumCulled=false;pg0.add(pp);
+ pGen=false;
+}
+var pD=null;
+// Path k belongs to dot k of the cloud (same Gaussian draw g_k). Its backbone is the dot's own trajectory
+// x_k(tau) = c(tau) + sigma(tau) g_k (the exact flow of |psi|^2 for a Gaussian), running from the initial
+// Gaussian at tau=0 to the dot's present position at tau=t. The zigzag is a Brownian bridge with step sqrt(hbar dt/m).
+function updP0(t,ph0){
+ var s=S[0],N=pI.N,SS=pI.S,dt=t/SS,sd=s.pSp*Math.sqrt(s.hb*dt/s.m),cxs=new Float64Array(SS+1),sxs=new Float64Array(SS+1),sys=new Float64Array(SS+1),i,k,b,tc2=new T3.Color(),u_=pmat0.uniforms,
+  kc=u_.kc.value,bq=u_.bq.value,sg=u_.sig.value,g0,g1,g2,dx,dy,dz,ph,e;
+ for(i=0;i<=SS;i++){var tau=t*i/SS;cxs[i]=centerState(tau,P1).x;sxs[i]=axisState(tau,s.sx,s.m,s.hb,P1.w).sig;sys[i]=axisState(tau,s.sy,s.m,s.hb,P1.w).sig}
+ pI.sd=sd;
+ for(k=0;k<N;k++){b=k*(SS+1)*3;g0=gA[k*3];g1=gA[k*3+1];g2=gA[k*3+2];
+  dx=sg.x*g0;dy=sg.y*g1;dz=sg.z*g2;ph=kc*dx+bq.x*dx*dx+bq.y*dy*dy+bq.z*dz*dz+ph0;
+  if(s.sys){if(s.pCl&&!s.col)flameCol(tc2,(((ph/TAU)%1)+1)%1);else tc2.setRGB(1,.42,.06)}
+  else if(s.pCl&&!s.col)tc2.setHSL((((ph/TAU)%1)+1)%1,.8,.58);else tc2.setRGB(.39,.82,1);
+  for(i=0;i<=SS;i++){e=(i===0||i===SS)?0:sd;
+   PV[b+i*3]=cxs[i]+sxs[i]*g0+e*pD[b+i*3];PV[b+i*3+1]=sys[i]*g1+e*pD[b+i*3+1];PV[b+i*3+2]=sys[i]*g2+e*pD[b+i*3+2];
+   PC[b+i*3]=tc2.r;PC[b+i*3+1]=tc2.g;PC[b+i*3+2]=tc2.b}
+  var q3=PV,pos=pDg.attributes.position.array,sz=pDg.attributes.size.array,al=pDg.attributes.alpha.array,li=b+SS*3;
+  pos[k*3]=q3[li];pos[k*3+1]=q3[li+1];pos[k*3+2]=q3[li+2];pDs[k*3]=Math.min(1,tc2.r+.35);pDs[k*3+1]=Math.min(1,tc2.g+.35);pDs[k*3+2]=Math.min(1,tc2.b+.35);
+  sz[k]=s.pDt?.3:0;al[k]=s.pDt?1:0}
+ pLn.geometry.attributes.position.needsUpdate=true;pLn.geometry.attributes.color.needsUpdate=true;
+ pDg.attributes.position.needsUpdate=true;pDg.attributes.col.needsUpdate=true;pDg.attributes.size.needsUpdate=true;pDg.attributes.alpha.needsUpdate=true;
+}
+function frame0(){
+ var s=S[0];if(sysApplied[0]!==s.sys){sysApplied[0]=s.sys;paintScene(0,!!s.sys)}
+ var t=U[0]*tEnd1,c=centerState(t,P1),ax=axisState(t,s.sx,s.m,s.hb,P1.w),ay=axisState(t,s.sy,s.m,s.hb,P1.w),th=thetaOf(t,P1,s.m,s.hb);
+ var ph0=th-.5*(ax.arg+2*ay.arg);ph0=((ph0%TAU)+TAU)%TAU;
+ var u_=pmat0.uniforms,cnt=Math.max(1000,Math.floor(Math.min(s.N,NMAX)*q)),L=s.L,tr=P1.w>1e-3&&s.gd;
+ u_.sig.value.set(ax.sig,ay.sig,ay.sig);u_.bq.value.set(ax.b,ay.b,ay.b);u_.xc.value=c.x;u_.kc.value=s.m*c.v/s.hb;u_.ph0.value=ph0;
+ geo0.setDrawRange(0,cnt);u_.alpha.value=Math.min(1,s.ex*.02*(110000/cnt)*Math.pow(.08/s.ps,2));u_.size.value=s.ps;u_.mono.value=s.col;u_.fl.value=s.sys;
+ A0h.position.x=A0c.position.x=-L/2;B0h.position.x=B0c.position.x=L/2;
+ var xB=L/2,dd=xB-c.x,rho=Math.exp(-dd*dd/(2*ax.sig*ax.sig))/(Math.pow(TAU,1.5)*ax.sig*ay.sig*ay.sig),rel=Math.min(1,rho/plot1.max);
+ B0h.material.opacity=.35+.65*rel;B0c.material.opacity=.4+.6*rel;
+ if(pGen)genP0();
+ pg0.visible=!!s.pOn;if(s.pOn){updP0(t,ph0);pLM.opacity=Math.min(1,s.pLo*Math.min(1,Math.sqrt(120/pI.N)))}
+ ctr.visible=clBar.visible=!!s.cl;ctr.position.x=c.x;setBar(clBar,pI.lo,pI.hi);
+ axBar.visible=!!s.gd;setBar(axBar,-L/2-8,L/2+8);
+ trapS.visible=trapBar.visible=tr;trapS.position.x=trapBar.position.x=s.xe;
+ return{t:t,c:c,ax:ax,ay:ay,rho:rho,rel:rel,cnt:cnt,xB:xB,s:s};
+}
+function readout0(r){
+ var s=r.s,p=s.m*r.c.v,lam=Math.abs(p)>1e-9?TAU*s.hb/Math.abs(p):Infinity,dxp=Math.sqrt(.25+4*Math.pow(r.ax.sig,4)*r.ax.b*r.ax.b),pb=.5*(1-erf((r.xB-r.c.x)/(Math.SQRT2*r.ax.sig))),h='';
+ h+='t = <b>'+fx(r.t)+'</b> · centre x = <b>'+fx(r.c.x)+'</b> · v = <b>'+fx(r.c.v)+'</b><br>';
+ h+='σ∥ = <b>'+fx(r.ax.sig)+'</b> (start '+fx(s.sx)+') · σ⊥ = <b>'+fx(r.ay.sig)+'</b> (start '+fx(s.sy)+')<br>';
+ h+='λ<sub>dB</sub> = <b>'+fx(lam)+'</b> · Δx·Δp/ħ = <b>'+fx(dxp,3)+'</b> (min 0.5)<br>';
+ h+='|ψ(B)|² = <b>'+fx(r.rho,4)+'</b> ('+Math.round(r.rel*100)+'% of its peak over the window)<br>P(past plane at B) = <b>'+(pb*100).toFixed(1)+'%</b>';
+ if(performance.now()-seT>500){seT=performance.now();seV=seResidual(r.t,P1,s.sx,s.m,s.hb)}
+ h+='<br>Checks: Schrödinger residual (x-axis) <b>'+seV.toExponential(1)+'</b> · ⟨H⟩ = <b>'+fx(pI.E)+'</b> conserved to <b>'+(pI.dE/Math.max(Math.abs(pI.E),1e-300)).toExponential(1)+'</b>';
+ if(SI.on){var uu=units();h+='<br>SI: t = <b>'+eng(r.t*uu.T,'s',3)+'</b> · x = <b>'+eng(r.c.x*uu.L,'m',3)+'</b> · v = <b>'+eng(r.c.v*uu.v,'m/s',3)+'</b><br>σ∥ = <b>'+eng(r.ax.sig*uu.L,'m',3)+'</b> · λ<sub>dB</sub> = <b>'+eng(lam*uu.L,'m',3)+'</b> · ⟨H⟩ = <b>'+eng(pI.E*uu.E/CONST.e,'eV',3)+'</b><br>'+PART[SI.p].n+' · 1 L = '+LEN[SI.l].n+' · 1 T = '+eng(uu.T,'s',3)}
+ if(s.pOn)h+='<br>Zigzag paths: <b>'+pI.N+'</b> dots × '+pI.S+' segments, each ending on its own dot · step σ = <b>'+fx(pI.sd,3)+'</b>';
+ if(s.w>1e-3)h+='<br>Matched width √(ħ/2mω) = <b>'+fx(Math.sqrt(s.hb/(2*s.m*s.w)))+'</b> (no breathing)';
+ if(r.cnt<Math.min(s.N,NMAX))h+='<br><span class="w">Auto quality: drawing '+r.cnt.toLocaleString()+' dots</span>';
+ return h;
+}
+function eqs0(r){
+ var s=r.s,u=units(),w=s.w>1e-6,F=Math.abs(s.F)>1e-9,V=[],p=s.m*r.c.v;
+ if(w)V.push('\\tfrac12 m\\omega^2\\left[(x-x_e)^2+y^2+z^2\\right]');if(F)V.push('-Fx');
+ return[
+ ['Schrödinger equation',['i\\hbar\\,\\partial_t\\psi=\\left[-\\frac{\\hbar^2}{2m}\\nabla^2+V\\right]\\psi','V='+(V.join('')||'0')],
+  ['\\hbar='+qv(s.hb,CONST.hbar,'J\\,s')+',\\; m='+qv(s.m,u.m,'kg'),'\\omega='+qv(s.w,1/u.T,'s^{-1}')+',\\; F='+qv(s.F,u.F,'N')]],
+ ['Packet centre',[w?'\\ddot x_c=-\\omega^2(x_c-x_e)'+(F?'+F/m':''):(F?'\\ddot x_c=F/m':'\\ddot x_c=0')],
+  ['t='+qv(r.t,u.T,'s'),'x_c='+qv(r.c.x,u.L,'m')+',\\; v='+qv(r.c.v,u.v,'m/s')]],
+ ['Width along x',[w?'\\sigma(t)=\\sigma_0\\sqrt{\\cos^2\\omega t+\\left(\\frac{\\hbar\\sin\\omega t}{2m\\omega\\sigma_0^2}\\right)^{2}}':'\\sigma(t)=\\sigma_0\\sqrt{1+\\left(\\frac{\\hbar t}{2m\\sigma_0^2}\\right)^{2}}'],
+  ['\\sigma_0='+qv(s.sx,u.L,'m')+',\\; \\sigma='+qv(r.ax.sig,u.L,'m')]],
+ ['Density at B',['|\\psi_B|^2=\\frac{e^{-(x_B-x_c)^2/2\\sigma_\\parallel^2}}{(2\\pi)^{3/2}\\sigma_\\parallel\\sigma_\\perp^2}'],
+  ['|\\psi_B|^2='+qv(r.rho,Math.pow(u.L,-3),'m^{-3}')]],
+ ['Wavelength and energy',['\\lambda=\\frac{2\\pi\\hbar}{|p|},\\quad E=\\langle H\\rangle'],
+  ['\\lambda='+qv(Math.abs(p)>1e-9?TAU*s.hb/Math.abs(p):Infinity,u.L,'m'),'E='+qv(pI.E,u.E,'J')]]]}
+/* ---------- mode 1 logic ---------- */
+var d1={full:true,geo:true,col:true},sliceCache={};
+function trapOK(){var s=S[1];return s.w>1e-4&&Math.abs(Math.sin(s.w*s.T/2))>2e-3}
+function rcl(t){var s=S[1],f=trapOK()?Math.sin(s.w*(s.T/2-t))/Math.sin(s.w*s.T/2):1-2*t/s.T;return[-s.dx/2*f,-s.dy/2*f,-s.dz/2*f]}
+function genPaths(){
+ var s=S[1],N=s.n,SS=s.S,sd=s.sp*1.6/Math.sqrt(SS),d=new Float32Array(N*(SS+1)*3),w=new Float64Array((SS+1)*3),k,i,a,b;
+ for(k=0;k<N;k++){b=k*(SS+1)*3;for(a=0;a<3;a++)w[a]=0;
+  for(i=1;i<=SS;i++)for(a=0;a<3;a++)w[i*3+a]=w[(i-1)*3+a]+gauss()*sd;
+  for(i=0;i<=SS;i++)for(a=0;a<3;a++)d[b+i*3+a]=w[i*3+a]-(i/SS)*w[SS*3+a]}
+ var D1=new Float64Array(N),D2=new Float64Array(N);
+ for(k=0;k<N;k++){b=k*(SS+1)*3;var s1=0,s2=0;
+  for(i=0;i<SS;i++){var p=0,qq=0,dd;for(a=0;a<3;a++){dd=d[b+(i+1)*3+a]-d[b+i*3+a];s1+=dd*dd;p+=d[b+i*3+a]*d[b+i*3+a];qq+=d[b+(i+1)*3+a]*d[b+(i+1)*3+a]}s2+=(p+qq)/2}
+  D1[k]=s1;D2[k]=s2}
+ D={N:N,S:SS,d:d,D1:D1,D2:D2};
+}
+function buildPaths(){
+ if(pathsGrp){disp(pathsGrp);sc1.remove(pathsGrp);pathsGrp=null}
+ genPaths();var N=D.N,SS=D.S,k,i,c=N*(SS+1);
+ pathsGrp=new T3.Group();sc1.add(pathsGrp);
+ V=new Float32Array(c*3);CS=new Float32Array(c*3);
+ var g=new T3.BufferGeometry(),idx=new Uint32Array(N*SS*2),o=0;
+ for(k=0;k<N;k++)for(i=0;i<SS;i++){idx[o++]=k*(SS+1)+i;idx[o++]=k*(SS+1)+i+1}
+ g.setAttribute('position',new T3.BufferAttribute(V,3));g.setAttribute('color',new T3.BufferAttribute(CS,3));g.setIndex(new T3.BufferAttribute(idx,1));
+ lineMat=new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:T3.AdditiveBlending,depthWrite:false});
+ lines=new T3.LineSegments(g,lineMat);lines.frustumCulled=false;pathsGrp.add(lines);
+ var C=N*(TL+1);pgeo=new T3.BufferGeometry();PS=new Float32Array(C*3);
+ pgeo.setAttribute('position',new T3.BufferAttribute(new Float32Array(C*3),3));pgeo.setAttribute('col',new T3.BufferAttribute(PS,3));
+ pgeo.setAttribute('size',new T3.BufferAttribute(new Float32Array(C),1));pgeo.setAttribute('alpha',new T3.BufferAttribute(new Float32Array(C),1));
+ pPts=new T3.Points(pgeo,pmat1);pPts.frustumCulled=false;pathsGrp.add(pPts);
+ PH=new Float64Array(N);HID=new Uint8Array(N);d1.full=false;d1.geo=true;d1.col=true;
+}
+function updGeo(){
+ var s=S[1],SS=D.S,N=D.N,rc=[],i,k,a,b,r;
+ for(i=0;i<=SS;i++)rc.push(rcl(s.T*i/SS));
+ for(k=0;k<N;k++){b=k*(SS+1)*3;for(i=0;i<=SS;i++)for(a=0;a<3;a++)V[b+i*3+a]=rc[i][a]+D.d[b+i*3+a]}
+ lines.geometry.attributes.position.needsUpdate=true;
+ var pts=[],j,M=64;for(j=0;j<=M;j++){r=rcl(s.T*j/M);pts.push(new T3.Vector3(r[0],r[1],r[2]))}
+ while(tubeGrp.children.length){var ch=tubeGrp.children[0];disp(ch);tubeGrp.remove(ch)}
+ var cu=new T3.CatmullRomCurve3(pts);
+ [[.035,.95],[.16,.1]].forEach(function(p){tubeGrp.add(new T3.Mesh(new T3.TubeGeometry(cu,96,p[0],8,false),addMat(s.sys?0xffd27a:0xd8fff6,p[1])))});
+ A1h.position.set(-s.dx/2,-s.dy/2,-s.dz/2);A1c.position.copy(A1h.position);B1h.position.set(s.dx/2,s.dy/2,s.dz/2);B1c.position.copy(B1h.position);
+ trap1.visible=s.w>1e-4;d1.geo=false;
+}
+var tc=new T3.Color();
+function updCol(){
+ var s=S[1],N=D.N,SS=D.S,dt=s.T/SS,k,i,m,re=0,im=0,vis=0;
+ for(k=0;k<N;k++){var dS=s.m*(D.D1[k]/(2*dt)-s.w*s.w*dt*D.D2[k]/2),phi=dS/s.hb,hide=s.flt&&Math.abs(phi)>s.fw;PH[k]=phi;
+  if(!hide&&s.fin){var bb=k*(SS+1)*3,ox=-s.dx/2,oy=-s.dy/2,oz=-s.dz/2,l2=s.dx*s.dx+s.dy*s.dy+s.dz*s.dz,ii,pr;for(ii=0;ii<=SS;ii++){pr=((V[bb+ii*3]-ox)*s.dx+(V[bb+ii*3+1]-oy)*s.dy+(V[bb+ii*3+2]-oz)*s.dz)/l2;if(pr<-.002||pr>1.002){hide=true;break}}}
+  HID[k]=hide?1:0;re+=Math.cos(phi);im+=Math.sin(phi);
+  var h=(((phi%TAU)+TAU)%TAU)/TAU,b=k*(SS+1)*3,pb=k*(TL+1)*3;
+  if(hide){for(i=0;i<(SS+1)*3;i++)CS[b+i]=0;for(m=0;m<=TL;m++){PS[pb+m*3]=PS[pb+m*3+1]=PS[pb+m*3+2]=0}}
+  else{vis++;if(s.sys)flameCol(tc,h);else tc.setHSL(h,.85,.5);for(i=0;i<=SS;i++){CS[b+i*3]=tc.r;CS[b+i*3+1]=tc.g;CS[b+i*3+2]=tc.b}
+   if(s.sys)flameCol(tc,h,.14);else tc.setHSL(h,.9,.62);for(m=0;m<=TL;m++){PS[pb+m*3]=tc.r;PS[pb+m*3+1]=tc.g;PS[pb+m*3+2]=tc.b}}}
+ lines.geometry.attributes.color.needsUpdate=true;pgeo.attributes.col.needsUpdate=true;
+ net.re=re/N;net.im=im/N;net.vis=vis;d1.col=false;
+}
+function updParticles(u,s){
+ var N=D.N,SS=D.S,pos=pgeo.attributes.position.array,sz=pgeo.attributes.size.array,al=pgeo.attributes.alpha.array,k,j,f,idx,uj,x,i0,r,b,pb,on=!!s.dt;
+ for(k=0;k<N;k++){pb=k*(SS+1)*3;var hid=HID[k];
+  for(j=0;j<=TL;j++){idx=k*(TL+1)+j;uj=u-j*.012;f=j/TL;
+   if(uj<0||hid||!on){sz[idx]=0;al[idx]=0;continue}
+   x=uj*SS;i0=Math.min(Math.floor(x),SS-1);r=x-i0;b=pb+i0*3;
+   pos[idx*3]=V[b]+(V[b+3]-V[b])*r;pos[idx*3+1]=V[b+1]+(V[b+4]-V[b+1])*r;pos[idx*3+2]=V[b+2]+(V[b+5]-V[b+2])*r;
+   sz[idx]=s.ps*(1-f*.75);al[idx]=Math.pow(1-f,1.6)}}
+ pgeo.attributes.position.needsUpdate=true;pgeo.attributes.size.needsUpdate=true;pgeo.attributes.alpha.needsUpdate=true;
+}
+function frame1(){
+ var s=S[1];
+ if(sysApplied[1]!==s.sys){sysApplied[1]=s.sys;paintScene(1,!!s.sys)}
+ if(d1.full)buildPaths();if(d1.geo)updGeo();if(d1.col)updCol();
+ lines.visible=!!s.ln;lineMat.opacity=Math.min(1,s.lo*Math.min(1,Math.sqrt(120/s.n)));
+ tubeGrp.visible=!!s.cl;trap1.visible=s.w>1e-4;
+ updParticles(U[1],s);
+}
+function readout1(){
+ var s=S[1],D2=s.dx*s.dx+s.dy*s.dy+s.dz*s.dz,K=kernel3(s.m,s.hb,s.T,s.w,D2),SS=s.S,sl=s.sp*1.6/Math.sqrt(SS),sq=Math.sqrt(s.hb*s.T/SS/s.m),ph=((K.ph%TAU)+TAU)%TAU,h='';
+ h+='Exact |K(B,T;A,0)| = <b>'+fx(K.mag,4)+'</b> L⁻³, phase <b>'+fx(ph)+'</b> rad<br>';
+ h+='S<sub>cl</sub>/ħ = <b>'+fx(K.S/s.hb)+'</b>'+(s.w>1e-4?' · conjugate points passed ν = <b>'+K.nu+'</b>':'')+'<br>';
+ if(s.w>1e-4&&Math.abs(K.sn)<.03)h+='<span class="w">Near a caustic (ωT≈nπ): amplitude diverges, classical path not unique.</span><br>';
+ var mm=Math.hypot(net.re,net.im);
+ h+='Sample mean |⟨e<sup>iΔS/ħ</sup>⟩| = <b>'+fx(mm,3)+'</b>';
+ if(s.w<1e-4){var e=meanFree(s.m,s.hb,s.T,SS,sl);h+=' (exact for this sampling: <b>'+fx(e.mag,3)+'</b>, noise ≈ '+fx(1/Math.sqrt(s.n),3)+')'}
+ h+='<br>Step width '+fx(sl)+' vs √(ħΔt/m) = '+fx(sq);
+ if(SI.on){var uu=units();h+='<br>SI: T = <b>'+eng(s.T*uu.T,'s',3)+'</b> · |A−B| = <b>'+eng(Math.sqrt(D2)*uu.L,'m',3)+'</b><br>|K| = <b>'+sci(K.mag/(uu.L*uu.L*uu.L),3)+' m⁻³</b> · S<sub>cl</sub> = <b>'+sci(K.S/s.hb*CONST.hbar,3)+' J·s</b>'}
+ if(s.flt||s.fin)h+='<br>Showing '+net.vis+' of '+s.n+' paths';
+ if(s.w<1e-4){if(sliceCache[SS]===undefined)sliceCache[SS]=sliceCheck(SS);h+='<br>Slice check: '+SS+'-slice composition vs exact kernel, error <b>'+sliceCache[SS].toExponential(1)+'</b>'}
+ return h;
+}
+function eqs1(){
+ var s=S[1],u=units(),w=s.w>=1e-4,D2=s.dx*s.dx+s.dy*s.dy+s.dz*s.dz,K=kernel3(s.m,s.hb,s.T,s.w,D2);
+ return[
+ ['Path integral',['K=\\int\\mathcal D[\\mathbf r]\\,e^{iS[\\mathbf r]/\\hbar}','S=\\int_0^T\\left(\\tfrac12 m\\dot{\\mathbf r}^2'+(w?'-\\tfrac12 m\\omega^2\\mathbf r^2':'')+'\\right)dt'],
+  ['T='+qv(s.T,u.T,'s')+',\\; D='+qv(Math.sqrt(D2),u.L,'m')]],
+ ['Exact propagator',w?['K=\\left(\\frac{m\\omega}{2\\pi\\hbar|\\sin\\omega T|}\\right)^{3/2}e^{i\\left[S_{cl}/\\hbar-\\frac{3\\pi}{2}(\\nu+\\frac12)\\right]}','S_{cl}=\\frac{m\\omega D^2}{4}\\cot\\frac{\\omega T}{2}']:['K=\\left(\\frac{m}{2\\pi i\\hbar T}\\right)^{3/2}e^{iS_{cl}/\\hbar}','S_{cl}=\\frac{mD^2}{2T}'],
+  ['|K|='+qv(K.mag,Math.pow(u.L,-3),'m^{-3}'),'S_{cl}/\\hbar='+tn(K.S/s.hb)+(w?',\\; \\nu='+K.nu:'')]],
+ ['Sampled phases (all paths)',['\\bar z=\\frac1N\\sum_{k=1}^{N}e^{i\\Delta S_k/\\hbar}'],
+  ['N='+D.N+',\\; |\\bar z|='+tn(Math.hypot(net.re,net.im)),'\\text{visible paths: }'+net.vis]]]}
+/* ---------- real-scale data export (PDF / CSV / JSON) ---------- */
+function stamp(){var d=new Date();function z(n){return(n<10?'0':'')+n}return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())}
+var SIC={'L':['m',function(v,u){return v*u.L}],'1/L':['1/m',function(v,u){return v/u.L}],'T':['s',function(v,u){return v*u.T}],'1/T':['1/s',function(v,u){return v/u.T}],'F':['N',function(v,u){return v*u.F}]};
+function paramRows(mi){var uu=units(),o=[];
+ SPEC[mi].forEach(function(sp){var v=S[mi][sp.k],r={k:sp.k,name:sp.n,group:sp.g,value:v,unit:sp.u||'',text:null,si:null,siUnit:''},c;
+  if(sp.t==='tog')r.text=v?'on':'off';else if(sp.t==='seg')r.text=sp.opts[v];
+  else if(SI.on){if(sp.k==='hb'){r.si=CONST.hbar;r.siUnit='J s'}else if(sp.k==='m'){r.si=uu.m;r.siUnit='kg'}else if(SIC[sp.u]){c=SIC[sp.u];r.si=c[1](v,uu);r.siUnit=c[0]}}
+  o.push(r)});return o}
+function pStr(r){return r.text!==null?r.text:(+Number(r.value).toPrecision(6))+(r.unit?' '+unitText(r.unit):'')}
+function derived0(){
+ var s=S[0],uu=units(),on=SI.on,lam=Math.abs(s.m*P1.v)>1e-12?TAU*s.hb/Math.abs(s.m*P1.v):Infinity,ke=.5*s.m*P1.v*P1.v;
+ if(dirty0)derive0();
+ return[
+ ['Simulated time window',fx(tEnd1,4)+' T',on?eng(tEnd1*uu.T,'s',4):'-'],
+ ['Initial speed v0 = hbar k0 / m',fx(P1.v,4)+' L/T',on?eng(P1.v*uu.v,'m/s',4):'-'],
+ ['de Broglie wavelength 2 pi hbar / p',fx(lam,4)+' L',on?eng(lam*uu.L,'m',4):'-'],
+ ['Initial kinetic energy',fx(ke,4),on?eng(ke*uu.E/CONST.e,'eV',4):'-'],
+ ['Mean energy <H> (conserved)',fx(pI.E,5),on?eng(pI.E*uu.E/CONST.e,'eV',5):'-'],
+ ['Max energy drift |dH| over window',sci(pI.dE,2),on?eng(pI.dE*uu.E/CONST.e,'eV',3):'-'],
+ ['Classical arrival time at B',pI.reached?fx(pI.Tab,4)+' T':'not reached',on&&pI.reached?eng(pI.Tab*uu.T,'s',4):'-'],
+ ['Peak |psi(B)|^2 in window',sci(plot1.max,4)+' L^-3',on?sci(plot1.max/(uu.L*uu.L*uu.L),4)+' m^-3':'-'],
+ ['Schrodinger residual (x axis, mid-window)',sci(seResidual(tEnd1*.5,P1,s.sx,s.m,s.hb),2),'-']]}
+function derived1(){
+ var s=S[1],uu=units(),on=SI.on,D2=s.dx*s.dx+s.dy*s.dy+s.dz*s.dz,r=Math.sqrt(D2),K=kernel3(s.m,s.hb,s.T,s.w,D2),sl=s.sp*1.6/Math.sqrt(s.S),mm=Math.hypot(net.re,net.im),o;
+ o=[
+ ['Travel time T',fx(s.T,4)+' T',on?eng(s.T*uu.T,'s',4):'-'],
+ ['Distance |A-B|',fx(r,4)+' L',on?eng(r*uu.L,'m',4):'-'],
+ ['Exact propagator |K(B,T;A,0)|',sci(K.mag,4)+' L^-3',on?sci(K.mag/(uu.L*uu.L*uu.L),4)+' m^-3':'-'],
+ ['Propagator phase',fx(((K.ph%TAU)+TAU)%TAU,4)+' rad','-'],
+ ['Classical action S_cl / hbar',fx(K.S/s.hb,5),on?sci(K.S/s.hb*CONST.hbar,5)+' J s (S_cl)':'-'],
+ ['Conjugate points passed',String(K.nu),'-'],
+ ['Sample mean |<exp(i dS/hbar)>|',sci(mm,3),'-'],
+ ['Paths shown / drawn',net.vis+' / '+s.n,'-'],
+ ['Slice step width vs sqrt(hbar dt/m)',fx(sl,3)+' vs '+fx(Math.sqrt(s.hb*s.T/s.S/s.m),3)+' L',on?eng(sl*uu.L,'m',3):'-']];
+ if(s.w<1e-4){var e=meanFree(s.m,s.hb,s.T,s.S,sl);o.push(['Exact mean for this sampling',sci(e.mag,3),'-'])}
+ return o}
+function series0(){
+ var s=S[0],uu=units(),n=200,rows=[],i,t,c,ax,ay,dd,rho,pb;if(dirty0)derive0();
+ for(i=0;i<=n;i++){t=tEnd1*i/n;c=centerState(t,P1);ax=axisState(t,s.sx,s.m,s.hb,P1.w);ay=axisState(t,s.sy,s.m,s.hb,P1.w);dd=s.L/2-c.x;
+  rho=Math.exp(-dd*dd/(2*ax.sig*ax.sig))/(Math.pow(TAU,1.5)*ax.sig*ay.sig*ay.sig);pb=.5*(1-erf((s.L/2-c.x)/(Math.SQRT2*ax.sig)));
+  rows.push([t,c.x,c.v,ax.sig,ay.sig,rho,pb,energy3(t,P1,s.sx,s.sy,s.m,s.hb)])}
+ var f=SI.on?[uu.T,uu.L,uu.v,uu.L,uu.L,1/(uu.L*uu.L*uu.L),1,uu.E]:[1,1,1,1,1,1,1,1];
+ return{cols:SI.on?['t_s','x_centre_m','v_m_per_s','sigma_par_m','sigma_perp_m','rho_at_B_per_m3','P_past_plane_B','H_J']:['t','x_centre','v','sigma_par','sigma_perp','rho_at_B','P_past_plane_B','H'],
+  rows:rows.map(function(r){return r.map(function(x,j){return x*f[j]})})}}
+function series1(){
+ var s=S[1],uu=units(),n=100,rows=[],i,t,r,ft=SI.on?uu.T:1,fl=SI.on?uu.L:1;
+ for(i=0;i<=n;i++){t=s.T*i/n;r=rcl(t);rows.push([t*ft,r[0]*fl,r[1]*fl,r[2]*fl])}
+ return{cols:SI.on?['t_s','x_classical_m','y_classical_m','z_classical_m']:['t','x_classical','y_classical','z_classical'],rows:rows}}
+function pathTable(){
+ var s=S[1],k,rows=[],f=SI.on?CONST.hbar:s.hb;
+ for(k=0;k<D.N;k++)rows.push([k,PH[k],((PH[k]%TAU)+TAU)%TAU,PH[k]*f,HID[k]?0:1]);
+ return{cols:['path','dS_over_hbar',' phase_mod_2pi_rad',SI.on?'dS_J_s':'dS_model','shown'].map(function(x){return x.trim()}),rows:rows}}
+function samples0(){
+ var s=S[0],uu=units(),f=SI.on?uu.L:1,t=U[0]*tEnd1,c=centerState(t,P1),ax=axisState(t,s.sx,s.m,s.hb,P1.w),ay=axisState(t,s.sy,s.m,s.hb,P1.w),n=5000,dots=[],i,k,j,b,pts,R=function(x){return +(x*f).toPrecision(7)};
+ for(i=0;i<n;i++)dots.push([R(c.x+ax.sig*gA[i*3]),R(ay.sig*gA[i*3+1]),R(ay.sig*gA[i*3+2])]);
+ var o={time:SI.on?t*uu.T:t,time_unit:SI.on?'s':'T',length_unit:SI.on?'m':'L',note:'dots are Monte-Carlo samples of |psi|^2 at the current playback time; paths are the zigzag histories ending on dots',dots:dots,paths:null};
+ if(s.pOn&&PV&&pI.N){o.paths=[];for(k=0;k<Math.min(pI.N,300);k++){pts=[];b=k*(pI.S+1)*3;for(j=0;j<=pI.S;j++)pts.push([R(PV[b+j*3]),R(PV[b+j*3+1]),R(PV[b+j*3+2])]);o.paths.push(pts)}}
+ return o}
+function samples1(){
+ var uu=units(),f=SI.on?uu.L:1,k,j,b,pts,paths=[],R=function(x){return +(x*f).toPrecision(7)},N=Math.min(D.N,500),ph=[],vis=[];
+ for(k=0;k<N;k++){pts=[];b=k*(D.S+1)*3;for(j=0;j<=D.S;j++)pts.push([R(V[b+j*3]),R(V[b+j*3+1]),R(V[b+j*3+2])]);paths.push(pts);ph.push(PH[k]);vis.push(HID[k]?0:1)}
+ return{length_unit:SI.on?'m':'L',note:'random Brownian-bridge sample paths from A to B',paths:paths,dS_over_hbar:ph,shown:vis}}
+function metaLines(){
+ var uu=units(),L=['Quantum paths - data export','Generated: '+new Date().toISOString(),'Mode: '+TITLES[mode][0]];
+ if(SI.on)L.push('Scale: REAL SI units (SI 2019 exact constants, CODATA 2022 masses)','Particle: '+PART[SI.p].n+', mass = '+sci(uu.m,10)+' kg','hbar = '+sci(CONST.hbar,10)+' J s','1 L = '+LEN[SI.l].n+' = '+sci(uu.L,6)+' m','1 T = '+sci(uu.T,10)+' s','speed unit = '+sci(uu.v,6)+' m/s','energy unit = '+sci(uu.E,6)+' J','force unit = '+sci(uu.F,6)+' N');
+ else L.push('Scale: model (dimensionless) units; hbar and m are free parameters, values are NOT SI');
+ paramRows(mode).forEach(function(r){L.push('Param: '+r.name+' = '+pStr(r)+(r.si!==null?'  ['+sci(r.si,6)+' '+r.siUnit+']':''))});
+ return L}
+function tableCsv(t){return t.cols.join(',')+'\n'+t.rows.map(function(r){return r.map(function(x){return sci(x,9)}).join(',')}).join('\n')}
+function buildCsv(){
+ var mi=mode,out='\ufeff'+metaLines().map(function(l){return'# '+l}).join('\n')+'\n\n';
+ if(mi===0){if(dirty0)derive0();return out+tableCsv(series0())+'\n'}
+ return out+'# classical path\n'+tableCsv(series1())+'\n\n# sampled paths (one row per path)\n'+tableCsv(pathTable())+'\n'}
+function buildJson(){
+ var mi=mode,uu=units(),sr=mi?series1():series0(),dr=mi?derived1():derived0();
+ return JSON.stringify({app:'Quantum paths',format:1,generated:new Date().toISOString(),mode:TITLES[mi][0],
+  scale:SI.on?'SI (real units)':'model (dimensionless, not SI)',
+  constants:SI.on?{hbar_J_s:CONST.hbar,elementary_charge_C:CONST.e,atomic_mass_unit_kg:CONST.u,source:'SI 2019 exact / CODATA 2022'}:null,
+  particle:SI.on?{name:PART[SI.p].n,mass_kg:uu.m}:null,
+  units:SI.on?{length_m:uu.L,time_s:uu.T,speed_m_per_s:uu.v,energy_J:uu.E,force_N:uu.F}:null,
+  parameters:paramRows(mi).map(function(r){return{name:r.name,group:r.group,value:r.value,unit:r.unit,text:r.text,si_value:r.si,si_unit:r.siUnit}}),
+  derived:dr.map(function(r){return{quantity:r[0],internal:r[1],si:r[2]}}),
+  series:{columns:sr.cols,rows:sr.rows},
+  samples:mi?samples1():samples0()})}
+function saveBlob(name,blob){
+ try{if(MOBILE&&navigator.canShare&&window.File){var f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(function(){});return}}}catch(e){}
+ var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},4000)}
+function fname(ext){return'quantum-paths_'+(mode?'paths':'wavepacket')+'_'+(SI.on?'SI':'model')+'_'+stamp()+ext}
+function safe(fn){try{fn()}catch(e){msg('Export failed: '+(e&&e.message||e),false)}}
+/* ---------- PDF report: A4 pages drawn on canvas, stored as JPEG ---------- */
+var SITE='Quantum Atom 2.0',SITE_URL='https://nazat02.github.io/Quantum-Atom-2.0/',LOGO=null;
+var THEMES={
+ blue:{bg:'#0b1424',ink:'#e8eefc',p:'#c5d0e8',h:'#5aa9ff',rule:'#26385c',th:'#16284a',alt:'#101d38',cap:'#8ea2c9',foot:'#8ea2c9',line:'#5ac8ff',box:'#26385c',bar:'#071022',accent:'#0a84ff',sub:'#b9dbff',url:'#5aa9ff'},
+ white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff'}};
+// the Quantum Atom mark (same artwork as the site header), fixed blues so it never depends on the live accent
+function loadLogo(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>',im=new Image();
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return im.decode().then(function(){return im}).catch(function(){return null})}
+var PW=595,PH_=842,MG=44,SANS='-apple-system,"Helvetica Neue",Arial,sans-serif';
+function Report(T){
+ T=T||THEMES.blue;var pages=[],g,y,R={};
+ function page(){var c=document.createElement('canvas');c.width=PW*3;c.height=PH_*3;g=c.getContext('2d');g.scale(3,3);g.fillStyle=T.bg;g.fillRect(0,0,PW,PH_);pages.push(c);y=MG;c.links=[[MG,14,MG+250,31]];
+  g.fillStyle=T.rule;g.fillRect(MG,PH_-36,PW-2*MG,.7);R.text(SITE+'  |  '+SITE_URL,MG,PH_-22,8,T.url);var pt='Quantum paths  |  page '+pages.length;g.font='400 8px '+SANS;R.text(pt,PW-MG-g.measureText(pt).width,PH_-22,8,T.foot)}
+ R.text=function(s,x,yy,sz,col,wt){g.fillStyle=col||T.ink;g.font=(wt||400)+' '+sz+'px '+SANS;g.textBaseline='alphabetic';g.fillText(s,x,yy)};
+ R.need=function(h){if(y+h>PH_-40)page()};
+ R.h=function(s){R.need(90);y+=22;R.text(s,MG,y,15,T.h,700);y+=7;g.fillStyle=T.rule;g.fillRect(MG,y,PW-2*MG,.7);y+=10};
+ R.p=function(s){var line='';g.font='400 10px '+SANS;s.split(' ').forEach(function(w){if(g.measureText(line+w).width>PW-2*MG){out();line=''}line+=w+' '});out();
+  function out(){R.need(14);y+=14;R.text(line,MG,y,10,T.p)}};
+ R.title=function(a,b){g.fillStyle=T.bar;g.fillRect(0,0,PW,124);g.fillStyle=T.accent;g.fillRect(0,124,PW,2.5);
+  if(LOGO)g.drawImage(LOGO,MG,16,46,46);R.text(SITE.toUpperCase(),MG+58,38,19,'#fff',700);R.text(SITE_URL,MG+58,56,9.5,T.url);
+  pages[0].links.push([MG+58,PH_-60,MG+58+205,PH_-47]);
+  R.text(a,MG,92,20,'#fff',700);var l=b,mx=PW-2*MG;g.font='400 9px '+SANS;while(l.length>8&&g.measureText(l).width>mx)l=l.slice(0,-2);if(l!==b)l=l.replace(/\s+\S*$/,'')+'…';R.text(l,MG,110,9,T.sub);y=142};
+ R.image=function(src,cap,maxH){var w=PW-2*MG,h=w*src.height/src.width,k=Math.min(1,(maxH||360)/h);w*=k;h*=k;R.need(h+24);g.drawImage(src,(PW-w)/2,y+4,w,h);y+=h+18;R.text(cap,MG,y,8.5,T.cap);y+=10};
+ R.table=function(rows){rows.forEach(function(r,i){R.need(17);if(i%2===0){g.fillStyle=i?T.alt:T.th;g.fillRect(MG,y,PW-2*MG,17)}
+  r.forEach(function(c,j){g.font='400 8.5px '+SANS;g.fillText('',0,0);var x=MG+6+[0,235,370][j],max=[225,130,130][j],s=String(c);while(s.length>1&&g.measureText(s).width>max)s=s.slice(0,-2)+'…';R.text(s,x,y+11.5,8.5,T.ink,i?400:700)});y+=17})};
+ // Equation: let KaTeX lay it out off-screen, then repaint its glyphs, rules and radicals onto the page
+ R.math=async function(tex){
+  var host=document.createElement('div');host.style.cssText='position:fixed;left:-3000px;top:0;font-size:11px;color:#111;white-space:nowrap';document.body.appendChild(host);
+  katex.render('\\displaystyle '+tex,host,{output:'html',throwOnError:false});var el=host.firstChild;el.style.display='inline-block';
+  el.getBoundingClientRect();await document.fonts.ready;
+  var o=el.getBoundingClientRect(),k=Math.min(1,(PW-2*MG-24)/o.width),jobs=[];R.need(o.height*k+8);
+  g.save();g.translate(MG+12,y+4);g.scale(k,k);g.fillStyle=g.strokeStyle=T.ink;
+  var all=[el].concat([].slice.call(el.querySelectorAll('*')));
+  for(var i=0;i<all.length;i++){var n=all[i];if(n.closest('svg')&&n.tagName!=='svg')continue;
+   var cs=getComputedStyle(n),b=n.getBoundingClientRect(),bw=parseFloat(cs.borderBottomWidth);
+   if(bw>0)g.fillRect(b.left-o.left,b.bottom-o.top-bw,b.width,Math.max(.5,bw));
+   if(n.tagName==='svg'){var c=n.cloneNode(true),clip=n.parentNode.getBoundingClientRect(),im=new Image();c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',b.width*4);c.setAttribute('height',b.height*4);c.setAttribute('fill',T.ink);
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));await im.decode();
+    g.save();g.beginPath();g.rect(clip.left-o.left,clip.top-o.top,clip.width,clip.height);g.clip();g.drawImage(im,b.left-o.left,b.top-o.top,b.width,b.height);g.restore();continue}
+   [].forEach.call(n.childNodes,function(t){if(t.nodeType!==3||!t.textContent.trim())return;var rg=document.createRange();rg.selectNodeContents(t);var r=rg.getBoundingClientRect();
+    g.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;g.textBaseline='alphabetic';g.fillText(t.textContent,r.left-o.left,r.top-o.top+g.measureText(t.textContent).fontBoundingBoxAscent)})}
+  g.restore();y+=o.height*k+8;host.remove()};
+ R.plot=function(title,pts,xl){R.need(160);y+=14;R.text(title,MG,y,10,T.ink,700);var x0=MG,w=PW-2*MG,h=110,top=y+8,xs=pts.map(function(p){return p[0]}),ys=pts.map(function(p){return p[1]}),a=Math.min.apply(0,xs),b=Math.max.apply(0,xs),c=Math.min.apply(0,ys),d=Math.max.apply(0,ys);
+  g.strokeStyle=T.box;g.lineWidth=.7;g.strokeRect(x0,top,w,h);g.strokeStyle=T.line;g.lineWidth=1.4;g.beginPath();
+  pts.forEach(function(p,i){var X=x0+(p[0]-a)/(b-a||1)*w,Y=top+h-4-(p[1]-c)/(d-c||1)*(h-8);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
+  y=top+h+13;R.text(xl+' from '+sci(a,2)+' to '+sci(b,2)+'; value from '+sci(c,2)+' to '+sci(d,2),x0,y,8,T.cap)};
+ R.blob=function(){var enc=new TextEncoder(),parts=[],off=[],len=0,n=pages.length,i,j,ann=[];
+  function put(s){var u=typeof s==='string'?enc.encode(s):s;parts.push(u);len+=u.length}
+  function obj(id,body,bin){off[id]=len;put(id+' 0 obj\n'+body);if(bin){put('\nstream\n');put(bin);put('\nendstream')}put('\nendobj\n')}
+  var firstAnn=3+n*3,k=0,ids=[];
+  for(i=0;i<n;i++){ids[i]=[];(pages[i].links||[]).forEach(function(q){ids[i].push(firstAnn+k++);ann.push(q)})}
+  put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,'<</Type/Pages/Count '+n+'/Kids['+pages.map(function(_,i){return(3+i*3)+' 0 R'}).join(' ')+']>>');
+  for(i=0;i<n;i++){var id=3+i*3,c=pages[i],bin=Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),function(ch){return ch.charCodeAt(0)}),cmd='q '+PW+' 0 0 '+PH_+' 0 0 cm /I Do Q';
+   obj(id,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+PW+' '+PH_+']/Resources<</XObject<</I '+(id+2)+' 0 R>>>>/Contents '+(id+1)+' 0 R'+(ids[i].length?'/Annots['+ids[i].map(function(a){return a+' 0 R'}).join(' ')+']':'')+'>>');
+   obj(id+1,'<</Length '+cmd.length+'>>',enc.encode(cmd));
+   obj(id+2,'<</Type/XObject/Subtype/Image/Width '+c.width+'/Height '+c.height+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+bin.length+'>>',bin);c.width=c.height=0}
+  for(j=0;j<ann.length;j++){var q=ann[j];obj(firstAnn+j,'<</Type/Annot/Subtype/Link/Rect['+q.join(' ')+']/Border[0 0 0]/A<</S/URI/URI('+SITE_URL+')>>>>')}
+  var x=len,total=firstAnn+ann.length;put('xref\n0 '+total+'\n0000000000 65535 f \n');for(i=1;i<total;i++)put(('000000000'+off[i]).slice(-10)+' 00000 n \n');
+  put('trailer\n<</Size '+total+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})};
+ page();return R}
+function pretty(s){return String(s).replace(/hbar/g,'ħ').replace(/psi/g,'ψ').replace(/\^2/g,'²').replace(/\^-3/g,'⁻³')}
+function snapshot(){var src=renderer.domElement;renderer.render(mode?sc1:sc0,camera);var c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);return c}
+// Moments across the whole run. Each is rendered by the real simulation, then the playhead is restored.
+var MOMENTS=[0,.2,.4,.6,.8,1];
+function timeline(mi){
+ var keep=U[mi],u=units(),s=S[mi];
+ function val(v,fac,unit,model){return SI.on?eng(v*fac,unit,4):fx(v,4)+(model?' '+model:'')}
+ try{return MOMENTS.map(function(m){
+  U[mi]=m;var r=mi?(frame1(),null):frame0(),full=snapshot(),img=document.createElement('canvas');
+  img.width=Math.min(1200,full.width);img.height=Math.round(img.width*full.height/full.width);img.getContext('2d').drawImage(full,0,0,img.width,img.height);full.width=full.height=0;
+  var t,rows,note;
+  if(!mi){t=r.t;var p=s.m*r.c.v,pb=.5*(1-erf((r.xB-r.c.x)/(Math.SQRT2*r.ax.sig))),grow=r.ax.sig/s.sx;
+   rows=[['Centre position',val(r.c.x,u.L,'m','L')],['Centre velocity',val(r.c.v,u.v,'m/s','L/T')],
+    ['Width along x',val(r.ax.sig,u.L,'m','L')],['Transverse width',val(r.ay.sig,u.L,'m','L')],
+    ['Wavelength',val(Math.abs(p)>1e-9?TAU*s.hb/Math.abs(p):Infinity,u.L,'m','L')],
+    ['Uncertainty product Δx·Δp / ħ (min 0.5)',fx(Math.sqrt(.25+4*Math.pow(r.ax.sig,4)*r.ax.b*r.ax.b),4)],
+    ['Density at B',SI.on?sci(r.rho*Math.pow(u.L,-3),3)+' m⁻³':fx(r.rho,4)+' L⁻³'],['Probability past the plane at B',(100*pb).toFixed(2)+' %'],
+    ['Mean energy',val(energy3(t,P1,s.sx,s.sy,s.m,s.hb),u.E/CONST.e,'eV')]];
+   note='Width along x is '+grow.toFixed(2)+' times its starting value.';
+  }else{t=m*s.T;var c=rcl(t),h=s.T*1e-4,a=rcl(Math.max(0,t-h)),b=rcl(Math.min(s.T,t+h)),dt=Math.min(s.T,t+h)-Math.max(0,t-h),
+    sum=0,x=m*D.S,i0=Math.min(Math.floor(x),D.S-1),f=x-i0,k,j,d,o;
+   for(k=0;k<D.N;k++){o=k*(D.S+1)*3+i0*3;for(j=0;j<3;j++){d=D.d[o+j]*(1-f)+D.d[o+3+j]*f;sum+=d*d}}
+   var left=Math.hypot(s.dx/2-c[0],s.dy/2-c[1],s.dz/2-c[2]),spread=Math.sqrt(sum/D.N);
+   rows=[['Classical x',val(c[0],u.L,'m','L')],['Classical y',val(c[1],u.L,'m','L')],['Classical z',val(c[2],u.L,'m','L')],
+    ['Classical speed',val(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/dt,u.v,'m/s','L/T')],['Distance still to B',val(left,u.L,'m','L')],
+    ['RMS spread of sampled paths',val(spread,u.L,'m','L')]];
+   note='All sampled paths share the endpoints A and B; their spread here is set by the sampling choice.';}
+  return{img:img,rows:rows,note:note,label:'t = '+val(t,u.T,'s','T')+'  ('+Math.round(m*100)+'% of the run)'}
+ })}finally{U[mi]=keep;mi?frame1():frame0()}
+}
+async function buildPdf(){
+ if(!window.katex)throw new Error('Equation renderer not loaded. Connect to the internet and try again.');
+ // freeze one instant so the picture, equations and tables all describe the same state
+ var mi=mode,state=mi?(frame1(),null):(derive0(),frame0()),shot=snapshot(),cards=mi?eqs1():eqs0(state),rows=mi?derived1():derived0(),sr=mi?series1():series0(),pr=paramRows(mi),frames=timeline(mi),when=new Date().toLocaleString(),
+  moment=mi?'playback '+Math.round(U[1]*100)+'%':'t = '+(SI.on?eng(state.t*units().T,'s',3):fx(state.t)),R=Report(THEMES[pdfTheme]),i,j,k;
+ LOGO=await loadLogo();
+ R.title(TITLES[mi][0],TITLES[mi][1]+'  |  '+(SI.on?'SI units, '+PART[SI.p].n:'model units')+'  |  '+when);
+ R.h('What you are looking at');
+ R.p(mi?'A particle travels from A to B. Quantum mechanics adds a phase for every possible path. Coloured lines are random sample paths, coloured by phase; they illustrate the sum and are not the whole of it.':'A single quantum particle described by a Gaussian wave packet. Each dot is a random sample of where it could be found, so brighter regions are more probable. Colour shows the wave phase (or density, if selected). Zigzag paths are illustrative.');
+ R.image(shot,'Snapshot of the live simulation at '+moment+', from your current camera angle.');
+ frames.forEach(function(fr,n){R.need(430);R.h('Timeline '+(n+1)+' of '+frames.length+': '+fr.label);R.image(fr.img,fr.note,200);
+  R.table([['Quantity','Value','Change']].concat(fr.rows.map(function(row,j){return[row[0],row[1],n?(row[1]===frames[n-1].rows[j][1]?'same':'was '+frames[n-1].rows[j][1]):'start']})));fr.img.width=fr.img.height=0});
+ R.h('The physics, with your numbers');
+ for(i=0;i<cards.length;i++){R.need(110);R.p(cards[i][0]);for(j=1;j<3;j++)for(k=0;k<cards[i][j].length;k++)await R.math(cards[i][j][k])}
+ R.h('Results');R.table([['Quantity',SI.on?'Internal units':'Model units','SI']].concat(rows.map(function(r){return r.map(pretty)})));
+ if(mi){R.plot('Classical path, x(t)',sr.rows.map(function(r){return[r[0],r[1]]}),'time')}
+ else{R.plot('Probability density at B over time',sr.rows.map(function(r){return[r[0],r[5]]}),'time');R.plot('Packet width over time',sr.rows.map(function(r){return[r[0],r[3]]}),'time')}
+ R.h('Settings used');R.table([['Parameter','Value','SI value']].concat(pr.map(function(r){return[r.name,pStr(r),r.si!==null?sci(r.si,4)+' '+r.siUnit:'-']})));
+ R.h('How to read this');R.p('The wave packet and propagator are closed-form solutions evaluated in double precision. Sampled paths are Monte-Carlo illustrations. Download CSV or JSON from the app for the full data.');
+ return R.blob()}
+// Two taps: iOS only opens the share sheet directly from a tap, and building takes a moment
+var ready=null,bp=$('bPdf');
+function stale(){ready=null;bp.textContent='Download PDF report';bp.disabled=false}
+var PDFK='quantum-paths.pdftheme',pdfTheme='blue';try{pdfTheme=localStorage.getItem(PDFK)==='white'?'white':'blue'}catch(e){}
+function paintPT(){[].forEach.call($('pdfTheme').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.t===pdfTheme))})}
+$('pdfTheme').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pdfTheme=b.dataset.t;try{localStorage.setItem(PDFK,pdfTheme)}catch(_){}paintPT();stale()});paintPT();
+bp.addEventListener('click',function(){
+ if(ready){saveBlob(ready.name,ready.blob);stale();return}
+ bp.disabled=true;bp.textContent='Building report…';
+ buildPdf().then(function(b){ready={name:fname('.pdf'),blob:b};bp.disabled=false;bp.textContent='Save PDF';setTimeout(stale,60000)}).catch(function(e){stale();msg('Export failed: '+(e&&e.message||e),false)})});
+$('bCsv').addEventListener('click',function(){safe(function(){saveBlob(fname('.csv'),new Blob([buildCsv()],{type:'text/csv;charset=utf-8'}))})});
+$('bJson').addEventListener('click',function(){safe(function(){saveBlob(fname('.json'),new Blob([buildJson()],{type:'application/json'}))})});
+
+/* ---------- plot ---------- */
+var plot=$('plot'),pctx=plot.getContext('2d');
+function drawPlot(){
+ var w=150,h=72,i,n;
+ if(plot.width!==Math.round(w*PR)){plot.width=w*PR;plot.height=h*PR}
+ pctx.setTransform(PR,0,0,PR,0,0);pctx.clearRect(0,0,w,h);
+ if(mode===0){var y=plot1.y;n=y.length-1;pctx.strokeStyle=S[0].sys?'#ff8a1f':'#64d2ff';pctx.lineWidth=1.5;pctx.beginPath();
+  for(i=0;i<=n;i++){var X=i/n*(w-4)+2,Y=h-4-(y[i]/plot1.max)*(h-10);i?pctx.lineTo(X,Y):pctx.moveTo(X,Y)}pctx.stroke();
+  pctx.strokeStyle='rgba(255,255,255,.7)';pctx.beginPath();pctx.moveTo(2+U[0]*(w-4),2);pctx.lineTo(2+U[0]*(w-4),h-2);pctx.stroke()}
+ else if(PH){var cx=w/2,cy=h/2,R=h/2-5,N=Math.min(PH.length,600),s=S[1],k;
+  pctx.strokeStyle='rgba(235,235,245,.3)';pctx.lineWidth=1;pctx.beginPath();pctx.arc(cx,cy,R,0,TAU);pctx.stroke();
+  for(k=0;k<N;k++){if(HID[k])continue;var a=PH[k];if(s.sys)flameCol(tc,(((a%TAU)+TAU)%TAU)/TAU,.06);else tc.setHSL((((a%TAU)+TAU)%TAU)/TAU,.85,.6);pctx.fillStyle='#'+tc.getHexString();pctx.fillRect(cx+R*Math.cos(a)-1.2,cy-R*Math.sin(a)-1.2,2.4,2.4)}
+  pctx.strokeStyle='#fff';pctx.lineWidth=2;pctx.beginPath();pctx.moveTo(cx,cy);pctx.lineTo(cx+R*net.re,cy-R*net.im);pctx.stroke()}
+}
+/* ---------- camera / input ---------- */
+var auto=rot,ptr={},pd=0,downT=0,downXY=null,tapMoved=0,lastTap=0,interact=0,vIdx=0,VIEWS=[[.5,1.25],[0,Math.PI/2],[0,.03],[Math.PI/2,Math.PI/2]];
+function pdist(){var k=Object.keys(ptr),a=ptr[k[0]],b=ptr[k[1]];return Math.hypot(a.x-b.x,a.y-b.y)}
+stage.addEventListener('pointerdown',function(e){if(e.target.closest('.fab'))return;try{stage.setPointerCapture(e.pointerId)}catch(_){}
+ ptr[e.pointerId]={x:e.clientX,y:e.clientY};if(Object.keys(ptr).length===1){tapMoved=0;downT=performance.now()}else pd=pdist();stage.classList.add('drag');interact=performance.now()});
+stage.addEventListener('pointermove',function(e){var p=ptr[e.pointerId];if(!p)return;var k=Object.keys(ptr),v=views[mode];interact=performance.now();
+ if(k.length===1){var dx=e.clientX-p.x,dy=e.clientY-p.y;tapMoved+=Math.abs(dx)+Math.abs(dy);v.th-=dx*.006;v.ph=Math.max(.03,Math.min(Math.PI-.03,v.ph-dy*.006))}
+ p.x=e.clientX;p.y=e.clientY;
+ if(k.length===2){var nd=pdist();if(nd>0&&pd>0)v.rad=Math.max(5,Math.min(150,v.rad*pd/nd));pd=nd;tapMoved+=10}});
+function endp(e){if(!ptr[e.pointerId])return;delete ptr[e.pointerId];var k=Object.keys(ptr);if(k.length===1)pd=0;
+ if(k.length===0){stage.classList.remove('drag');var now=performance.now();
+  if(tapMoved<8&&now-downT<300){
+   if(document.activeElement&&document.activeElement.blur&&/INPUT/.test(document.activeElement.tagName))document.activeElement.blur();
+   tuckPanel();   // tap the scene: tuck the controls away
+   if(now-lastTap<350){resetView();lastTap=0}else lastTap=now}}}
+stage.addEventListener('pointerup',endp);stage.addEventListener('pointercancel',endp);
+stage.addEventListener('wheel',function(e){e.preventDefault();var v=views[mode];v.rad=Math.max(5,Math.min(150,v.rad*(1+e.deltaY*.001)))},{passive:false});
+function defRad(){return mode===0?Math.max(22,S[0].L*1.8):Math.max(20,Math.hypot(S[1].dx,S[1].dy,S[1].dz)*1.5)}
+function resetView(){var v=views[mode];v.th=.5;v.ph=1.25;v.rad=defRad();vIdx=0}
+$('bView').addEventListener('click',function(){vIdx=(vIdx+1)%VIEWS.length;var v=views[mode];v.th=VIEWS[vIdx][0];v.ph=VIEWS[vIdx][1];v.rad=defRad()});
+function pressed(b,on){b.setAttribute('aria-pressed',on?'true':'false')}
+$('bSpin').addEventListener('click',function(){auto=!auto;rot=auto;pressed(this,auto);save()});pressed($('bSpin'),auto);
+$('bInfo').addEventListener('click',function(){infoOn=!infoOn;pressed(this,infoOn);$('readout').classList.toggle('off',!infoOn);save()});pressed($('bInfo'),infoOn);$('readout').classList.toggle('off',!infoOn);
+function resize(){var r=stage.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);
+ renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sc.value=h*PR/(2*Math.tan(FOV*Math.PI/360));$('hud').classList.toggle('short',h<330)}
+window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
+/* ---------- panel docking is owned by the simulator ---------- */
+var wide=function(){return true};function applySheet(){}
+function tuckPanel(){if(!matchMedia('(max-width:900px)').matches)return;var lp=document.getElementById('left-panel'),tg=document.getElementById('panel-toggle');if(lp&&tg&&!lp.classList.contains('collapsed'))tg.click()}
+/* ---------- transport ---------- */
+var ICON={play:'<svg width="20" height="20" viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>',pause:'<svg width="20" height="20" viewBox="0 0 20 20"><path d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z" fill="currentColor"/></svg>'};
+var scrub=$('scrub'),scrubbing=false;
+function paintPlay(){$('bPlay').innerHTML=playing?ICON.pause:ICON.play;$('bPlay').setAttribute('aria-label',playing?'Pause':'Play')}
+function paintScrub(){scrub.style.setProperty('--p',(scrub.value/10)+'%')}
+$('bPlay').addEventListener('click',function(){if(!playing&&U[mode]>=1)U[mode]=0;playing=!playing;paintPlay()});
+scrub.addEventListener('input',function(){U[mode]=scrub.value/1000;playing=false;paintPlay();paintScrub()});
+scrub.addEventListener('pointerdown',function(){scrubbing=true});window.addEventListener('pointerup',function(){scrubbing=false});
+$('bLoop').addEventListener('click',function(){loop=!loop;pressed(this,loop);save()});pressed($('bLoop'),loop);
+document.addEventListener('keydown',function(e){if(window.__paOn&&e.code==='Space'&&!/INPUT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();$('bPlay').click()}});
+/* ---------- panels & mode switching ---------- */
+buildPanel(0,$('c0'));buildPanel(1,$('c1'));
+function paintWheel(){var st=S[mode].sys,a=[],i,f;
+ for(i=0;i<=12;i++){if(st){f=flameHSL(i/12);a.push('hsl('+Math.round(f[0]*360)+' 100% '+Math.round(f[2]*100)+'%)')}else a.push('hsl('+(i*30)+' 80% 58%)')}
+ $('wheel').style.background='conic-gradient('+a.join(',')+')';document.body.classList.toggle('pa-flame',!!st)}
+onch=function(mi,k){
+ if(SI.on&&(k==='*'||k==='hb'||k==='m'))lockHbM(mi);
+ if(mi===0){pDirty=true;if(k==='*'||k==='pn'||k==='pS')pGen=true;if(k==='*'||'sx sy k0 m hb L w xe F ts'.split(' ').indexOf(k)>=0)dirty0=true;if(k==='L'||k==='*')views[0].rad=Math.max(views[0].rad,defRad()*.6)}
+ else{if(k==='*'||k==='n'||k==='S'||k==='sp')d1.full=true;
+  if(k==='*'||'dx dy dz w T'.split(' ').indexOf(k)>=0){d1.geo=true;d1.col=true;if(k!=='w'&&k!=='T')views[1].rad=Math.max(8,defRad())}
+  if(k==='*'||k==='sys'){d1.geo=true;d1.col=true}
+  if(k==='*'||'hb m flt fw fin'.split(' ').indexOf(k)>=0)d1.col=true}
+ paintWheel();save()};
+var TITLES=[['One particle, every path','Exact quantum evolution of a Gaussian wave packet'],['Every path from A to B','Feynman paths with the exact propagator']];
+function setMode(i){
+ mode=i;var sg=$('seg');sg.dataset.i=i;[].forEach.call(sg.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(+b.dataset.i===i))});
+ $('c0').hidden=i!==0;$('c1').hidden=i!==1;$('ttl').textContent=TITLES[i][0];$('sub').textContent=TITLES[i][1];
+ $('plotlt').textContent=i===0?'|ψ(B)|² over time':'phasors e^{iΔS/ħ}';$('wheel').style.display='block';paintWheel();
+ $('bNew').textContent=i===0?'New random dots':'New random paths';
+ scrub.value=Math.round(U[i]*1000);paintScrub();$('scroll').scrollTop=0;save()}
+$('seg').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&mode!==+b.dataset.i)setMode(+b.dataset.i)});
+$('bNew').addEventListener('click',function(){if(mode===0){fillG();pGen=true}else d1.full=true});
+$('bReset').addEventListener('click',function(){SPEC[mode].forEach(function(s){reg[mode][s.k].set(s.def)});onch(mode,'*');resetView()});
+/* ---------- loop ---------- */
+var last=performance.now(),hudT=0,ema=16,okFrames=0;
+function frame(now){
+ var dt=Math.min((now-last)/1000,.05),s,r;last=now;
+ var spd=S[mode].spd;
+ if(playing){U[mode]+=dt*spd*(mode===0?1/18:.1);if(U[mode]>1){if(loop)U[mode]=0;else{U[mode]=1;playing=false;paintPlay()}}}
+ if(!scrubbing){scrub.value=Math.round(U[mode]*1000);paintScrub()}
+ ema=ema*.95+dt*1000*.05;
+ if(mode===0&&S[0].aq){if(ema>38&&q>.15){if(++qLow>20){q*=.8;qLow=0;ema=20}}else qLow=0;
+  if(ema<20&&q<1){if(++okFrames>240){q=Math.min(1,q*1.15);okFrames=0}}else okFrames=0}else if(mode===0&&q<1&&!S[0].aq)q=1;
+ var v=views[mode];
+ if(auto&&!Object.keys(ptr).length&&now-interact>2500)v.th+=dt*.07;
+ camera.position.set(v.rad*Math.sin(v.ph)*Math.sin(v.th),v.rad*Math.cos(v.ph),v.rad*Math.sin(v.ph)*Math.cos(v.th));camera.lookAt(mode===0?2:0,0,0);
+ if(mode===0){if(dirty0)derive0();r=frame0();renderer.render(sc0,camera);
+  if(now-hudT>120){hudT=now;$('readout').innerHTML=readout0(r);if(EQ[0].open)eqRender(0,eqs0(r));$('tlab').textContent=SI.on?'t = '+eng(r.t*units().T,'s',3):'t = '+fx(r.t);drawPlot()}}
+ else{frame1();renderer.render(sc1,camera);
+  if(now-hudT>120){hudT=now;$('readout').innerHTML=readout1();if(EQ[1].open)eqRender(1,eqs1());$('tlab').textContent=SI.on?eng(U[1]*S[1].T*units().T,'s',3)+' / '+eng(S[1].T*units().T,'s',3):'t = '+fx(U[1]*S[1].T)+' / '+fx(S[1].T);drawPlot()}}
+ }
+if(SI.on)applySI();else{paintReal();paintUnits()}
+setMode(mode);paintPlay();applySheet();resize();resetView();
+derive0();genP0();buildPaths();updGeo();updCol();
+window.__paFrame=function(){frame(performance.now())};
+}
+var booted=0;window.__paBoot=function(){if(booted)return;booted=1;window.__paKatex();loadThree(0,function(ok){if(!ok){msg('The 3D library could not be loaded. Check your connection.',true);return}main()})};
+})();
+</script>
+<script id="qa-paths">
+/* PATHS mode: mounts the Quantum paths tool as a first-class simulator mode.
+   Same pattern as PHOTON: own stage + panel, body.mpa, one shared render loop, licence-gated. */
+(function(){'use strict';
+const $=id=>document.getElementById(id), QA=window.__QA2, chip=$('mode-paths'), stage=$('pa-stage');
+if(!chip||!stage||!QA||!window.THREE||!window.QALicense||!QALicense.valid||!window.__paBoot){ if(chip) chip.style.display='none'; return; }
+const OTHERS=['mode-atoms','mode-molecules','mode-4d','mode-nd','mode-photon','mode-ent'], B=document.body;
+let active=false, entering=false;
+function label(t){ const pt=document.querySelector('#panel-toggle .pt-l'); if(pt) pt.textContent=t; }
+function activate(on){
+  if(on===active) return;
+  if(on){
+    entering=true; const a=$('mode-atoms'); if(a) a.click(); entering=false;       // unwinds 4D / N-D / Photon through their own handlers
+    active=window.__paOn=true; B.classList.add('mpa');
+    OTHERS.forEach(id=>{ const b=$(id); if(b) b.classList.remove('active'); }); chip.classList.add('active'); label('PATHS');
+    const ex=document.querySelector('.ptab[data-tab="explore"]'); if(ex && !ex.classList.contains('active')) ex.click();
+    window.__paBoot(); requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+  } else { active=window.__paOn=false; B.classList.remove('mpa'); chip.classList.remove('active'); label('ELEMENTS'); }
+}
+chip.addEventListener('click',()=>activate(true));
+OTHERS.forEach(id=>{ const b=$(id); if(b) b.addEventListener('click',()=>{ if(active&&!entering) activate(false); }); });
+QA.renderLoop.push(()=>{ if(active && window.__paFrame) window.__paFrame(); });
+})();
+
+</script>
 <script id="smart-ui">
 /* Smart UI layer: tap-outside-to-collapse, one-panel-at-a-time on small laptops,
    scroll-safe taps, [ and ] shortcuts. Pure UI; touches no render or physics code. */
@@ -15925,7 +16910,7 @@ var isCol=function(e){return e.classList.contains('collapsed');};
 var closeLP=function(){if(!isCol(lp))pt.click();};
 var closeTB=function(){if(!isCol(tb))tt.click();};
 var mqPhone=matchMedia('(max-width:900px)');
-var MOVE=10,TAP_MS=450,STAGES={stage:1,deep:1,'photon-stage':1};
+var MOVE=10,TAP_MS=450,STAGES={stage:1,deep:1,'photon-stage':1,'pa-stage':1};
 var active={},nActive=0,down=null;
 
 document.addEventListener('pointerdown',function(e){
@@ -19052,13 +20037,14 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
 
   var SIM_TOGGLES = { realimage: 'btn-realimage', smooth: 'btn-smooth', ultra: 'btn-ultra', surface: 'btn-surface', hard: 'btn-hard', volumetric: 'btn-volumetric', hyper: 'btn-hyper', ir: 'btn-ir', true: 'btn-true',
     antimatter: 'btn-antimatter', radio: 'btn-radio', excited: 'btn-excited', emfield: 'btn-emfield', grid: 'btn-grid', vac3d: 'btn-vac3d', play: 'btn-4d-play', blur: 'btn-4d-blur' };
-  var SIM_LENS = { atoms: 'mode-atoms', '4d': 'mode-4d', nd: 'mode-nd', photon: 'mode-photon', entangle: 'mode-ent' };
+  var SIM_LENS = { atoms: 'mode-atoms', '4d': 'mode-4d', nd: 'mode-nd', photon: 'mode-photon', entangle: 'mode-ent', paths: 'mode-paths' };
   var simLens = function () {
     var on = function (id) { var b = byId(id); return !!b && b.classList.contains('active'); };
     if (on('mode-nd')) return 'N-D (' + (typeof state !== 'undefined' ? state.dim : '?') + 'D)';
     if (on('mode-4d')) return '4D spacetime (' + (on('fd-continuous') ? 'continuous worldtube' : 'discrete snapshots') + ')';
     if (on('mode-photon')) return 'Photon';
     if (on('mode-ent')) return 'Entangle';
+    if (on('mode-paths')) return 'Quantum paths';
     return 'Atoms';
   };
 
