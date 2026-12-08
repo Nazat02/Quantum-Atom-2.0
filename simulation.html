@@ -16652,9 +16652,15 @@ function safe(fn){try{fn()}catch(e){msg('Export failed: '+(e&&e.message||e),fals
 var SITE='Quantum Atom 2.0',SITE_URL='https://nazat02.github.io/Quantum-Atom-2.0/',LOGO=null;
 var THEMES={
  blue:{bg:'#0b1424',ink:'#e8eefc',p:'#c5d0e8',h:'#5aa9ff',rule:'#26385c',th:'#16284a',alt:'#101d38',cap:'#8ea2c9',foot:'#8ea2c9',line:'#5ac8ff',box:'#26385c',bar:'#071022',accent:'#0a84ff',sub:'#b9dbff',url:'#5aa9ff'},
- white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff'}};
+ white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff'},
+ // Ember (orange) app theme: same two looks, orange throughout (bars, headings, rules, plots, links, logo)
+ orange:{bg:'#0a0604',ink:'#fff1e6',p:'#ead6c4',h:'#ff9944',rule:'#4a2410',th:'#2b1608',alt:'#170c06',cap:'#c9a98e',foot:'#c9a98e',line:'#ff7a2e',box:'#4a2410',bar:'#120802',accent:'#ff5500',sub:'#ffcf9e',url:'#ff9944'},
+ whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#c2410c',rule:'#f0d9c8',th:'#ffe6d0',alt:'#fff6ee',cap:'#6c6c70',foot:'#8a8a8e',line:'#e64a00',box:'#f0d9c8',bar:'#1a0c04',accent:'#ff5500',sub:'#ffd9b8',url:'#ffb066'}};
+function isEmber(){return document.documentElement.getAttribute('data-theme')==='ember'}
+function pal(){var em=isEmber();return THEMES[pdfTheme==='white'?(em?'whiteo':'white'):(em?'orange':'blue')]}
 // the Quantum Atom mark (same artwork as the site header), fixed blues so it never depends on the live accent
 function loadLogo(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>',im=new Image();
+ if(isEmber())svg=svg.replace(/#b9dbff/g,'#ffcf9e').replace(/#5aa9ff/g,'#ff9944').replace(/#0a84ff/g,'#ff5500');
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return im.decode().then(function(){return im}).catch(function(){return null})}
 var PW=595,PH_=842,MG=44,SANS='-apple-system,"Helvetica Neue",Arial,sans-serif';
 function Report(T){
@@ -16710,7 +16716,20 @@ function Report(T){
   put('trailer\n<</Size '+total+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})};
  page();return R}
 function pretty(s){return String(s).replace(/hbar/g,'ħ').replace(/psi/g,'ψ').replace(/\^2/g,'²').replace(/\^-3/g,'⁻³')}
-function snapshot(){var src=renderer.domElement;renderer.render(mode?sc1:sc0,camera);var c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);return c}
+/* Report picture: always a fixed 16:10 landscape frame seen from the standard view, so it never depends on the device, the window shape
+   (a phone held upright gave a tall, narrow shot) or on how far the viewer had rotated or zoomed. Done in one synchronous step: the live canvas is
+   resized, drawn, copied and put back before the browser paints, so nothing flickers on screen. */
+var SHOT_W=1600,SHOT_H=1000;
+function snapshot(){
+ var el=renderer.domElement,c=document.createElement('canvas'),rad=defRad(),th=.5,ph=1.25;
+ try{
+  renderer.setPixelRatio(1);renderer.setSize(SHOT_W,SHOT_H,false);
+  camera.aspect=SHOT_W/SHOT_H;camera.updateProjectionMatrix();sc.value=SHOT_H/(2*Math.tan(FOV*Math.PI/360));   // dot size follows the frame height, as live
+  camera.position.set(rad*Math.sin(ph)*Math.sin(th),rad*Math.cos(ph),rad*Math.sin(ph)*Math.cos(th));camera.lookAt(mode===0?2:0,0,0);
+  renderer.render(mode?sc1:sc0,camera);
+  c.width=el.width;c.height=el.height;c.getContext('2d').drawImage(el,0,0);
+ }finally{renderer.setPixelRatio(PR);resize()}   // resize() restores the size, aspect, projection and dot scale of the live view
+ return c}
 // Moments across the whole run. Each is rendered by the real simulation, then the playhead is restored.
 var MOMENTS=[0,.2,.4,.6,.8,1];
 function timeline(mi){
@@ -16743,13 +16762,13 @@ async function buildPdf(){
  if(!window.katex)throw new Error('Equation renderer not loaded. Connect to the internet and try again.');
  // freeze one instant so the picture, equations and tables all describe the same state
  var mi=mode,state=mi?(frame1(),null):(derive0(),frame0()),shot=snapshot(),cards=mi?eqs1():eqs0(state),rows=mi?derived1():derived0(),sr=mi?series1():series0(),pr=paramRows(mi),frames=timeline(mi),when=new Date().toLocaleString(),
-  moment=mi?'playback '+Math.round(U[1]*100)+'%':'t = '+(SI.on?eng(state.t*units().T,'s',3):fx(state.t)),R=Report(THEMES[pdfTheme]),i,j,k;
+  moment=mi?'playback '+Math.round(U[1]*100)+'%':'t = '+(SI.on?eng(state.t*units().T,'s',3):fx(state.t)),R=Report(pal()),i,j,k;
  LOGO=await loadLogo();
  R.title(TITLES[mi][0],TITLES[mi][1]+'  |  '+(SI.on?'SI units, '+PART[SI.p].n:'model units')+'  |  '+when);
  R.h('What you are looking at');
  R.p(mi?'A particle travels from A to B. Quantum mechanics adds a phase for every possible path. Coloured lines are random sample paths, coloured by phase; they illustrate the sum and are not the whole of it.':'A single quantum particle described by a Gaussian wave packet. Each dot is a random sample of where it could be found, so brighter regions are more probable. Colour shows the wave phase (or density, if selected). Zigzag paths are illustrative.');
- R.image(shot,'Snapshot of the live simulation at '+moment+', from your current camera angle.');
- frames.forEach(function(fr,n){R.need(430);R.h('Timeline '+(n+1)+' of '+frames.length+': '+fr.label);R.image(fr.img,fr.note,200);
+ R.image(shot,'Snapshot of the simulation at '+moment+', in the standard report view.');
+ frames.forEach(function(fr,n){R.need(480);R.h('Timeline '+(n+1)+' of '+frames.length+': '+fr.label);R.image(fr.img,fr.note,240);
   R.table([['Quantity','Value','Change']].concat(fr.rows.map(function(row,j){return[row[0],row[1],n?(row[1]===frames[n-1].rows[j][1]?'same':'was '+frames[n-1].rows[j][1]):'start']})));fr.img.width=fr.img.height=0});
  R.h('The physics, with your numbers');
  for(i=0;i<cards.length;i++){R.need(110);R.p(cards[i][0]);for(j=1;j<3;j++)for(k=0;k<cards[i][j].length;k++)await R.math(cards[i][j][k])}
@@ -16763,8 +16782,9 @@ async function buildPdf(){
 var ready=null,bp=$('bPdf');
 function stale(){ready=null;bp.textContent='Download PDF report';bp.disabled=false}
 var PDFK='quantum-paths.pdftheme',pdfTheme='blue';try{pdfTheme=localStorage.getItem(PDFK)==='white'?'white':'blue'}catch(e){}
-function paintPT(){[].forEach.call($('pdfTheme').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.t===pdfTheme))})}
+function paintPT(){[].forEach.call($('pdfTheme').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.t===pdfTheme));if(b.dataset.t==='blue')b.textContent=isEmber()?'Orange':'Blue'})}
 $('pdfTheme').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pdfTheme=b.dataset.t;try{localStorage.setItem(PDFK,pdfTheme)}catch(_){}paintPT();stale()});paintPT();
+if(window.MutationObserver)new MutationObserver(function(){paintPT();stale()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 bp.addEventListener('click',function(){
  if(ready){saveBlob(ready.name,ready.blob);stale();return}
  bp.disabled=true;bp.textContent='Building report…';
