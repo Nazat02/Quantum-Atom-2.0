@@ -2080,6 +2080,14 @@ body.mpa{--inset-r:16px;}
 #pa-panel .pa-chip[aria-pressed=true]{background:var(--cx-18);color:var(--hi);border-color:var(--cx-40);}
 #pa-panel .presets{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;}
 #pa-panel .row{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 4px;}
+#pa-panel .pa-export{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px 0 4px;}
+#pa-panel .btn.pa-fmt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:auto;min-height:66px;padding:10px 4px 9px;border-radius:var(--r-card,13px);border:1px solid var(--g-line,var(--glass-border));background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--hi);font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;font-weight:600;letter-spacing:.01em;line-height:1.15;text-align:center;white-space:nowrap;transition:background .18s ease,border-color .18s ease,transform .12s ease,opacity .18s;}
+#pa-panel .pa-fmt svg{width:20px;height:20px;flex:none;color:var(--cx2);}
+#pa-panel .pa-fmt .pa-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+#pa-panel .btn.pa-fmt[data-f="pdf"]{border-color:var(--cx-40);background:linear-gradient(180deg,var(--cx-18),var(--cx-08));}
+#pa-panel .pa-fmt:active{transform:scale(.96);}
+#pa-panel .pa-fmt:disabled{opacity:.6;cursor:progress;}
+@media(hover:hover){#pa-panel .pa-fmt:hover{border-color:var(--cx-40);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));}}
 #pa-panel details.grp{margin:0 0 8px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:14px;}
 #pa-panel details.grp>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;cursor:pointer;font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--cx2);}
 #pa-panel details.grp>summary::-webkit-details-marker{display:none;}
@@ -2234,7 +2242,7 @@ body.mpa{--inset-r:16px;}
 <div id="pa-head"><div class="mode-switch" id="pa-seg" data-i="0" role="tablist"><button class="mchip" role="tab" data-i="0" aria-selected="true">One particle</button><button class="mchip" role="tab" data-i="1" aria-selected="false">Every path A→B</button></div>
 <div id="pa-transport"><button id="pa-bPlay" class="pa-ic" type="button" aria-label="Pause"></button><input id="pa-scrub" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="pa-tlab"></span><button id="pa-bLoop" class="pa-chip" type="button" aria-pressed="true">Loop</button></div></div>
 <div id="pa-scroll"><div id="pa-c0"></div><div id="pa-c1" hidden></div><div class="row"><button id="pa-bNew" class="btn" type="button">New random samples</button><button id="pa-bReset" class="btn" type="button">Reset all</button></div><div class="ctl sg"><span>PDF report theme</span><div class="mini" id="pa-pdfTheme" role="group" aria-label="PDF report theme"><button type="button" data-t="blue" aria-pressed="true">Blue</button><button type="button" data-t="white" aria-pressed="false">White</button></div></div>
- <div class="row"><button id="pa-bPdf" class="btn" type="button">Download PDF report</button><button id="pa-bCsv" class="btn" type="button">Data (CSV)</button><button id="pa-bJson" class="btn" type="button">Raw data (JSON)</button></div></div>
+ <div class="pa-export" role="group" aria-label="Download format"><button id="pa-bPdf" class="btn pa-fmt" data-f="pdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17.5h4"/></svg><span class="pa-t" id="pa-bPdfT">PDF report</span></button><button id="pa-bCsv" class="btn pa-fmt" data-f="csv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 10h16M4 15h16M10 4v16"/></svg><span class="pa-t">CSV data</span></button><button id="pa-bJson" class="btn pa-fmt" data-f="json" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4C6.5 4 7 7 7 9s-1 3-3 3c2 0 3 1 3 3s-.5 5 2 5"/><path d="M15 4c2.5 0 2 3 2 5s1 3 3 3c-2 0-3 1-3 3s.5 5-2 5"/></svg><span class="pa-t">JSON data</span></button></div></div>
 </div>
         <div class="search-wrap"><input id="search" type="search" placeholder="Search name, symbol, group…" autocomplete="off" enterkeyhint="go" aria-label="Search"><span class="kbd">/</span></div>
         <div class="tile-scroll">
@@ -15987,9 +15995,142 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     + '<div class=\"ex-chips em-seg\" role=\"group\" aria-labelledby=\"ar-pdf-lab\"><button type=\"button\" class=\"exchip\" data-t=\"blue\">Dark PDF</button><button type=\"button\" class=\"exchip\" data-t=\"white\">White PDF</button></div>'
     + '<button type=\"button\" class=\"ar-switch\" data-all=\"1\" role=\"switch\" aria-checked=\"true\"><span class=\"ar-sw-txt\"><b>Include every excited state</b><small>Adds the ground state and each excited configuration, solved self-consistently. A few seconds per state.</small></span><span class=\"ar-sw\" aria-hidden=\"true\"></span></button>'
     + '<p class=\"em-hint\">Numbers and electron positions come from the solver, not from the view. Pictures use the render style that is on.</p>'
-    + '<div role=\"status\" aria-live=\"polite\" class=\"em-hint\"></div>';
+    + '<div class=\"ar-prog\" hidden></div>';
   host.appendChild(box);
-  const status = box.lastElementChild, say = t=>{ status.textContent = t; }, pdfBtn = box.querySelector('[data-f="pdf"]'), allBtn = box.querySelector('[data-all]'), pdfTxt = pdfBtn.querySelector('.ar-t');
+  const pdfBtn = box.querySelector('[data-f="pdf"]'), allBtn = box.querySelector('[data-all]'), pdfTxt = pdfBtn.querySelector('.ar-t');
+  /* ---------- Export progress: stages, percent, elapsed time, plain-language detail ----------
+     The pipeline reports with plain sentences ("Solving configuration 3 of 12 (3p → 4s)…").
+     This adapter turns them into a monotonic percentage and a step list, so the person can see
+     what is happening, how far along it is, and roughly how long is left. */
+  const prog = (function(){
+    const el = box.querySelector('.ar-prog');
+    el.innerHTML =
+      '<div class="ar-p-head"><span class="ar-p-ico" aria-hidden="true"><svg viewBox="0 0 56 56" focusable="false"><defs><linearGradient id="qaPgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--cx3)"/><stop offset=".55" style="stop-color:var(--cx2)"/><stop offset="1" style="stop-color:var(--cx)"/></linearGradient><radialGradient id="qaPgC" cx="36%" cy="32%" r="75%"><stop offset="0" style="stop-color:#fff"/><stop offset=".5" style="stop-color:var(--cx2)"/><stop offset="1" style="stop-color:var(--cx)"/></radialGradient></defs><circle class="ar-ring-track" cx="28" cy="28" r="25" fill="none" stroke-width="3"/><circle class="ar-ring-fill" cx="28" cy="28" r="25" fill="none" stroke-width="3" stroke-linecap="round" pathLength="100" transform="rotate(-90 28 28)"/><g class="ar-atom" fill="none" stroke="url(#qaPgR)" stroke-width="1.5"><ellipse cx="28" cy="28" rx="15" ry="5.6"/><ellipse cx="28" cy="28" rx="15" ry="5.6" transform="rotate(60 28 28)"/><ellipse cx="28" cy="28" rx="15" ry="5.6" transform="rotate(120 28 28)"/><g stroke="none" style="fill:var(--cx3)"><circle cx="43" cy="28" r="2.1"/><circle cx="20.5" cy="15" r="2.1"/><circle cx="20.5" cy="41" r="2.1"/></g><circle cx="28" cy="28" r="3.8" fill="url(#qaPgC)" stroke="none"/></g><path class="ar-ok" d="M18.5 28.8l6.2 6.2 12.8-13.6" fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><g class="ar-bad" fill="none" stroke-width="4.2" stroke-linecap="round"><path d="M28 17.5v12.5"/><path d="M28 37.6v.1"/></g></svg></span>'
+      + '<div class="ar-p-tt"><small class="ar-p-eye"></small><b class="ar-p-title"></b><small class="ar-p-sub"></small></div>'
+      + '<span class="ar-p-pct" aria-hidden="true">0%</span>'
+      + '<button type="button" class="ar-p-x" aria-label="Dismiss">✕</button></div>'
+      + '<div class="ar-p-bar" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>'
+      + '<ol class="ar-p-steps"></ol>'
+      + '<div class="ar-p-foot"><span class="ar-p-time">0:00</span><span class="ar-p-note"></span></div>'
+      + '<div class="ar-p-live" role="status" aria-live="polite"></div>';
+    const q = s=>el.querySelector(s), ttl = q('.ar-p-title'), sub = q('.ar-p-sub'), pct = q('.ar-p-pct'), bar = q('.ar-p-bar'), fill = bar.firstElementChild,
+          list = q('.ar-p-steps'), tEl = q('.ar-p-time'), note = q('.ar-p-note'), live = q('.ar-p-live');
+    const mmss = s=>{ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + ('0' + (s % 60)).slice(-2); };
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const ring = el.querySelector('.ar-ring-fill'), eye = q('.ar-p-eye');
+    const setRing = v=>{ ring.style.strokeDasharray = (v*100).toFixed(2) + ' 100'; ring.style.opacity = v > .004 ? 1 : 0; };
+    let S = null, raf = 0, tick = 0, shown = 0, target = 0, eta = null, lastTitle = '';
+
+    q('.ar-p-x').addEventListener('click', ()=>{ stop(); el.hidden = true; });
+
+    function plan(fmt, all){
+      const out = [];
+      if(all) out.push({ k:'solve', t:'Solve electron states', w: fmt === 'pdf' ? .38 : .88 });
+      if(fmt === 'pdf'){ out.push({ k:'render', t:'Render pictures', w: all ? .42 : .72 }); out.push({ k:'build', t:'Lay out the PDF', w: all ? .20 : .28 }); }
+      else out.push({ k:'build', t:'Write the ' + fmt.toUpperCase() + ' file', w: all ? .12 : 1 });
+      return out;
+    }
+    function paintSteps(){
+      list.innerHTML = '';
+      S.steps.forEach(st=>{
+        const li = document.createElement('li'); li.dataset.k = st.k; li.dataset.s = st.state;
+        li.innerHTML = '<span class="ar-p-dot" aria-hidden="true"></span><span class="ar-p-lab"><span class="ar-p-l1"></span><span class="ar-p-l2"></span></span><span class="ar-p-meta"></span>';
+        li.querySelector('.ar-p-l1').textContent = st.t; st.li = li; list.appendChild(li);
+      });
+    }
+    function paint(){
+      S.steps.forEach(st=>{
+        st.li.dataset.s = st.state;
+        st.li.querySelector('.ar-p-l2').textContent = st.state === 'active' ? st.detail || '' : '';
+        st.li.querySelector('.ar-p-meta').textContent = st.state === 'done' ? (st.took != null ? mmss(st.took) : '') : st.state === 'active' && st.n ? st.i + ' / ' + st.n : '';
+      });
+    }
+    function setStep(k){
+      const idx = S.steps.findIndex(s=>s.k === k); if(idx < 0) return null;
+      const now = Date.now();
+      S.steps.forEach((s, j)=>{
+        if(j < idx && s.state !== 'done'){ s.state = 'done'; s.took = (now - (s.t0 || S.t0)) / 1000; s.frac = 1; }
+        if(j === idx && s.state === 'todo'){ s.state = 'active'; s.t0 = now; s.frac = 0; }
+      });
+      return S.steps[idx];
+    }
+    function recompute(){
+      let p = 0; S.steps.forEach(s=>{ p += s.w * (s.state === 'done' ? 1 : s.state === 'active' ? Math.min(.985, s.frac || 0) : 0); });
+      target = Math.max(target, Math.min(.99, p));
+    }
+    function frame(){
+      raf = requestAnimationFrame(frame);
+      /* ease toward the real value; between reports creep slowly so a long wait never looks frozen */
+      const act = S.steps.find(s=>s.state === 'active'), unit = act ? act.w / Math.max(1, act.n || 1) : 0;
+      const ceil = Math.min(.99, target + unit * .6);
+      shown += (target - shown) * .14;
+      if(shown > target - .002 && shown < ceil) shown += (ceil - shown) * .0025;
+      if(reduce) shown = target;
+      const v = S.finished ? 1 : Math.min(.99, shown);
+      fill.style.transform = 'scaleX(' + v.toFixed(4) + ')'; setRing(v);
+      const pc = Math.floor(v * 100 + (S.finished ? .5 : 0)); pct.textContent = pc + '%';
+      bar.setAttribute('aria-valuenow', pc);
+    }
+    function clock(){
+      const s = (Date.now() - S.t0) / 1000; tEl.textContent = mmss(s) + ' elapsed';
+      if(S.finished || shown < .1 || s < 6){ note.textContent = S.finished ? '' : S.hint; return; }
+      const left = s * (1 - shown) / shown; eta = eta == null ? left : eta * .7 + left * .3;
+      const e = Math.max(5, Math.round(eta / 5) * 5);
+      note.textContent = e > 5400 ? S.hint : '≈ ' + (e >= 90 ? Math.round(e / 60) + ' min' : e + ' s') + ' left';
+    }
+    function stop(){ cancelAnimationFrame(raf); clearInterval(tick); raf = 0; tick = 0; }
+    function announce(t){ if(t !== lastTitle){ lastTitle = t; live.textContent = t; } }
+
+    return {
+      start(fmt, all){
+        stop(); shown = target = 0; eta = null; lastTitle = '';
+        S = { fmt, t0:Date.now(), steps:plan(fmt, all).map(s=>Object.assign({ state:'todo', frac:0, n:0, i:0, detail:'' }, s)), finished:false,
+              hint: MOB ? 'Keep this screen open' : 'This can take a minute' };
+        el.hidden = false; el.dataset.state = 'run'; setRing(0);
+        eye.textContent = fmt === 'pdf' ? 'Atom report · PDF' : 'Atom report · ' + fmt.toUpperCase();
+        ttl.textContent = fmt === 'pdf' ? 'Building your PDF report' : 'Preparing your ' + fmt.toUpperCase() + ' file';
+        sub.textContent = 'Starting…'; paintSteps();
+        setStep(S.steps[0].k); paint(); recompute();
+        raf = requestAnimationFrame(frame); tick = setInterval(clock, 500); clock(); announce(ttl.textContent);
+      },
+      /* a sentence from the pipeline */
+      msg(t){
+        if(!S || S.finished) return; let m, st;
+        if((m = /^Solving configuration (\d+) of (\d+) \((.*)\)/.exec(t)) && (st = setStep('solve'))){
+          st.i = +m[1]; st.n = +m[2]; st.frac = (st.i - 1) / st.n; st.sec = 0; st.what = m[3];
+          st.detail = m[3] === 'ground state' ? 'Ground state' : 'Excited configuration ' + m[3]; sub.textContent = 'Solving every configuration';
+        } else if((m = /^Waiting for (.*?) \((.*), (\d+) s\)/.exec(t)) && (st = setStep('solve'))){
+          st.detail = m[2] + ' · ' + m[3] + ' s on the ' + m[1]; sub.textContent = 'Heavy one, still working';
+        } else if((m = /^Rendering (\d+) of (\d+) with the app \((.*?),/.exec(t)) && (st = setStep('render'))){
+          st.i = +m[1]; st.n = +m[2]; st.sub = .08; st.frac = (st.i - 1 + st.sub) / st.n; st.detail = 'Overview pictures · ' + m[3]; sub.textContent = 'Taking high-detail pictures';
+        } else if((m = /^Orbital (\d+) of (\d+) \((.*?): (.*)\)/.exec(t)) && (st = setStep('render'))){
+          st.sub = .15 + .8 * (+m[1] - 1) / +m[2]; st.frac = (st.i - 1 + st.sub) / Math.max(1, st.n); st.detail = 'Orbital ' + m[4] + ' (' + m[1] + ' of ' + m[2] + ') · ' + m[3]; sub.textContent = 'Taking high-detail pictures';
+        } else if((m = /^Landing orbital (.*) \((.*)\)/.exec(t)) && (st = setStep('render'))){
+          st.sub = Math.min(.9, (st.sub || .1) + .12); st.frac = (st.i - 1 + st.sub) / Math.max(1, st.n); st.detail = 'Landing orbital ' + m[1] + ' · ' + m[2]; sub.textContent = 'Taking high-detail pictures';
+        } else if((m = /^Drawing configuration (\d+) of (\d+)/.exec(t)) && (st = setStep('build'))){
+          st.i = +m[1]; st.n = +m[2]; st.frac = (st.i - 1) / st.n; st.detail = 'Page set ' + m[1] + ' of ' + m[2]; sub.textContent = 'Placing tables and pictures';
+        } else if(/^Building the/.test(t) && (st = setStep('build'))){
+          st.detail = st.detail || 'Assembling the document'; sub.textContent = 'Assembling the ' + (S.fmt === 'pdf' ? 'document' : 'file');
+        } else { sub.textContent = t; }
+        recompute(); paint(); announce(S.steps.find(s=>s.state === 'active') ? S.steps.find(s=>s.state === 'active').t : t);
+      },
+      done(title, text){
+        if(!S) return; const now = Date.now();
+        S.steps.forEach(s=>{ if(s.state !== 'done'){ s.took = s.state === 'active' ? (now - s.t0) / 1000 : null; s.state = 'done'; } });
+        S.finished = true; el.dataset.state = 'done'; ttl.textContent = title; sub.textContent = text; target = 1; paint(); clock();
+        tEl.textContent = 'Took ' + mmss((now - S.t0) / 1000); note.textContent = ''; announce(title + '. ' + text);
+        frame(); stop();
+      },
+      retitle(title, text){ if(S){ ttl.textContent = title; sub.textContent = text; announce(title + '. ' + text); } },
+      fail(title, text){
+        if(!S){ S = { t0:Date.now(), steps:[], finished:true, hint:'' }; }
+        stop(); S.finished = true; el.hidden = false; el.dataset.state = 'error'; ttl.textContent = title; sub.textContent = text; list.innerHTML = '';
+        fill.style.transform = 'scaleX(0)'; setRing(0); pct.textContent = ''; tEl.textContent = ''; note.textContent = ''; announce(title + '. ' + text);
+        S = null;
+      }
+    };
+  })();
+  const say = t=>prog.msg(t);
   function paintTheme(){ box.querySelectorAll('[data-t]').forEach(b=>{ const on = b.dataset.t === pdfTheme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   paintTheme();
   let ready = null, busy = false, allStates = true;
@@ -16000,22 +16141,23 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     if(e.target.closest('[data-all]')){ e.stopPropagation(); allStates = !allStates; allBtn.setAttribute('aria-checked', String(allStates)); stale(); return; }
     const b = e.target.closest('[data-f]'); if(!b || busy) return; e.stopPropagation();
     const f = b.dataset.f;
-    if(f === 'pdf' && ready){ save(ready.name, ready.blob); say('Saved ' + ready.name); stale(); return; }   // phones: second tap shares the file built on the first
+    if(f === 'pdf' && ready){ save(ready.name, ready.blob); prog.retitle('Saved', ready.name); stale(); return; }   // phones: second tap shares the file built on the first
     let d, shots = null;
-    try{ d = collect(); }catch(err){ console.warn('[Atom report]', err); say(err.message); return; }
+    try{ d = collect(); }catch(err){ console.warn('[Atom report]', err); prog.fail('Can\u2019t export yet', err.message); return; }
     busy = true; box.setAttribute('aria-busy','true'); b.classList.add('ar-active'); if(f === 'pdf') pdfTxt.textContent = 'Building…';
+    prog.start(f, allStates);
     try{
       if(allStates){ d.states = await collectStates(ELEMENT_BY_Z[state.Z], d.currentState, say); }
       if(f === 'pdf'){ shots = await captureAll(ELEMENT_BY_Z[state.Z], d, say); if(!shots) throw new Error('Could not render the atom.'); }
       say('Building the ' + (f === 'pdf' ? 'PDF report' : f.toUpperCase() + ' file') + '…'); await new Promise(r=>setTimeout(r, 30));
-      if(f === 'csv'){ const n = fname(d, '.csv'); save(n, new Blob([buildCsv(d)], { type:'text/csv;charset=utf-8' })); say('Downloaded ' + n); }
-      else if(f === 'json'){ const n = fname(d, '.json'); save(n, new Blob([buildJson(d)], { type:'application/json' })); say('Downloaded ' + n); }
+      if(f === 'csv'){ const n = fname(d, '.csv'); save(n, new Blob([buildCsv(d)], { type:'text/csv;charset=utf-8' })); prog.done('Downloaded', n); }
+      else if(f === 'json'){ const n = fname(d, '.json'); save(n, new Blob([buildJson(d)], { type:'application/json' })); prog.done('Downloaded', n); }
       else {
         const blob = await buildPdf(d, shots, say), n = fname(d, '.pdf');
-        if(MOB){ ready = { name:n, blob }; pdfTxt.textContent = 'Save PDF'; say('Report ready. Tap Save PDF.'); setTimeout(()=>{ if(ready && ready.blob === blob) stale(); }, 60000); }
-        else { save(n, blob); say('Downloaded ' + n + ' (' + Math.round(blob.size/1024) + ' kB)'); stale(); }
+        if(MOB){ ready = { name:n, blob }; pdfTxt.textContent = 'Save PDF'; prog.done('PDF ready', 'Tap \u201cSave PDF\u201d above to download ' + n + ' (' + Math.round(blob.size/1024) + ' kB)'); setTimeout(()=>{ if(ready && ready.blob === blob) stale(); }, 60000); }
+        else { save(n, blob); prog.done('Downloaded', n + ' \u00b7 ' + Math.round(blob.size/1024) + ' kB'); stale(); }
       }
-    }catch(err){ console.warn('[Atom report]', err); say('Export failed: ' + (err && err.message || err)); stale(); }
+    }catch(err){ console.warn('[Atom report]', err); prog.fail('Export failed', String(err && err.message || err)); stale(); }
     finally{ busy = false; box.removeAttribute('aria-busy'); b.classList.remove('ar-active'); if(shots) shots.forEach(s=>{ s.c.width = s.c.height = 0; }); if(d && d.states) d.states.forEach(z=>{ (z.shots || []).forEach(q=>{ q.c.width = q.c.height = 0; }); (z.orbShots || []).forEach(o=>o.shots.forEach(q=>{ q.c.width = q.c.height = 0; })); }); if(f !== 'pdf') pdfTxt.textContent = 'PDF report'; }
   });
   if(window.MutationObserver) new MutationObserver(()=>stale()).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
@@ -16051,7 +16193,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
   mo.observe(document.body,{attributes:true,attributeFilter:['class']});
   dEl.addEventListener('click',function(){ if(mq.matches&&col(lp)&&!col(tb)) tt.click(); pt.click(); });
   dTl.addEventListener('click',function(){ if(mq.matches&&col(tb)&&!col(lp)) pt.click(); tt.click(); });
-  dRs.addEventListener('click',function(){ var r=$('btn-reset'); if(r) r.click(); });
+  dRs.addEventListener('click',function(){ if(window.__paOn && window.__paResetView){ window.__paResetView(); return; } var r=$('btn-reset'); if(r) r.click(); });   /* PATHS owns its own camera */
   sync();
 })();
 </script>
@@ -17663,15 +17805,16 @@ async function buildPdf(){
  return R.blob()}
 // Two taps: iOS only opens the share sheet directly from a tap, and building takes a moment
 var ready=null,bp=$('bPdf');
-function stale(){ready=null;bp.textContent='Download PDF report';bp.disabled=false}
+var bpT=$('bPdfT');function setPdfLabel(t){bpT.textContent=t}
+function stale(){ready=null;setPdfLabel('PDF report');bp.disabled=false}
 var PDFK='quantum-paths.pdftheme',pdfTheme='blue';try{pdfTheme=localStorage.getItem(PDFK)==='white'?'white':'blue'}catch(e){}
 function paintPT(){[].forEach.call($('pdfTheme').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.t===pdfTheme));if(b.dataset.t==='blue')b.textContent=isEmber()?'Orange':'Blue'})}
 $('pdfTheme').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pdfTheme=b.dataset.t;try{localStorage.setItem(PDFK,pdfTheme)}catch(_){}paintPT();stale()});paintPT();
 if(window.MutationObserver)new MutationObserver(function(){paintPT();stale()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 bp.addEventListener('click',function(){
  if(ready){saveBlob(ready.name,ready.blob);stale();return}
- bp.disabled=true;bp.textContent='Building report…';
- buildPdf().then(function(b){ready={name:fname('.pdf'),blob:b};bp.disabled=false;bp.textContent='Save PDF';setTimeout(stale,60000)}).catch(function(e){stale();msg('Export failed: '+(e&&e.message||e),false)})});
+ bp.disabled=true;setPdfLabel('Building…');
+ buildPdf().then(function(b){ready={name:fname('.pdf'),blob:b};bp.disabled=false;setPdfLabel('Save PDF');setTimeout(stale,60000)}).catch(function(e){stale();msg('Export failed: '+(e&&e.message||e),false)})});
 $('bCsv').addEventListener('click',function(){safe(function(){saveBlob(fname('.csv'),new Blob([buildCsv()],{type:'text/csv;charset=utf-8'}))})});
 $('bJson').addEventListener('click',function(){safe(function(){saveBlob(fname('.json'),new Blob([buildJson()],{type:'application/json'}))})});
 
@@ -17708,6 +17851,7 @@ stage.addEventListener('pointerup',endp);stage.addEventListener('pointercancel',
 stage.addEventListener('wheel',function(e){e.preventDefault();var v=views[mode];v.rad=Math.max(5,Math.min(150,v.rad*(1+e.deltaY*.001)))},{passive:false});
 function defRad(){return mode===0?Math.max(22,S[0].L*1.8):Math.max(20,Math.hypot(S[1].dx,S[1].dy,S[1].dz)*1.5)}
 function resetView(){var v=views[mode];v.th=.5;v.ph=1.25;v.rad=defRad();vIdx=0}
+window.__paResetView=resetView;   /* the dock's RESET VIEW button calls this while PATHS is open */
 $('bView').addEventListener('click',function(){vIdx=(vIdx+1)%VIEWS.length;var v=views[mode];v.th=VIEWS[vIdx][0];v.ph=VIEWS[vIdx][1];v.rad=defRad()});
 function pressed(b,on){b.setAttribute('aria-pressed',on?'true':'false')}
 $('bSpin').addEventListener('click',function(){auto=!auto;rot=auto;pressed(this,auto);save()});pressed($('bSpin'),auto);
@@ -25578,6 +25722,93 @@ html:root #toolbar #atom-report .em-seg{margin:0}
 html:root #toolbar #atom-report .em-hint{margin:0 2px}
 #atom-report [role="status"]:empty{display:none}
 #atom-report [role="status"]{padding:8px 12px;border-radius:10px;background:var(--g-well);border:1px solid var(--g-line-soft);color:var(--mid);overflow-wrap:anywhere}
+
+/* ---------- Export progress card ---------- */
+#atom-report .ar-prog{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--r-card,14px);border:1px solid var(--cx-40);background:linear-gradient(160deg,var(--cx-18),rgba(255,255,255,.03));--ap:var(--cx2)}
+#atom-report .ar-prog[hidden]{display:none}
+#atom-report .ar-prog[data-state="done"]{border-color:rgba(48,209,88,.5);background:linear-gradient(160deg,rgba(48,209,88,.14),rgba(255,255,255,.03));--ap:#30d158}
+#atom-report .ar-prog[data-state="error"]{border-color:rgba(255,93,108,.55);background:linear-gradient(160deg,rgba(255,93,108,.14),rgba(255,255,255,.03));--ap:#ff5d6c}
+.ar-p-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px}
+.ar-p-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ar-p-title{font-family:var(--prose,var(--sf,system-ui));font-size:.88rem;font-weight:650;color:var(--hi);line-height:1.25}
+.ar-p-sub{font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;line-height:1.4;color:var(--mid);overflow-wrap:anywhere}
+.ar-p-pct{font-family:var(--mono);font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--hi);min-width:3ch;text-align:right}
+.ar-p-x{display:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--g-line);background:rgba(255,255,255,.06);color:var(--mid);font-size:.8rem;cursor:pointer}
+[data-state="done"]>.ar-p-head .ar-p-x,[data-state="error"]>.ar-p-head .ar-p-x{display:block}
+[data-state="done"]>.ar-p-head .ar-p-pct{display:none}
+[data-state="error"]>.ar-p-head .ar-p-pct{display:none}
+.ar-p-bar{position:relative;height:10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.ar-p-bar>i{position:absolute;inset:0;border-radius:inherit;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--ap),var(--cx3,var(--ap)));box-shadow:0 0 14px var(--ap);overflow:hidden}
+[data-state="done"] .ar-p-bar>i,[data-state="error"] .ar-p-bar>i{background:var(--ap)}
+[data-state="run"] .ar-p-bar>i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:arShine 1.5s ease-in-out infinite}
+[data-state="error"] .ar-p-bar{display:none}
+.ar-p-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ar-p-steps li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:start;gap:10px;padding:8px 0;min-height:24px}
+.ar-p-dot{position:relative;width:20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid rgba(255,255,255,.22);box-sizing:border-box}
+li[data-s="done"] .ar-p-dot{background:var(--ap);border-color:var(--ap)}
+li[data-s="done"] .ar-p-dot::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #06210f;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.ar-p-lab{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ar-p-l1{font-family:var(--prose,var(--sf,system-ui));font-size:.8rem;font-weight:600;color:var(--lo)}
+li[data-s="active"] .ar-p-l1,li[data-s="done"] .ar-p-l1{color:var(--hi)}
+.ar-p-l2{font-family:var(--prose,var(--sf,system-ui));font-size:.72rem;line-height:1.4;color:var(--mid);overflow-wrap:anywhere}
+.ar-p-l2:empty{display:none}
+.ar-p-meta{font-family:var(--mono);font-size:.72rem;font-variant-numeric:tabular-nums;color:var(--mid);padding-top:2px}
+[data-state="error"] .ar-p-steps{display:none}
+.ar-p-foot{display:flex;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--g-line-soft);font-family:var(--mono);font-size:.7rem;color:var(--lo)}
+[data-state="error"] .ar-p-foot{display:none}
+.ar-p-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes arShine{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){[data-state="run"] .ar-p-bar>i::after{animation:none}}
+
+/* ---------- Export progress card: brand finish ---------- */
+html:root #toolbar #atom-report .ar-prog{position:relative;gap:14px;padding:16px;border-radius:var(--r-panel,18px);border:1px solid var(--cx-40);overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,var(--cx-18),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px -12px var(--cx-40)}
+.ar-prog::before{content:"";position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,transparent,var(--ap),transparent);opacity:.9}
+html:root #toolbar #atom-report .ar-prog[data-state="done"]{background:radial-gradient(120% 90% at 0% 0%,rgba(48,209,88,.2),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px -12px rgba(48,209,88,.45)}
+html:root #toolbar #atom-report .ar-prog[data-state="error"]{background:radial-gradient(120% 90% at 0% 0%,rgba(255,93,108,.2),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px -12px rgba(255,93,108,.45)}
+.ar-p-head{grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px}
+/* Status icon: static brand atom inside a determinate progress ring (nothing rotates) */
+#atom-report .ar-prog .ar-p-ico{position:relative;display:block;flex:none;width:54px;height:54px;border:0;border-radius:50%;animation:none;
+  background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.10),rgba(255,255,255,.02) 70%);box-shadow:inset 0 0 0 1px var(--g-line-soft),0 0 26px -8px var(--ap)}
+#atom-report .ar-prog .ar-p-ico svg{display:block;width:100%;height:100%;overflow:visible}
+.ar-ring-track{stroke:rgba(255,255,255,.12)}
+.ar-ring-fill{stroke:url(#qaPgR);stroke-dasharray:0 100;opacity:0;filter:drop-shadow(0 0 3px var(--cx-40));transition:stroke .3s}
+.ar-atom{filter:drop-shadow(0 0 4px var(--cx-40))}
+.ar-ok,.ar-bad{display:none;stroke:#fff}
+[data-state="done"]>.ar-p-head .ar-ring-fill{stroke:var(--ap);stroke-dasharray:100 100;opacity:1}
+[data-state="error"]>.ar-p-head .ar-ring-fill{stroke:var(--ap);stroke-dasharray:100 100;opacity:.9}
+[data-state="done"]>.ar-p-head .ar-atom,[data-state="error"]>.ar-p-head .ar-atom{display:none}
+[data-state="done"]>.ar-p-head .ar-ok{display:block;stroke:var(--ap)}
+[data-state="error"]>.ar-p-head .ar-bad{display:block;stroke:var(--ap)}
+[data-state="done"]>.ar-p-head .ar-p-ico,[data-state="error"]>.ar-p-head .ar-p-ico{background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),rgba(255,255,255,.02) 70%)}
+.ar-p-eye{font-family:var(--display,var(--sf,system-ui));font-weight:700;font-size:var(--fs-label,.62rem);letter-spacing:.18em;text-transform:uppercase;color:var(--cx2);line-height:1.2}
+[data-state="done"] .ar-p-eye{color:var(--ap)}
+[data-state="error"] .ar-p-eye{display:none}
+.ar-p-title{font-size:.95rem;font-weight:700;letter-spacing:.005em}
+.ar-p-sub{font-size:.75rem;color:var(--mid)}
+.ar-p-pct{font-size:1.4rem;font-weight:700;letter-spacing:-.02em;min-width:3.1ch;background:linear-gradient(135deg,var(--cx3),var(--cx2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px var(--cx-40))}
+.ar-p-bar{height:12px;background:rgba(0,0,0,.4);box-shadow:inset 0 1px 3px rgba(0,0,0,.55),0 0 0 1px var(--g-line-soft)}
+.ar-p-bar>i{box-shadow:0 0 16px var(--ap),inset 0 1px 0 rgba(255,255,255,.4)}
+.ar-p-steps{gap:0;padding:2px 0}
+.ar-p-steps li{position:relative;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;padding:9px 0}
+.ar-p-steps li+li::before{content:"";position:absolute;left:12px;top:-12px;width:2px;height:24px;border-radius:2px;background:rgba(255,255,255,.14)}
+.ar-p-steps li[data-s="done"]+li::before,.ar-p-steps li[data-s="active"]::before{background:var(--ap)}
+.ar-p-steps li[data-s="active"]::before{opacity:.7}
+.ar-p-dot{width:24px;height:24px;margin-top:0;position:relative;z-index:1;background:var(--g-surface-solid,#1c1c1f)}
+li[data-s="done"] .ar-p-dot::after{left:7px;top:3px;width:6px;height:11px}
+li[data-s="active"] .ar-p-dot{border-color:var(--ap);box-shadow:0 0 0 4px rgba(255,255,255,.04),0 0 14px -2px var(--ap)}
+li[data-s="active"] .ar-p-dot::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--ap);animation:arBeat 1.8s ease-in-out infinite}
+.ar-p-l1{font-size:.84rem}
+.ar-p-l2{font-size:.74rem}
+.ar-p-meta{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.06);align-self:start;margin-top:1px}
+.ar-p-meta:empty{display:none}
+.ar-p-foot{justify-content:space-between;align-items:center;padding-top:12px}
+.ar-p-time,.ar-p-note{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--g-line-soft)}
+.ar-p-note:empty{display:none}
+.ar-p-x{width:34px;height:34px;transition:background .18s}
+@keyframes arBeat{0%,100%{opacity:.4;transform:scale(.78)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){li[data-s="active"] .ar-p-dot::before{animation:none;opacity:1}}
 
 /* ---------- Real image look ---------- */
 html:root #pg-body .pg-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 0}
