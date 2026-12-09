@@ -10789,7 +10789,9 @@ const TRUE_MODE = (function(){
   function fieldData(el, subs, excitedInfo){
     return detached(()=>{ const A = analyse(el, subs, excitedInfo); return { all:A.all, Rg:A.Rg, rec:A.rec, ci:OPT.ci, level:OPT.level, jj:jjActive(excitedInfo) }; });
   }
-  return { fieldData, detached, build, begin, end, selected, colorFor, occupancy, supported, unsupported, OPT, syncChips };
+  /* what the report may know about the compute backend: on/off and the excited-state method asked for. Never the endpoint or the key. */
+  const backendInfo = ()=>({ on:bkOn(), method:bkOn() && bk.method ? String(bk.method) : '' });
+  return { fieldData, detached, build, begin, end, selected, colorFor, occupancy, supported, unsupported, OPT, syncChips, backendInfo };
 })();
 
 function syncTrueUI(){
@@ -10801,6 +10803,7 @@ function syncTrueUI(){
   TRUE_MODE.syncChips();
 }
 
+let REPORT_BOOST = false;   // true only while the PDF report photographs the atom: thin (excited-state) clouds get more points so they are not dim
 let POINT_BUDGET = window.matchMedia('(max-width:900px)').matches ? 2500000 : 6000000;   // Smart Quality (Q) rewrites this per level
 function buildAtom(Z){
   const el = ELEMENT_BY_Z[Z];
@@ -10861,8 +10864,15 @@ function buildAtom(Z){
     occ.forEach((e, oi)=>{
       if(!e || !orbitalDefs(s.l)[oi]) return;
       if(state.trueMode && !TRUE_MODE.selected(s, oi)) return;
-      const count = Math.max(Math.round(6000*dens), Math.round(total*e/s.count));
-      plan.push({s, oi, count});
+      let count = Math.max(Math.round(6000*dens), Math.round(total*e/s.count));
+      const count0 = count;
+      if(REPORT_BOOST && excitedInfo){   // report pictures only: a diffuse excited cloud gets points in proportion to the area it spreads over, so it is as dense as the ground state
+        const isT = s.n===excitedInfo.to.n && s.l===excitedInfo.to.l && oi===excitedInfo.to.orbitalIndex, isF = s.n===excitedInfo.from.n && s.l===excitedInfo.from.l && oi===excitedInfo.from.orbitalIndex;
+        const rr = subshellOuterRadius(s.n,s.l)/Math.max(1e-6, subshellOuterRadius(1,0));
+        const boost = (isT || isF) ? Math.min(16, Math.max(1.5, Math.pow(rr, 1.3))) : Math.min(3, Math.max(1, Math.pow(rr, 0.5)));
+        count = Math.round(count*boost);
+      }
+      plan.push({s, oi, count, count0});
       if(!(state.ultra||state.surface||state.hard)) planned += count;
     });
   });
@@ -10884,7 +10894,7 @@ function buildAtom(Z){
   // sparser than the inner ones and fade first (especially when zoomed out). Measure each orbital's
   // point density against the median and boost sparse ones (bigger sprites, more opacity, gentler
   // zoom fade). Dense inner shells are untouched.
-  plan.forEach(p=>{ p.n = Math.max(500, Math.round(p.count*budgetScale)); p.dd = p.n/Math.pow(subshellOuterRadius(p.s.n,p.s.l),2); });
+  plan.forEach(p=>{ p.n = Math.max(500, Math.round(p.count*budgetScale)); p.dd = (REPORT_BOOST ? Math.max(500, Math.round(p.count0*budgetScale)) : p.n)/Math.pow(subshellOuterRadius(p.s.n,p.s.l),2); });
   const ddSorted = plan.map(p=>p.dd).sort((a,b)=>a-b);
   const refDD = ddSorted.length ? ddSorted[Math.floor(ddSorted.length*0.5)] : 1;
 
@@ -10894,7 +10904,7 @@ function buildAtom(Z){
   plan.forEach(({s, oi, count, dd})=>{
     const wi = warmIdx++;
     const sparse = Math.min(0.85, Math.max(0, 1 - Math.sqrt(dd/refDD)));   // 0 = dense, ->0.85 = very sparse
-    const sizeMul = 1 + 0.7*sparse, opMul = 1 + 1.5*sparse, zoomExp = -1.5 + 1.1*sparse;
+    let sizeMul = 1 + 0.7*sparse; const opMul = 1 + 1.5*sparse, zoomExp = -1.5 + 1.1*sparse;
     // Highlight the ONE specific orbital involved on each side — e.g. only 2pz for carbon
     // (not all three 2p orbitals), only 4dz² for palladium (not all five 4d orbitals) — since
     // that's the actual orbital shape Hund's rule puts the electron in or takes it from.
@@ -10904,6 +10914,10 @@ function buildAtom(Z){
     if(useRainbow) color = rainbowShellColor(state.rainbow==='radial' || state.rainbow==='angular' || state.rainbow==='ember' ? Math.min(1, Math.log(1+subshellOuterRadius(s.n,s.l)/A_SCALE)/Math.log(1+extent/A_SCALE)) : shellT(s), state.rainbow);   // meshes / fallback
     if(useRainbow && state.rainbow==='warm') color = rainbowShellColor(wi, 'warm');
     if(state.trueMode && !state.realImage) color = TRUE_MODE.colorFor(s.n, s.l, oi, color);
+    /* Report pictures: dot size is in scene units but the camera distance grows with the cloud (fitZ ~ extent), so a fixed-size dot shrinks on screen as the
+       cloud grows (5f: ~1 px) and falls under the shader's 2.2 px floor, which also cuts its alpha to 0.35. Keep the on-screen footprint at ~5 px instead.
+       Only the highlighted orbital is touched; the dense inner orbitals of heavy atoms keep their size. */
+    if(REPORT_BOOST && (isExcitedTarget || isExcitedSource)) sizeMul *= Math.max(1, (extent/24)/sizeK);
     if(isExcitedSource) color = SP_().excSrc;   // amber: the orbital the electron is leaving
     if(isExcitedTarget) color = 0xffffff;   // white: the orbital the electron arrives in
     const orb = orbitalDefs(s.l)[oi];
@@ -12284,23 +12298,42 @@ function resetPageTheme(){
     num.addEventListener('change', ()=>{ Q.touch(); let v = parseFloat(num.value); if(!isFinite(v)) v = PAGE_DEF[p.k]; PAGE[p.k] = Math.max(p.min, Math.min(p.max, v)); show(); pgApply(p.rebuild); });
     pgRefs[p.k] = show; body.appendChild(d); show();
   });
-  const tg = document.createElement('div'); tg.className = 'cbtns'; tg.style.flexWrap = 'wrap';
+  const tg = document.createElement('div'); tg.className = 'cbtns pg-toggles';
   PG_TOGGLES.forEach(t=>{
-    const b = document.createElement('button'); b.type='button'; b.className='cbtn wide'; b.textContent=t.label; b.style.flex='1 1 40%';
+    const b = document.createElement('button'); b.type='button'; b.className='cbtn wide'; b.textContent=t.label;
     const show = ()=>{ b.classList.toggle('on', !!PAGE[t.k]); b.setAttribute('aria-pressed', String(!!PAGE[t.k])); };
     b.addEventListener('click', ()=>{ PAGE[t.k] = !PAGE[t.k]; show(); pgApply(false); });
     pgRefs[t.k] = show; tg.appendChild(b); show();
   });
   body.appendChild(tg);
-  const cr = document.createElement('div'); cr.className = 'cbtns'; cr.style.alignItems = 'center';
-  cr.innerHTML = '<span class="clabel" style="margin:0;flex:1">Colour</span><input type="color" id="pg-color" value="#ff5a1f" aria-label="Cloud colour"><button class="cbtn wide" id="pg-auto" type="button" style="flex:0 0 auto">AUTO</button>';
+  const cr = document.createElement('div'); cr.className = 'pg-colour';
+  cr.innerHTML = '<span class="clabel" id="pg-colour-lab">Colour</span>'
+    + '<button class="pg-swatch" id="pg-color" type="button" aria-haspopup="dialog" aria-labelledby="pg-colour-lab pg-color"><span class="pg-chip" aria-hidden="true"></span><span class="pg-hex"></span></button>'
+    + '<button class="cbtn wide" id="pg-auto" type="button">AUTO</button>';
   body.appendChild(cr);
-  const col = $('pg-color'), auto = $('pg-auto');
-  const showC = ()=>{ if(PAGE.color) col.value = PAGE.color; auto.classList.toggle('on', PAGE.color===null); };
-  col.addEventListener('input', ()=>{ PAGE.color = col.value; showC(); pgApply(false); });
+  const col = $('pg-color'), auto = $('pg-auto'), colHex = col.querySelector('.pg-hex');
+  let lastCustom = '#ff5a1f';
+  const showC = ()=>{
+    if(PAGE.color) lastCustom = PAGE.color;
+    col.style.setProperty('--pg-c', lastCustom);
+    col.dataset.auto = PAGE.color===null ? '1' : '';
+    colHex.textContent = PAGE.color===null ? 'Auto' : PAGE.color.toUpperCase();
+    auto.classList.toggle('on', PAGE.color===null); auto.setAttribute('aria-pressed', String(PAGE.color===null));
+  };
+  col.addEventListener('click', ()=>{
+    if(!window.QAColourPicker) return;
+    const prev = PAGE.color;                       // null = Auto; Cancel puts it back exactly
+    window.QAColourPicker.open({
+      title:'Cloud colour', value:lastCustom, opener:col,
+      onChange:hex=>{ PAGE.color = hex; showC(); pgApply(false); },
+      onApply:hex=>{ PAGE.color = hex; showC(); pgApply(false); },
+      onCancel:()=>{ PAGE.color = prev; showC(); pgApply(false); }
+    });
+  });
   auto.addEventListener('click', ()=>{ PAGE.color = null; showC(); pgApply(false); });
   pgRefs.color = showC; showC();
-  const rb = document.createElement('button'); rb.type='button'; rb.className='cbtn wide'; rb.id='pg-reset2'; rb.style.flex='0 0 auto'; rb.textContent='RESET REAL IMAGE LOOK (PARAMS + DENSITY + VIEW)';
+  const rb = document.createElement('button'); rb.type='button'; rb.className='cbtn wide pg-reset-all'; rb.id='pg-reset2';
+  rb.innerHTML = '<span class="t">Reset real image look</span><span class="s">Parameters · density · view</span>';
   body.appendChild(rb);
   $('pg-reset').addEventListener('click', resetPageTheme);
   rb.addEventListener('click', resetPageTheme);
@@ -14571,7 +14604,7 @@ const RAD = (function(){
     return out;
   }
   window.__RADPAIR=()=>{ const F=S.fiss; if(!S.on||!F||!F.neutral||state.fourD) return null; return { atoms:[{Z:F.ZH,A:F.AH,pos:F.posH},{Z:F.ZL,A:F.AL,pos:F.posL}], focus:F.focus, view:F.view }; };   // the two finished daughter atoms, for their EM fields
-  window.__chain={ status:(z,a)=>{ if(isStable(z,a)) return 'Stable'; const d=DT(z,a); return d?'Radioactive · t½ '+d[0]:null; }, info:chainInfo, modeText:MODE_TXT };
+  window.__chain={ hideLive:v=>{ grp.visible=!v; }, liveState:()=>S, status:(z,a)=>{ if(isStable(z,a)) return 'Stable'; const d=DT(z,a); return d?'Radioactive · t½ '+d[0]:null; }, info:chainInfo, modeText:MODE_TXT };
   return {sync,decay,state:S};
 })();
 
@@ -14597,7 +14630,7 @@ const EMO = (function(){
   const COL = { Ep:[1.0,0.72,0.18], En:[0.20,0.78,1.0], Bp:[0.35,1.0,0.55], Bn:[0.78,0.40,1.0] };
   const cache = new Map(), U = { uTime:{ value:0 }, uNeon:{ value:1 }, uHalo:{ value:3.2 } };
   let haloMat = null;
-  let group = null, geos = [], mat = null, cur = null, mapRes = [];
+  let group = null, geos = [], mat = null, cur = null, mapRes = [], lastC = null;
   renderLoop.push(dt=>{ U.uTime.value += dt; });
 
   /* Neon ribbon material: white-hot core + saturated colour, with a pulse that travels along the field direction.
@@ -15078,7 +15111,7 @@ const EMO = (function(){
     picker.style.display = S.on ? '' : 'none';
     const avail = state.mode==='atom' && ELEMENT_BY_Z[state.Z];
     if(!S.on || !avail || (!S.E && !S.B)){
-      free();
+      lastC = null; free();
       if(!S.on) legend.style.display = 'none';
       else { legend.innerHTML = !avail ? '<i>EM field view is available for single atoms (not molecules).</i>' : '<i>Switch on Electric E or Magnetic B to see the field.</i>'; legend.style.display = ''; }
       return;
@@ -15089,7 +15122,7 @@ const EMO = (function(){
     const el = ELEMENT_BY_Z[state.Z]; let c;
     try{
       const ex = excitedNow(el), isTrue = !!(state.trueMode && TF);
-      c = isTrue ? trueSample(el, ex) : sampleFor(el, ex);
+      c = isTrue ? trueSample(el, ex) : sampleFor(el, ex); lastC = c;
       const show = isTrue ? paintTrue : paint;
       const sig = [c.key, S.E, S.B, S.src, S.scale, S.dens, S.thick, S.bright, S.map, S.mapq, S.space].join('#');
       if(group && cur && cur.sig===sig){ attachLive(group); show(c, cur.out, el); return; }   // render() detaches the group; reuse it
@@ -15133,10 +15166,860 @@ const EMO = (function(){
   (mqL.addEventListener ? mqL.addEventListener('change', placeLegend) : mqL.addListener(placeLegend));
   placeLegend();
   getHaloMat(); if(dVal) dVal.textContent = S.dens.toFixed(1)+'×'; applyNeon();
-  return { refresh, state:S };
+  /* for the atom report: the sample the field was drawn from, and whether its many-electron state is still being solved */
+  return { refresh, state:S, last:()=>lastC, pending:()=>!!(lastC && lastC.D && (!lastC.D.rec.done || /Solving the many-electron state/.test(String(lastC.state)))) };
 })();
 const __renderBase = render;
 render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(); return r; };
+
+/* ---------- Atom report (True mode only): PDF / CSV / JSON of the atom actually computed ----------
+   Every number comes from the True-mode solver: TRUE_MODE.fieldData gives the same orbitals, occupancies and self-consistent /
+   backend-corrected radial tables the cloud is drawn from. Nothing is read from pixels, the camera, zoom, rotation or render style,
+   so the same atom with the same settings always gives the same data (electron positions use a fixed random seed).
+   Besides the state on screen, the report solves EVERY reachable configuration of the atom (ground state and all excited states the
+   picker offers) with the same self-consistent solver, so one download holds the whole atom. Only the PDF pictures of the state on
+   screen use the render style that is switched on, each from fixed camera poses. */
+(function atomReport(){
+  const A0 = 0.529177210903, A0_M = 5.29177210903e-11, EH_EV = 27.211386245988, HC_EV_NM = 1239.841984, SPDF = 'spdfghik', PX = 1600;
+  const SAMPLE_N = 6000, STATE_N = 2000, STATE_RADIAL_N = 300, SEED = 7919;
+  const SITE = 'Quantum Atom 2.0', SITE_URL = 'https://nazat02.github.io/Quantum-Atom-2.0/';
+  const VIEWS = [['Front, looking along −z',0,0],['Side, looking along +x',0,-Math.PI/2],['Top, looking along −y',Math.PI/2,0],['Three-quarter',0.5,-0.7]];
+  const STYLE_BTNS = [['btn-smooth','Smooth orbitals'],['btn-realimage','Real image'],['btn-ultra','Ultra'],['btn-surface','Surface'],['btn-hard','Hard'],
+    ['btn-volumetric','Volumetric'],['btn-hyper','Hyper realistic'],['btn-ir','Infrared'],['btn-antimatter','Antimatter'],['btn-emfield','EM field on'],['btn-radio','Radioactive (data panel only)']];
+  const SHELL_COL = ['#5aa9ff','#ff9f43','#34c759','#ff375f','#bf5af2','#ffd60a','#64d2ff','#ff6b9a','#a2845e','#30d158','#5e5ce6','#ff9500','#8e8e93','#66d4cf','#e5a1ff','#c7e36b','#ff453a','#0a84ff','#ffcc00'];
+  const lab = (n, l)=>n + SPDF[l];
+  const sup = s=>String(s).replace(/\d/g, d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  const cfgStr = subs=>subs.map(s=>lab(s.n, s.l) + s.count).join(' ');
+  const cfgPretty = str=>str.split(' ').map(t=>t.replace(/^(\d+[a-z])(\d+)$/, (_, s, n)=>s + sup(n))).join(' ');
+
+  /* atom-report-core:start (pure: needs only TrueCore-like core) */
+  function reportData(core, all, subs, Z, N){
+    const scf = core.scfRadii(subs, Z), keys = [], grp = new Map();
+    all.forEach((o, i)=>{ if(!grp.has(o.key)){ grp.set(o.key, []); keys.push(o.key); } grp.get(o.key).push(i); });
+    const shellOf = all.map(o=>keys.indexOf(o.key));
+    const orbitals = all.map((o, i)=>({ index:i, label:lab(o.n, o.l) + ' ' + o.name, subshell:lab(o.n, o.l), n:o.n, l:o.l, slot:o.slot, name:o.name, occupancy:o.occ,
+      meanRadius_a0:core.meanR(o.n, o.l, o.Z), radius50_a0:core.radiusEnclosing(o.n, o.l, o.Z, 0.5), radius90_a0:core.radiusEnclosing(o.n, o.l, o.Z, 0.9), radius99_a0:core.radiusEnclosing(o.n, o.l, o.Z, 0.99) }));
+    const subshells = keys.map(k=>{
+      const idx = grp.get(k), o = all[idx[0]], q = scf.get(k), E = q && Number.isFinite(q.E) ? q.E : (all.length === 1 && all[0].occ === 1 ? -Z*Z/(2*o.n*o.n) : null), occ = idx.reduce((a, i)=>a + all[i].occ, 0);
+      const wMean = occ > 0 ? idx.reduce((a, i)=>a + all[i].occ*orbitals[i].meanRadius_a0, 0)/occ : orbitals[idx[0]].meanRadius_a0;
+      return { label:lab(o.n, o.l), n:o.n, l:o.l, electrons:occ, orbitals:idx.length, energy_Eh:E, energy_eV:E === null ? null : E*EH_EV,
+        radialMethod:q ? q.method || 'self-consistent' : (E !== null ? 'hydrogenic (exact)' : 'Slater estimate'), meanRadius_a0:wMean, radius90_a0:Math.max(...idx.map(i=>orbitals[i].radius90_a0)) };
+    });
+    /* radial distribution on a log grid: D(r) = r² Σ occ R², electrons per a0, total and per subshell, plus the running electron count */
+    const rMax = Math.max(...all.map(o=>core.radiusEnclosing(o.n, o.l, o.Z, 0.9999))), n = N || 600, r0 = 1e-4/Z, h = Math.log(rMax/r0)/(n - 1), rows = [];
+    let cum = 0, prev = null;
+    for(let i = 0; i < n; i++){
+      const r = r0*Math.exp(i*h), per = keys.map(()=>0);
+      all.forEach((o, k)=>{ const R = core.radialR(o.n, o.l, o.Z, r); per[shellOf[k]] += o.occ*R*R*r*r; });
+      const tot = per.reduce((a, v)=>a + v, 0);
+      if(prev) cum += 0.5*(tot + prev.tot)*(r - prev.r);
+      prev = { r, tot }; rows.push([r, r*A0, tot, cum].concat(per));
+    }
+    const columns = ['r_a0', 'r_angstrom', 'D_total_electrons_per_a0', 'N_enclosed_electrons'].concat(subshells.map(s=>'D_' + s.label + '_electrons_per_a0'));
+    return { orbitals, subshells, shellOf, radial:{ columns, rows }, rMax_a0:rMax, check:{ electronsExpected:all.reduce((a, o)=>a + o.occ, 0), electronsIntegrated:cum } };
+  }
+  /* electron positions: |ψ|² Monte-Carlo samples of every occupied orbital, count ∝ occupancy, fixed seed (same atom → same points) */
+  function electronSamples(core, all, total, seed){
+    const occ = all.reduce((a, o)=>a + o.occ, 0), points = [], counts = [];
+    all.forEach((o, k)=>{
+      const c = o.occ > 0 ? Math.max(1, Math.round(total*o.occ/occ)) : 0; counts.push(c); if(!c) return;
+      const s = core.sampleOrbital(o, core.radiusEnclosing(o.n, o.l, o.Z, 0.9995), c, seed + 131*k, true);
+      for(let i = 0; i < c; i++) points.push([+s.pos[3*i].toPrecision(6), +s.pos[3*i+1].toPrecision(6), +s.pos[3*i+2].toPrecision(6), k, s.sign[i]]);
+    });
+    return { points, counts };
+  }
+  /* atom-report-core:end */
+
+  const isOn = id=>{ const b = document.getElementById(id); return !!(b && b.classList.contains('on')); };
+  const prim = o=>{ const out = {}; Object.keys(o).forEach(k=>{ const v = o[k]; if(v === null || ['string','number','boolean'].indexOf(typeof v) >= 0) out[k] = v; }); return out; };
+  const num = v=>Number.isFinite(v) ? v : null;
+  const region = nm=>nm === null ? null : nm < 10 ? 'X-ray' : nm < 121 ? 'extreme ultraviolet' : nm < 400 ? 'ultraviolet' : nm < 700 ? 'visible' : nm < 1e5 ? 'infrared' : 'far infrared / microwave';
+  const SHELL_NAME = 'KLMNOPQ';
+
+  /* ---------- radioactive mode is live (particles, decays in real time), so the report carries a data panel instead of pictures ---------- */
+  const RMODE = { a:'α decay', 'b-':'β− decay', 'b+':'β+ decay', ec:'electron capture', sf:'spontaneous fission' };
+  const RWHAT = { a:'emits a helium-4 nucleus (Z−2, A−4)', 'b-':'neutron → proton + electron + antineutrino (Z+1)', 'b+':'proton → neutron + positron + neutrino (Z−1)', ec:'nucleus captures a K-shell electron (Z−1), X-ray / Auger follows', sf:'nucleus splits into two fragments plus prompt neutrons, about 200 MeV' };
+  function radioData(el){
+    if(!isOn('btn-radio') || !window.__chain) return null;
+    try{
+      const A = (typeof shownA === 'function' ? shownA(el) : el.massNumber) || el.massNumber, I = window.__chain.info(el.Z, A); if(!I) return null;
+      const L = window.__chain.liveState ? window.__chain.liveState() : null, sym = z=>{ const e = ELEMENT_BY_Z[z]; return e ? e.symbol : '?'; };
+      let lines = [];
+      try{ if(typeof QARad !== 'undefined' && QARad.lines && state.trueMode){ [['a','a'],['b','b'],['e','e']].forEach(([md])=>{ let r = []; try{ r = QARad.lines(el.Z, A, md, 6) || []; }catch(e){} r.forEach(x=>lines.push({ family:md === 'a' ? 'α' : md === 'b' ? 'β−' : 'EC / β+', keV:x.E, intensity:x.I })); }); } }catch(e){}
+      return { isotope:sym(el.Z) + '-' + A, Z:el.Z, A, halfLife:I.hl, series:I.series, stable:!!I.stable, note:I.note || null,
+        modes:I.modes.map(m=>({ mode:RMODE[m.m] || m.m, what:RWHAT[m.m] || '', branch:m.p, Q_MeV:m.Q, gamma_MeV:m.g, gammaProbability:m.gp })),
+        chain:I.path.map(p=>({ nuclide:sym(p.z) + '-' + p.a, mode:RMODE[p.m] || p.m, branch:p.p })), chainEnd:I.end === 'fission' ? 'fission' : sym(I.endZ) + '-' + I.endA + ' (' + I.end + ')',
+        decaysSeen:L && typeof L.n === 'number' ? L.n : null, evaluatedGammaLines:lines.slice(0, 18), evaluated:!!state.trueMode };
+    }catch(e){ console.warn('[Atom report] radioactive data', e); return null; }
+  }
+  function emData(noRefresh){
+    if(!isOn('btn-emfield')) return null;
+    try{
+      const E = typeof EMO !== 'undefined' ? EMO : null, S0 = E && E.state ? E.state : {}, lg = document.getElementById('em-legend');
+      try{ if(!noRefresh && E && E.refresh) E.refresh(); }catch(e){}   // make sure the sample below belongs to the state on screen
+      const c = E && E.last ? E.last() : null, plain = h=>String(h === undefined || h === null ? '' : h).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const nn = v=>Number.isFinite(+v) ? +v : null;
+      return { E:S0.E !== false, B:S0.B !== false, source:S0.src || 'total', scale:S0.scale || 'abs',
+        lineBrightness:S0.bright || null, lineSpacing:S0.space || null, fieldMap:S0.map || 'off', mapQuantity:S0.mapq || null,
+        spinState:S0.spin || 'auto', spinAxis:S0.axis || 'auto', appliedField_T:nn(S0.applied) === null ? 0 : nn(S0.applied),
+        lineDensity:nn(S0.dens), lineThickness:nn(S0.thick), neonGlow:nn(S0.neon),
+        density:c ? plain(c.density) : null, stateDescription:c ? plain(c.state) : null,
+        nuclearMoment:c ? (c.nucMoment ? 'included' : c.nucUnknown ? 'unknown for this isotope, not drawn' : 'none (nuclear spin 0)') : null,
+        diamagneticCurrent:c ? !!c.induced : null, excitedStateDrawn:c ? !!c.ex : null,
+        note:'The field is computed for the state on screen only.',
+        legend:lg ? plain(lg.innerText || '').slice(0, 1200) : '' };
+    }catch(e){ console.warn('[Atom report] EM data', e); return null; }
+  }
+
+  /* ---------- how a state was computed: backend or in-browser, which method, what the backend itself reported ---------- */
+  const BKI = ()=>{ try{ return TRUE_MODE.backendInfo(); }catch(e){ return { on:false, method:'' }; } };
+  function calcInfo(rec, info){
+    const st = (rec && rec.stages) || {}, co = st.correlation || null, m = (co && co.meta) || {}, bki = BKI(), ad = co && co.adaptive, used = !!(co && co.source === 'backend');
+    const warn = co && Array.isArray(co.warnings) ? co.warnings.slice() : [];
+    return {
+      finished:!!(rec && rec.done), timedOut:false,
+      backendRequested:!!bki.on, backendUsed:used, fellBackToLocal:!!bki.on && !used && !!(rec && rec.done),
+      requestedMethod:info && bki.on ? (bki.method || 'auto') : null,   // the method choice only exists for excited states
+      source:!co ? 'none' : used ? 'backend' : 'in-browser', provider:m.provider || null, reportedMethod:m.method || null, hardware:m.hardware || null,
+      stateConfirmed:used ? !!co.stateConfirmed : null,
+      spin:co && co.spin ? { S:co.spin.S, Ms:co.spin.Ms, source:co.spin.source || 'solved' } : null,
+      correlationEnergy_Eh:co ? num(co.E2 !== undefined ? co.E2 : co.E_corr) : null,
+      totalEnergy_Eh:co ? num(co.E_total) : null, totalEnergy_eV:co && num(co.E_total) !== null ? co.E_total*EH_EV : null,
+      adaptive:ad ? { determinants:ad.nDet, captured:ad.captured, converged:!!ad.converged, reason:ad.reason || null, basis:ad.basis || null, S2:num(ad.S2), E_pt2_Eh:num(ad.E_pt2),
+        fullSpace:num(ad.fullSpace), relativity:ad.relativity || ad.relativistic || null, J:num(ad.J), levelsError_cm:num(ad.levelsErrCm) } : null,
+      backendWarnings:warn, notices:rec && rec.problems ? rec.problems.slice() : []
+    };
+  }
+  const calcLine = k=>{ if(!k) return '–';   /* one short line: PDF cells are cut at the column edge */
+    const how = k.timedOut ? 'not finished (HF level)' : k.backendUsed ? 'backend' : k.backendRequested ? 'local (backend not used)' : 'in-browser';
+    const m = k.backendUsed && k.requestedMethod && !k.timedOut ? ' · ' + String(k.requestedMethod).slice(0, 14) : '';
+    return how + m; };
+  /* share of each subshell's density that comes from the correlated (backend or in-browser) calculation */
+  function annotateCorr(subshells, co){
+    subshells.forEach(z=>{ const q = co && Array.isArray(co.shells) ? co.shells.find(x=>x.n === z.n && x.l === z.l) : null; z.correlatedFraction = q && Number.isFinite(q.w) ? q.w : null; });
+  }
+  /* put the self-consistent orbitals of a configuration in place (same as the app does for the picture) */
+  function injectState(el, subs){
+    const key = TrueCore.scfKey(subs, el.Z);
+    TrueCore.injectScf(key, TrueCore.solveScf({ key, subs:subs.map(s=>({ n:s.n, l:s.l, count:s.count })), Z:el.Z, rel:TrueCore.isRelativistic(), hf:TrueCore.isExactExchange() }).entries);
+  }
+  /* The record of a state (backend when it is on, in-browser otherwise) is asked for through the same call the picture uses, then waited for.
+     After it is finished the orbitals are read again, so they carry the correlated radial tables and not the Hartree-Fock ones. */
+  async function solveRecord(el, subs, info, say, what){
+    const bki = BKI(), limit = bki.on ? 625000 : 25000, t0 = Date.now(); let D = TRUE_MODE.fieldData(el, subs, info), last = 0;
+    while(!D.rec.done && Date.now() - t0 < limit){
+      await new Promise(r=>setTimeout(r, 250));
+      if(D.rec.cancelled && !D.rec.done) D = TRUE_MODE.fieldData(el, subs, info);   // dropped by a newer request: ask again
+      const sec = Math.floor((Date.now() - t0)/1000); if(sec >= last + 3){ last = sec; say('Waiting for ' + (bki.on ? 'your backend' : 'the many-body calculation') + ' (' + what + ', ' + sec + ' s)…'); }
+    }
+    const done = !!D.rec.done; if(done) D = TRUE_MODE.fieldData(el, subs, info);
+    return { D, timedOut:!done };
+  }
+
+  /* Live facts for the in-app AI (APP STATE): how the state on screen was computed, the EM options, the last export message. Read-only, compact, no secrets. */
+  window.QA_REPORT_INFO = function(){
+    try{
+      if(!state.trueMode || state.mode !== 'atom' || state.fourD) return null;
+      const el = ELEMENT_BY_Z[state.Z]; if(!el) return null;
+      const exc = lastExcitedInfo, f = TRUE_MODE.fieldData(el, exc ? exc.subs : el.config, exc), k = calcInfo(f.rec, exc), out = {};
+      out.calculation = { finished:k.finished, source:k.source, backendUsed:k.backendUsed, fellBackToLocal:k.fellBackToLocal, excitedMethodAsked:k.requestedMethod, methodReported:k.reportedMethod, provider:k.provider,
+        stateConfirmedByBackend:k.stateConfirmed, spin:k.spin, totalEnergy_Eh:k.totalEnergy_Eh, correlationEnergy_Eh:k.correlationEnergy_Eh,
+        selectedCI:k.adaptive ? { determinants:k.adaptive.determinants, captured:k.adaptive.captured, converged:k.adaptive.converged } : null,
+        notices:k.notices.slice(0, 3).map(t=>String(t).slice(0, 160)), backendWarnings:k.backendWarnings.slice(0, 3) };
+      const em = emData(true); if(em){ delete em.legend; if(em.stateDescription) em.stateDescription = em.stateDescription.slice(0, 320); out.emFieldOptions = em; }
+      const msg = status && status.textContent ? String(status.textContent).slice(0, 160) : ''; if(msg) out.lastReportMessage = msg;
+      return out;
+    }catch(e){ return null; }
+  };
+
+  /* ---------- the state on screen: full detail incl. many-body stages ---------- */
+  function collect(){
+    if(!state.trueMode) throw new Error('Atom reports are made in True mode only. Switch True mode on first.');
+    if(state.mode !== 'atom') throw new Error('Atom reports are for single atoms. Pick an element first.');
+    if(state.fourD) throw new Error('Switch to the 3D atom view to export a report.');
+    const el = ELEMENT_BY_Z[state.Z]; if(!el) throw new Error('No atom selected.');
+    const exc = lastExcitedInfo, subs = exc ? exc.subs : el.config, f = TRUE_MODE.fieldData(el, subs, exc), rec = f.rec;
+    if(!rec || !rec.done) throw new Error('Still calculating. Try again when the calculation has finished.');
+    const st = rec.stages || {}, co = st.correlation, os = st.openShells, m = (co && co.meta) || {};
+    const core = reportData(TrueCore, f.all, subs, el.Z, 600), smp = electronSamples(TrueCore, f.all, SAMPLE_N, SEED);
+    const calc = calcInfo(rec, exc); annotateCorr(core.subshells, co);
+    const occSh = core.subshells.filter(s=>s.electrons > 0 && s.energy_Eh !== null), homo = occSh.length ? occSh.reduce((a, s)=>s.energy_Eh > a.energy_Eh ? s : a) : null;
+    const lib = !exc && window.QA_LIBRARY ? window.QA_LIBRARY[el.Z] : null;
+    const Ecorr = co ? num(co.E2 !== undefined ? co.E2 : co.E_corr) : null;
+    const A = el.massNumber || null, N = A ? A - el.Z : null; let nucR = null; try{ if(A && typeof nuclearRadiusFm === 'function') nucR = num(nuclearRadiusFm(el.Z, N)); }catch(e){}
+    const shellE = {}; core.subshells.forEach(s=>{ shellE[s.n] = (shellE[s.n] || 0) + s.electrons; });
+    return {
+      schema:'quantum-atom/atom-report', version:3, app:'Quantum Atom 2.0', website:SITE_URL, generated:new Date().toISOString(),
+      about:{
+        source:'True mode solver: self-consistent radial orbitals with correlation from the ' + (!co ? 'none' : co.source === 'backend' ? 'compute backend' : 'in-browser many-body code') + '.',
+        independence:'Numbers and electron positions do not depend on camera, zoom, rotation or render style. Only the PDF pictures use the render style that was on.',
+        units:{ length:'a0 (Bohr radius); names ending _angstrom are in Å', energy:'Eh (hartree); names ending _eV are in eV', wavelength:'nm' },
+        constants:{ bohrRadius_m:A0_M, bohrRadius_angstrom:A0, hartree_eV:EH_EV, hc_eV_nm:HC_EV_NM, source:'CODATA 2018' },
+        statesNote:'"states" holds the ground state and every excited configuration the app offers for this atom, each solved self-consistently with the same method. "currentState" marks the one on screen, whose detailed sections include correlation and term levels.'
+      },
+      atom:{ Z:el.Z, symbol:el.symbol, name:el.name, category:el.category || null, standardAtomicMass_u:num(+el.mass), massNumber:A, neutrons:N, nuclearRadius_fm:nucR,
+        antimatter:!!state.antimatter, electrons:core.check.electronsExpected, electronsPerShell:Object.keys(shellE).map(n=>({ shell:+n, name:SHELL_NAME[n - 1] || '', electrons:shellE[n] })),
+        configuration:cfgStr(subs), groundConfiguration:cfgStr(el.config),
+        excitation:exc ? { label:rec.state ? rec.state.label : null, from:lab(exc.from.n, exc.from.l), to:lab(exc.to.n, exc.to.l), key:exc.key } : null },
+      computation:{
+        correlation:{ source:!co ? 'none' : co.source === 'backend' ? 'backend' : 'in-browser', provider:m.provider || null, method:m.method || null, hardware:m.hardware || null,
+          correlationEnergy_Eh:Ecorr, totalEnergy_Eh:co ? num(co.E_total) : null, totalEnergy_eV:co && num(co.E_total) !== null ? co.E_total*EH_EV : null },
+        calculation:calc,
+        relativistic:TrueCore.isRelativistic(), exactExchange:TrueCore.isExactExchange(),
+        firstIonisationEstimate_eV:homo ? { value:-homo.energy_eV, subshell:homo.label, method:'Koopmans (−ε of highest occupied subshell)' } : null,
+        electronCount:{ expected:core.check.electronsExpected, integrated:core.check.electronsIntegrated,
+          relativeError:core.check.electronsExpected ? Math.abs(core.check.electronsIntegrated - core.check.electronsExpected)/core.check.electronsExpected : null },
+        atomRadius99_a0:core.rMax_a0,
+        notices:(rec.problems || []).concat(calc.backendWarnings.map(w=>'backend warning: ' + w))
+      },
+      reference:lib ? { note:'Precomputed library value for the neutral ground state', method:lib.method || null, basis:lib.basis || null, totalEnergy_Eh:num(lib.E),
+        hartreeFock_Eh:num(lib.E_HF), correlation_Eh:num(lib.E_corr), exactReference_Eh:num(lib.E_ref), error_mEh:num(lib.err_mEh) } : null,
+      subshells:core.subshells,
+      orbitals:core.orbitals,
+      levels:os && os.levels ? os.levels.slice(0, 12).map(x=>({ S:x.S, L:x.L, J:x.J === undefined ? null : x.J, energy_eV:x.E })) : [],
+      spinOrbit:st.spinOrbit && st.spinOrbit.shells ? st.spinOrbit.shells.map(x=>({ subshell:lab(x.n, x.l), n:x.n, l:x.l, split_eV:x.splitEV })) : [],
+      radialDistribution:core.radial,
+      electronSamples:{ seed:SEED, count:smp.points.length, columns:['x_a0','y_a0','z_a0','orbital','psi_sign'],
+        orbitalLabels:core.orbitals.map(o=>o.label), samplesPerOrbital:smp.counts,
+        note:'Random positions drawn from |ψ|² of each occupied orbital, number per orbital ∝ occupancy. Nucleus at the origin, z is the quantisation axis.',
+        points:smp.points },
+      settings:{ renderStylesOn:STYLE_BTNS.filter(b=>isOn(b[0])).map(b=>b[1]), trueModeOptions:prim(TRUE_MODE.OPT), pictures:VIEWS.map(v=>v[0]) },
+      radioactive:radioData(el),
+      emField:emData(),
+      currentState:exc ? exc.key : 'ground',
+      _shellOf:core.shellOf
+    };
+  }
+
+  /* ---------- every configuration: ground + all excited states, each solved self-consistently ---------- */
+  function orbitalsFor(el, subs, info){
+    const all = []; let k = 0;
+    subs.forEach(s=>{
+      const ov = info && info.overrideOcc && info.overrideOcc.n === s.n && info.overrideOcc.l === s.l ? info.overrideOcc.occ : null, occ = ov || hundOccupancy(s.l, s.count), z0 = TrueCore.zeffFor(subs, el.Z, s.n, s.l);
+      occ.forEach((e, oi)=>{ const def = orbitalDefs(s.l)[oi]; if(!e || !def) return; k++;
+        all.push({ n:s.n, l:s.l, slot:oi, idx:oi, occ:e, Z:z0, key:s.n + '_' + s.l, name:def.name, serial:k }); });
+    });
+    return all;
+  }
+  function stateData(el, info, ground, currentKey, solved){
+    const subs = info ? info.subs : el.config, Z = el.Z;
+    const D = solved && solved.D, fin = !!(D && D.rec && D.rec.done), rec = D ? D.rec : null;
+    const all = fin ? D.all : orbitalsFor(el, subs, info), core = reportData(TrueCore, all, subs, Z, STATE_RADIAL_N), smp = electronSamples(TrueCore, all, STATE_N, SEED + 17);
+    const Ne = core.check.electronsExpected, atomMean = all.reduce((a, o, i)=>a + o.occ*core.orbitals[i].meanRadius_a0, 0)/Math.max(1, Ne);
+    const S = { id:info ? info.key : 'ground', kind:info ? (info.kind === 'intra' ? 'excited (same subshell)' : 'excited') : 'ground', current:(info ? info.key : 'ground') === currentKey,
+      label:info ? info.fromLabel + ' → ' + info.toLabel : 'Ground state', configuration:cfgStr(subs), subshells:core.subshells, orbitals:core.orbitals, shellOf:core.shellOf,
+      atom:{ electrons:Ne, radius99_a0:core.rMax_a0, meanRadius_a0:atomMean },
+      radialDistribution:{ columns:core.radial.columns, rows:core.radial.rows }, check:core.check,
+      electronSamples:{ seed:SEED + 17, count:smp.points.length, columns:['x_a0','y_a0','z_a0','orbital','psi_sign'], orbitalLabels:core.orbitals.map(o=>o.label), samplesPerOrbital:smp.counts, points:smp.points },
+      transition:null, energy:null, backendEnergy:null, activeOrbital:null, _tgt:-1 };
+    S.calculation = calcInfo(rec, info); S.calculation.timedOut = !!(solved && solved.timedOut);
+    annotateCorr(S.subshells, rec && rec.stages ? rec.stages.correlation : null);
+    if(info){
+      const choices = targetOrbitalChoices(info, el.config), tgtSub = lab(info.to.n, info.to.l), idx = core.orbitals.findIndex(o=>o.subshell === tgtSub && o.slot === info.to.orbitalIndex);
+      S._tgt = idx;
+      S.transition = { kind:info.kind, from:lab(info.from.n, info.from.l), to:lab(info.to.n, info.to.l), fromOrbital:info.from.name, toOrbital:info.to.name, deltaL:info.dl,
+        dipoleAllowed:info.allowed === null ? null : info.allowed, selectionRule:info.allowed === null ? 'same subshell, orbital re-orientation (no change of l)' : info.allowed ? 'electric dipole allowed (Δl = ±1)' : 'dipole forbidden, metastable (Δl = ' + info.dl + ')',
+        landingOrbitals:choices.map(c=>({ orbital:info.to.n + c.name, available:c.ok })) };
+      if(idx >= 0){ const o = core.orbitals[idx]; S.activeOrbital = { label:o.label, occupancy:o.occupancy, meanRadius_a0:o.meanRadius_a0, radius90_a0:o.radius90_a0 }; }
+      if(ground && info.kind === 'inter'){
+        const eTo = (core.subshells.find(s=>s.label === tgtSub) || {}).energy_eV, eFrom = (ground.subshells.find(s=>s.label === lab(info.from.n, info.from.l)) || {}).energy_eV;
+        if(eTo !== undefined && eFrom !== undefined && eTo !== null && eFrom !== null){
+          const dE = eTo - eFrom, nm = dE > 0 ? HC_EV_NM/dE : null;
+          S.energy = { transitionEnergy_eV:dE, wavelength_nm:nm, frequency_THz:dE > 0 ? dE/4.135667696e-3 : null, region:region(nm), levelFrom_eV:eFrom, levelTo_eV:eTo,
+            method:'orbital-energy difference ε(to, excited-state SCF) − ε(from, ground-state SCF); an estimate, not a measured line energy' };
+        }
+      }
+    }
+    return S;
+  }
+  async function collectStates(el, currentKey, say){
+    const list = excitedOptions(el.config).list, total = list.length + 1, out = [];
+    const tick = ()=>new Promise(r=>setTimeout(r, 25));
+    say('Solving configuration 1 of ' + total + ' (ground state)…'); await tick();
+    injectState(el, el.config);
+    const ground = stateData(el, null, null, currentKey, await solveRecord(el, el.config, null, say, 'ground state')); out.push(ground);
+    for(let i = 0; i < list.length; i++){
+      const lbl = list[i].fromLabel + ' → ' + list[i].toLabel;
+      say('Solving configuration ' + (i + 2) + ' of ' + total + ' (' + lbl + ')…'); await tick();
+      injectState(el, list[i].subs);
+      const S = stateData(el, list[i], ground, currentKey, await solveRecord(el, list[i].subs, list[i], say, lbl));
+      /* with a backend the two total energies give the excitation energy of the method that was asked for (the orbital estimate above stays as it was) */
+      const e1 = S.calculation.totalEnergy_Eh, e0 = ground.calculation.totalEnergy_Eh;
+      if(S.calculation.backendUsed && ground.calculation.backendUsed && e1 !== null && e0 !== null){
+        const dE = (e1 - e0)*EH_EV, nm = dE > 0 ? HC_EV_NM/dE : null;
+        S.backendEnergy = { transitionEnergy_eV:dE, wavelength_nm:nm, region:region(nm), plausible:dE > 0, method:S.calculation.reportedMethod,
+          note:'E_total(excited state) − E_total(ground state), both returned by your backend' + (dE > 0 ? '' : '; negative, so the excited calculation fell below the ground state: do not trust this number') };
+      }
+      out.push(S);
+    }
+    return out;
+  }
+
+  /* synchronous: pose, draw, copy and restore before the browser can paint (fixed poses: independent of how the atom is being viewed) */
+  const isPending = ()=>{ let p = false; mainGroup.traverse(o=>{ if(o.material && o.material.uniforms && o.material.uniforms.uVol && !o.userData.solved) p = true; }); return p; };
+  /* Framing: every picture is framed from what the app actually draws. A small probe of each view is read back, the radius that holds the visible cloud
+     is measured (works for every render style, background and orbital size), and the camera distance is set so the whole cloud fits with a margin. */
+  function cloudRadius(canvas, white){
+    const N = 320, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
+    g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, N, N); g.drawImage(canvas, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N).data, bg = white ? 255 : 0, bins = new Float64Array(N); let tot = 0;
+    for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+      const i = (y*N + x)*4, lum = (d[i]*0.3 + d[i + 1]*0.59 + d[i + 2]*0.11), diff = Math.abs(lum - bg); if(diff < 9) continue;
+      const r = Math.hypot(x + 0.5 - N/2, y + 0.5 - N/2)/(N/2), k = Math.min(N - 1, Math.floor(r*N/1.42)); bins[k] += diff; tot += diff; }
+    c.width = c.height = 0; if(tot <= 0) return null;
+    let acc = 0; for(let k = 0; k < N; k++){ acc += bins[k]; if(acc >= tot*0.997) return (k + 1)*1.42/N; }
+    return null;
+  }
+  /* Exposure probe: 98th percentile of the luminance of the visible cloud pixels (0-255). A dim picture comes back low; null = (almost) nothing visible. */
+  function cloudLevel(canvas, white){
+    const N = 320, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
+    g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, N, N); g.drawImage(canvas, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N).data, bg = white ? 255 : 0, hist = new Uint32Array(256); let tot = 0;
+    for(let i = 0; i < d.length; i += 4){ const diff = Math.abs((d[i]*0.3 + d[i + 1]*0.59 + d[i + 2]*0.11) - bg); if(diff < 9) continue; hist[Math.min(255, Math.round(diff))]++; tot++; }
+    c.width = c.height = 0; if(tot < 200) return null;
+    let acc = 0; const want = tot*0.98; for(let v = 0; v < 256; v++){ acc += hist[v]; if(acc >= want) return v; }
+    return 255;
+  }
+  const EXPO_LOW = 160, EXPO_TARGET = 200, EXPO_MAX = 6;   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
+  function snapshots(views, px, frame){
+    px = px || PX;
+    const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), q = mainGroup.quaternion.clone(), p = mainGroup.position.clone(),
+      cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value;
+    const white = isOn('btn-hyper') && !isOn('btn-ir');
+    const draw = (x, y)=>{ mainGroup.position.set(0, 0, 0); mainGroup.rotation.set(x, y, 0); mainGroup.updateMatrixWorld(true); renderer.render(scene, camera); renderer.render(scene, camera); };
+    try{
+      renderer.setPixelRatio(1); renderer.setSize(px, px, false);
+      camera.aspect = 1; camera.position.z = fitZ; camera.updateProjectionMatrix(); gridGroup.visible = false; JIT.uZoom.value = 1;
+      const fog0 = 0.012*16/Math.max(16, fitZ); scene.fog.density = fog0;
+      if(frame !== false){
+        let rMax = 0; const probe = [views[0]].concat(views.length > 2 ? [views[1], views[views.length - 1]] : views.slice(1));
+        probe.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; });
+        if(rMax > 0.02){ const z = Math.min(fitZ*1.5, Math.max(fitZ*0.45, fitZ*rMax/0.84)); camera.position.z = z; camera.updateProjectionMatrix(); scene.fog.density = 0.012*16/Math.max(16, z); }
+      }
+      if(!white){   // exposure guard: a cloud that is still too dim after framing gets a bounded brightness gain for this set of pictures only
+        try{
+          draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
+          if(lv === null || lv < EXPO_LOW) BRU.uBrK.value = k0*(lv === null ? EXPO_MAX : Math.min(EXPO_MAX, EXPO_TARGET/Math.max(1, lv)));
+        }catch(e){ console.warn('[Atom report] exposure', e); BRU.uBrK.value = k0; }
+      }
+      return views.map(([name, x, y])=>{
+        draw(x, y);   // two frames: the first builds the Hyper / IR buffers and shader state at this size, the second is the photo
+        const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, px, px); g.drawImage(renderer.domElement, 0, 0, px, px); return { name, c };
+      });
+    }finally{
+      BRU.uBrK.value = k0;
+      renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = aspect; camera.position.z = cz; camera.updateProjectionMatrix();
+      mainGroup.quaternion.copy(q); mainGroup.position.copy(p); gridGroup.visible = grid; JIT.uZoom.value = zoom; scene.fog.density = fog; renderer.render(scene, camera);
+    }
+  }
+
+
+  /* ---------- pictures: always rendered by the app itself ----------
+     Each configuration is put on screen by the app's own renderer (same orbitals, same render style, same colours), at the maximum cloud density,
+     then photographed from fixed camera poses. The state, density and point budget you had are restored afterwards. */
+  const sleep = ms=>new Promise(r=>setTimeout(r, ms));
+  async function captureAll(el, d, say){
+    const O = TRUE_MODE.OPT, keep = { ex:state.excited, key:state.excitedKey, orb:state.excitedOrb, den:state.density, bud:POINT_BUDGET, iso:O.iso, isoOrb:O.isoOrb }, S = d.states || [];
+    const recDone = ()=>{ try{ const x = lastExcitedInfo, f = TRUE_MODE.fieldData(el, x ? x.subs : el.config, x); return !!(f.rec && f.rec.done); }catch(e){ return true; } };
+    const settle = async ms=>{ const t0 = Date.now(); await sleep(250); const emWait = ()=>{ try{ return isOn('btn-emfield') && typeof EMO !== 'undefined' && EMO.pending && EMO.pending(); }catch(e){ return false; } };
+      while(Date.now() - t0 < ms){ if(!isPending() && recDone() && !emWait()) break; await sleep(150); } await sleep(150); };
+    const subKey = lbl=>{ const m = /^(\d+)([a-z])$/.exec(lbl || ''); return m ? m[1] + '_' + SPDF.indexOf(m[2]) : null; };
+    const GAL = [VIEWS[0], VIEWS[1], VIEWS[3]], GAL_MAX = MOB ? 16 : 30, gpx = MOB ? 520 : 640;
+    let main = null;
+    try{
+      state.density = Math.min(densMax(), 10); POINT_BUDGET = MOB ? 5e6 : 14e6; REPORT_BOOST = true;
+      if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(true);   // radioactive mode is live: the pictures show the static atom, its data goes on its own page
+      const jobs = S.length ? S : [(()=>{ const J = { current:true, label:'state on screen', id:keep.ex ? 'cur' : 'ground', orbitals:d.orbitals }; Object.defineProperty(d, '_cur', { value:J, enumerable:false, writable:true }); return J; })()];
+      const total = jobs.length;
+      for(let i = 0; i < jobs.length; i++){
+        const s = jobs[i];
+        say('Rendering ' + (i + 1) + ' of ' + total + ' with the app (' + s.label + ', maximum density)…');
+        if(s.current){ state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; O.iso = keep.iso; O.isoOrb = keep.isoOrb; }
+        else if(s.id === 'ground'){ state.excited = false; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
+        else { state.excited = true; state.excitedKey = s.id; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
+        render({ keepView:true }); await settle(s.current ? 20000 : 9000);
+        if(s.current){ main = snapshots(VIEWS, MOB ? 1200 : PX); if(S.length) s.shots = [main[0], main[3]]; }
+        else s.shots = snapshots([VIEWS[0], VIEWS[3]], MOB ? 800 : 1100);
+        /* every orbital on its own: the ground state and the state on screen, one by one (2px, 2py, 2pz, ...) */
+        const mine = (s.id === 'ground' || s.current) && s.orbitals ? s.orbitals.filter(o=>o.occupancy > 0) : [];
+        if(mine.length){
+          const list = mine.slice(-GAL_MAX); s.orbShots = []; s.orbCut = mine.length - list.length;
+          for(let k = 0; k < list.length; k++){
+            const o = list[k]; say('Orbital ' + (k + 1) + ' of ' + list.length + ' (' + s.label + ': ' + o.label + ')…');
+            O.iso = o.n + '_' + o.l; O.isoOrb = o.slot; render({ keepView:true }); await settle(6000);
+            s.orbShots.push({ label:o.label, orbital:o, shots:snapshots(GAL, gpx) });
+          }
+        }
+        /* excited states: each orbital the electron can land in, drawn alone */
+        else if(!s.current && s.transition && s.transition.landingOrbitals && s.transition.landingOrbitals.length){
+          const key = subKey(s.transition.to); s.orbShots = [];
+          for(let k = 0; k < s.transition.landingOrbitals.length; k++){
+            const c = s.transition.landingOrbitals[k]; if(!c.available || !key) continue;
+            say('Landing orbital ' + c.orbital + ' (' + s.label + ')…');
+            state.excitedOrb = k; O.iso = key; O.isoOrb = k; render({ keepView:true }); await settle(6000);
+            s.orbShots.push({ label:c.orbital, orbital:s.activeOrbital, shots:snapshots(GAL, gpx) });
+          }
+        }
+        if(!S.length) break;
+      }
+    } finally {
+      REPORT_BOOST = false; if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(false);
+      O.iso = keep.iso; O.isoOrb = keep.isoOrb;
+      state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; state.density = keep.den; POINT_BUDGET = keep.bud;
+      render({ keepView:true });
+    }
+    return main;
+  }
+
+  /* ---------- PDF: A4 pages drawn on canvas and stored as JPEG (same look, header, footer and links as the Quantum paths report) ---------- */
+  const THEMES = {
+    blue:{bg:'#0b1424',ink:'#e8eefc',p:'#c5d0e8',h:'#5aa9ff',rule:'#26385c',th:'#16284a',alt:'#101d38',cap:'#8ea2c9',foot:'#8ea2c9',line:'#5ac8ff',box:'#26385c',bar:'#071022',accent:'#0a84ff',sub:'#b9dbff',url:'#5aa9ff',plot:'#071022'},
+    white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff',plot:'#0b1424'},
+    orange:{bg:'#0a0604',ink:'#fff1e6',p:'#ead6c4',h:'#ff9944',rule:'#4a2410',th:'#2b1608',alt:'#170c06',cap:'#c9a98e',foot:'#c9a98e',line:'#ff7a2e',box:'#4a2410',bar:'#120802',accent:'#ff5500',sub:'#ffcf9e',url:'#ff9944',plot:'#120802'},
+    whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#c2410c',rule:'#f0d9c8',th:'#ffe6d0',alt:'#fff6ee',cap:'#6c6c70',foot:'#8a8a8e',line:'#e64a00',box:'#f0d9c8',bar:'#1a0c04',accent:'#ff5500',sub:'#ffd9b8',url:'#ffb066',plot:'#120802'}
+  };
+  const PDFK = 'qa-atom.pdftheme'; let pdfTheme = 'blue'; try{ pdfTheme = localStorage.getItem(PDFK) === 'white' ? 'white' : 'blue'; }catch(e){}
+  const isEmber = ()=>document.documentElement.getAttribute('data-theme') === 'ember';
+  const pal = ()=>THEMES[pdfTheme === 'white' ? (isEmber() ? 'whiteo' : 'white') : (isEmber() ? 'orange' : 'blue')];
+  const PW = 595, PH = 842, MG = 44, K = 3, SANS = '-apple-system,"Helvetica Neue",Arial,sans-serif';
+  /* the Quantum Atom mark: the same artwork as the site header (and the Quantum paths report), fixed colours so it never depends on the live accent */
+  function loadLogo(){
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>';
+    if(isEmber()) svg = svg.replace(/#b9dbff/g, '#ffcf9e').replace(/#5aa9ff/g, '#ff9944').replace(/#0a84ff/g, '#ff5500');
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return im.decode().then(()=>im).catch(()=>null);
+  }
+  /* KaTeX is loaded on demand by the Quantum paths panel; reuse that, or load it here. If it cannot load, equations are printed as plain text. */
+  function ensureKatex(){
+    if(window.katex) return Promise.resolve(true);
+    try{ if(window.__paKatex) window.__paKatex(); else if(!window.__qaKx){ window.__qaKx = 1; const KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.', l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KX + 'css'; document.head.appendChild(l); const j = document.createElement('script'); j.src = KX + 'js'; document.head.appendChild(j); } }catch(e){}
+    return new Promise(res=>{ let t = 0; const w = setInterval(()=>{ if(window.katex || ++t > 60){ clearInterval(w); res(!!window.katex); } }, 100); });
+  }
+
+  function Report(T, logo, footer){
+    const pages = [], R = {}; let g, y, cur = null;
+    function fin(p){ if(!p || p.jpg) return; p.jpg = Uint8Array.from(atob(p.c.toDataURL('image/jpeg', 0.97).split(',')[1]), ch=>ch.charCodeAt(0)); p.w = p.c.width; p.h = p.c.height; p.c.width = p.c.height = 0; }
+    function page(){ fin(cur); const c = document.createElement('canvas'); c.width = PW*K; c.height = PH*K; g = c.getContext('2d'); g.scale(K, K); g.fillStyle = T.bg; g.fillRect(0, 0, PW, PH);
+      cur = { c, links:[[MG, 14, MG + 250, 31]] }; pages.push(cur); y = MG;
+      g.fillStyle = T.rule; g.fillRect(MG, PH - 36, PW - 2*MG, .7); R.text(SITE + '  |  ' + SITE_URL, MG, PH - 22, 8, T.url); const pt = footer + '  |  page ' + pages.length; g.font = '400 8px ' + SANS; R.text(pt, PW - MG - g.measureText(pt).width, PH - 22, 8, T.foot); }
+    R.text = (s, x, yy, sz, col, wt)=>{ g.fillStyle = col || T.ink; g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; g.textBaseline = 'alphabetic'; g.fillText(s, x, yy); };
+    R.fit = (s, max, sz, wt)=>{ s = String(s); g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; if(g.measureText(s).width <= max) return s; while(s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    R.need = h=>{ if(y + h > PH - 44){ page(); return true; } return false; };
+    R.gap = h=>{ y += h; };
+    R.y = ()=>y;
+    R.h = (s, keep)=>{ R.need(keep || 90); y += 22; R.text(s, MG, y, 15, T.h, 700); y += 7; g.fillStyle = T.rule; g.fillRect(MG, y, PW - 2*MG, .7); y += 10; };
+    R.sub = s=>{ R.need(40); y += 16; R.text(s, MG, y, 11, T.ink, 700); y += 4; };
+    R.p = (s, sz, col)=>{ sz = sz || 10; let line = ''; const lh = sz*1.45;
+      const out = ()=>{ R.need(lh); y += lh; R.text(line.trim(), MG, y, sz, col || T.p); line = ''; };
+      String(s).split(' ').forEach(w=>{ g.font = '400 ' + sz + 'px ' + SANS; if(line && g.measureText(line + w).width > PW - 2*MG) out(); line += w + ' '; }); if(line.trim()) out(); y += 6; };
+    R.title = (a, b)=>{ g.fillStyle = T.bar; g.fillRect(0, 0, PW, 124); g.fillStyle = T.accent; g.fillRect(0, 124, PW, 2.5);
+      if(logo) g.drawImage(logo, MG, 16, 46, 46);
+      R.text(SITE.toUpperCase(), MG + 58, 38, 19, '#fff', 700); R.text(SITE_URL, MG + 58, 56, 9.5, T.url); cur.links.push([MG + 58, PH - 60, MG + 58 + 205, PH - 47]);
+      R.text(R.fit(a, PW - 2*MG, 20, 700), MG, 92, 20, '#fff', 700); R.text(R.fit(b, PW - 2*MG, 9), MG, 110, 9, T.sub); y = 142; };
+    R.image = (src, cap, maxH)=>{ let w = PW - 2*MG, h = w*src.height/src.width; const k = Math.min(1, (maxH || 360)/h); w *= k; h *= k; R.need(h + 24); g.drawImage(src, (PW - w)/2, y + 4, w, h); y += h + 18; R.text(cap, MG, y, 8.5, T.cap); y += 10; };
+    /* table with a header row that repeats on every page it spills onto; fr = column width fractions */
+    R.table = (rows, fr)=>{ const W = PW - 2*MG; fr = fr || rows[0].map(()=>1/rows[0].length); const xs = []; let acc = 0; fr.forEach(f=>{ xs.push(MG + acc*W); acc += f; });
+      const row = (r, hdr, alt)=>{ if(hdr || alt){ g.fillStyle = hdr ? T.th : T.alt; g.fillRect(MG, y, W, 16); }
+        r.forEach((c, j)=>R.text(R.fit(c === null || c === undefined ? '–' : c, fr[j]*W - 10, 8.5, hdr ? 700 : 400), xs[j] + 5, y + 11, 8.5, T.ink, hdr ? 700 : 400)); y += 16; };
+      R.need(36); row(rows[0], true);
+      for(let i = 1; i < rows.length; i++){ if(R.need(16)) row(rows[0], true); row(rows[i], false, i%2 === 0); }
+      y += 6; };
+    R.block = (h, fn)=>{ R.need(h); fn(g, MG, y, PW - 2*MG, h, T); y += h; };
+    R.grid = (items, cols, capH)=>{ const W = PW - 2*MG, gap = 12, s = (W - gap*(cols - 1))/cols;
+      for(let i = 0; i < items.length; i += cols){ R.need(s + capH + 6);
+        for(let j = 0; j < cols && i + j < items.length; j++){ const it = items[i + j], x = MG + j*(s + gap); it.draw(g, x, y, s, T); g.strokeStyle = T.box; g.lineWidth = .7; g.strokeRect(x, y, s, s);
+          R.text(R.fit(it.cap, s, 8.5), x, y + s + 12, 8.5, T.cap); }
+        y += s + capH + 6; } };
+    R.legend = items=>{ R.need(16); let x = MG; y += 4; items.forEach(([c, t])=>{ g.font = '400 8.5px ' + SANS; const w = g.measureText(t).width + 22; if(x + w > PW - MG){ x = MG; y += 13; R.need(13); }
+      g.fillStyle = c; g.fillRect(x, y + 2, 10, 6); R.text(t, x + 13, y + 9, 8.5, T.p); x += w; }); y += 16; };
+    /* Equation: let KaTeX lay it out off-screen, then repaint its glyphs, rules and radicals onto the page (same method as the Quantum paths report) */
+    R.math = async tex=>{
+      const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-3000px;top:0;font-size:11px;color:#111;white-space:nowrap'; document.body.appendChild(host);
+      try{
+        katex.render('\\displaystyle ' + tex, host, { output:'html', throwOnError:false }); const el = host.firstChild; el.style.display = 'inline-block'; el.getBoundingClientRect(); await document.fonts.ready;
+        const o = el.getBoundingClientRect(), k = Math.min(1, (PW - 2*MG - 24)/o.width); R.need(o.height*k + 8);
+        g.save(); g.translate(MG + 12, y + 4); g.scale(k, k); g.fillStyle = g.strokeStyle = T.ink;
+        const all = [el].concat([].slice.call(el.querySelectorAll('*')));
+        for(let i = 0; i < all.length; i++){ const n = all[i]; if(n.closest('svg') && n.tagName !== 'svg') continue;
+          const cs = getComputedStyle(n), b = n.getBoundingClientRect(), bw = parseFloat(cs.borderBottomWidth);
+          if(bw > 0) g.fillRect(b.left - o.left, b.bottom - o.top - bw, b.width, Math.max(.5, bw));
+          if(n.tagName === 'svg'){ const c = n.cloneNode(true), clip = n.parentNode.getBoundingClientRect(), im = new Image(); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', b.width*4); c.setAttribute('height', b.height*4); c.setAttribute('fill', T.ink);
+            im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); await im.decode();
+            g.save(); g.beginPath(); g.rect(clip.left - o.left, clip.top - o.top, clip.width, clip.height); g.clip(); g.drawImage(im, b.left - o.left, b.top - o.top, b.width, b.height); g.restore(); continue; }
+          [].forEach.call(n.childNodes, t=>{ if(t.nodeType !== 3 || !t.textContent.trim()) return; const rg = document.createRange(); rg.selectNodeContents(t); const r = rg.getBoundingClientRect();
+            g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; g.textBaseline = 'alphabetic'; g.fillText(t.textContent, r.left - o.left, r.top - o.top + g.measureText(t.textContent).fontBoundingBoxAscent); }); }
+        g.restore(); y += o.height*k + 8;
+      } finally { host.remove(); }
+    };
+    R.blob = ()=>{ fin(cur); const enc = new TextEncoder(), parts = [], off = [], n = pages.length, ann = []; let len = 0;
+      const put = s=>{ const u = typeof s === 'string' ? enc.encode(s) : s; parts.push(u); len += u.length; };
+      const obj = (id, body, bin)=>{ off[id] = len; put(id + ' 0 obj\n' + body); if(bin){ put('\nstream\n'); put(bin); put('\nendstream'); } put('\nendobj\n'); };
+      const firstAnn = 3 + n*3, ids = []; let kk = 0;
+      pages.forEach((p, i)=>{ ids[i] = []; p.links.forEach(q=>{ ids[i].push(firstAnn + kk++); ann.push(q); }); });
+      put('%PDF-1.4\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, '<</Type/Pages/Count ' + n + '/Kids[' + pages.map((_, i)=>(3 + i*3) + ' 0 R').join(' ') + ']>>');
+      pages.forEach((p, i)=>{ const id = 3 + i*3, cmd = 'q ' + PW + ' 0 0 ' + PH + ' 0 0 cm /I Do Q';
+        obj(id, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + PW + ' ' + PH + ']/Resources<</XObject<</I ' + (id + 2) + ' 0 R>>>>/Contents ' + (id + 1) + ' 0 R' + (ids[i].length ? '/Annots[' + ids[i].map(a=>a + ' 0 R').join(' ') + ']' : '') + '>>');
+        obj(id + 1, '<</Length ' + cmd.length + '>>', enc.encode(cmd));
+        obj(id + 2, '<</Type/XObject/Subtype/Image/Width ' + p.w + '/Height ' + p.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + p.jpg.length + '>>', p.jpg); });
+      ann.forEach((q, j)=>obj(firstAnn + j, '<</Type/Annot/Subtype/Link/Rect[' + q.join(' ') + ']/Border[0 0 0]/A<</S/URI/URI(' + SITE_URL + ')>>>>'));
+      const xr = len, total = firstAnn + ann.length; put('xref\n0 ' + total + '\n0000000000 65535 f \n'); for(let i = 1; i < total; i++) put(String(off[i]).padStart(10, '0') + ' 00000 n \n');
+      put('trailer\n<</Size ' + total + '/Root 1 0 R>>\nstartxref\n' + xr + '\n%%EOF'); return new Blob(parts, { type:'application/pdf' }); };
+    page(); return R;
+  }
+
+  const fx = (v, p)=>v === null || v === undefined || !Number.isFinite(+v) ? '–' : String(+Number(v).toPrecision(p || 6));
+  const sci = (v, p)=>v === null || v === undefined || !Number.isFinite(+v) ? '–' : Math.abs(v) >= 1e-3 && Math.abs(v) < 1e5 ? fx(v, p) : Number(v).toExponential((p || 4) - 1);
+  const tn = v=>{ if(v === null || v === undefined || !isFinite(v)) return '\\text{n/a}'; const a = Math.abs(v); if(a === 0) return '0'; if(a >= 1e-3 && a < 1e5) return String(+v.toPrecision(5)); const p = v.toExponential(4).split('e'); return p[0] + '\\times10^{' + (+p[1]) + '}'; };
+
+  /* projection of sampled electron positions onto one plane (a, b = coordinate indices); hl = orbital index drawn in white (the excited electron) */
+  function drawProjection(points, shellOf, a, b, Rv, hl){
+    const names = 'xyz';
+    return (g, x, y, s, T)=>{
+      g.fillStyle = T.plot; g.fillRect(x, y, s, s);
+      g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = .5; g.beginPath(); g.moveTo(x + s/2, y); g.lineTo(x + s/2, y + s); g.moveTo(x, y + s/2); g.lineTo(x + s, y + s/2); g.stroke();
+      const dot = (p, col, al)=>{ const u = x + s/2 + p[a]/Rv*s/2, v = y + s/2 - p[b]/Rv*s/2; if(u < x || u > x + s || v < y || v > y + s) return; g.globalAlpha = al; g.fillStyle = col; g.fillRect(u - .5, v - .5, 1.1, 1.1); };
+      for(let i = points.length - 1; i >= 0; i--){ const p = points[i]; if(p[3] !== hl) dot(p, SHELL_COL[shellOf[p[3]] % SHELL_COL.length], .6); }
+      if(hl >= 0) for(let i = 0; i < points.length; i++){ const p = points[i]; if(p[3] === hl) dot(p, '#ffffff', .95); }
+      g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s/2, y + s/2, 1.6, 0, 2*Math.PI); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '700 8px ' + SANS; g.fillText(names[a] + ' →', x + s - 22, y + s/2 - 4); g.fillText('↑ ' + names[b], x + s/2 + 4, y + 10);
+      g.font = '400 7.5px ' + SANS; g.fillText('±' + fx(Rv*A0, 3) + ' Å', x + 4, y + s - 5);
+    };
+  }
+  const viewRadius = pts=>{ const rr = pts.map(p=>Math.hypot(p[0], p[1], p[2])).sort((u, v)=>u - v); return (rr[Math.floor(rr.length*0.97)] || 1)*1.08; };
+
+  /* radial distribution D(r) (electrons per Å), log r axis. lines = [{rows, col, w}] ; rows from reportData */
+  function drawRadial(lines, Ne){
+    const base = lines[0].rows; let i0 = base.findIndex(r=>r[3] > 1e-4*Ne); if(i0 < 0) i0 = 0;
+    const rmax = Math.max(...lines.map(l=>{ const k = l.rows.findIndex(r=>r[3] > Ne*(1 - 1e-4)); return l.rows[k < 0 ? l.rows.length - 1 : k][1]; })), lx0 = Math.log10(base[i0][1]), lx1 = Math.log10(rmax);
+    let ymax = 0; lines.forEach(l=>l.rows.forEach(r=>{ if(r[1] <= rmax && r[1] >= base[i0][1]) ymax = Math.max(ymax, (l.col2 ? r[l.col2] : r[2])/A0); })); ymax *= 1.06;
+    return (g, x, y, w, h, T)=>{
+      const L = x + 38, B = y + h - 26, W = w - 46, H = h - 40;
+      g.fillStyle = T.bg; g.fillRect(L, y + 16, W, H); g.strokeStyle = T.box; g.lineWidth = .7; g.strokeRect(L, y + 16, W, H);
+      const X = r=>L + (Math.log10(r) - lx0)/(lx1 - lx0 || 1)*W, Y = v=>B - v/ymax*H;
+      g.font = '400 7.5px ' + SANS; g.fillStyle = T.cap;
+      for(let e = Math.ceil(lx0); e <= Math.floor(lx1); e++){ const xx = X(Math.pow(10, e)); g.strokeStyle = T.rule; g.beginPath(); g.moveTo(xx, y + 16); g.lineTo(xx, B); g.stroke(); g.fillText(e >= 0 ? String(Math.pow(10, e)) : '1e' + e, xx - 6, B + 10); }
+      for(let k = 0; k <= 4; k++){ const v = ymax*k/4; g.fillText(fx(v, 3), x, Y(v) + 3); }
+      lines.forEach(l=>{ g.strokeStyle = l.col; g.lineWidth = l.w; g.setLineDash(l.dash || []); g.beginPath(); let st = false;
+        l.rows.forEach(r=>{ if(r[1] < base[i0][1] || r[1] > rmax) return; const xx = X(r[1]), yy = Y((l.col2 ? r[l.col2] : r[2])/A0); st ? g.lineTo(xx, yy) : g.moveTo(xx, yy); st = true; }); g.stroke(); g.setLineDash([]); });
+      g.fillStyle = T.cap; g.fillText('r (Å), log scale', L + W/2 - 26, B + 20); g.fillText('electrons per Å', x, y + 8);
+    };
+  }
+
+  /* Grotrian-style level diagram of the valence region: ground-state subshell levels and the level of the excited electron in every excited state */
+  function drawLevels(d){
+    const g0 = d.states[0], ex = d.states.slice(1).filter(s=>s.energy && s.transition.kind === 'inter');
+    const src = ex.length ? Math.min(...ex.map(s=>s.energy.levelFrom_eV)) : Math.min(...g0.subshells.filter(s=>s.energy_eV !== null).map(s=>s.energy_eV));
+    const ymin = src*1.12, lv = [];
+    g0.subshells.forEach(s=>{ if(s.energy_eV !== null && s.energy_eV >= ymin) lv.push({ l:s.l, e:s.energy_eV, t:s.label + (s.electrons ? ' (' + fx(s.electrons, 3) + ')' : ''), ground:true }); });
+    ex.forEach(s=>lv.push({ l:s.transition.to === undefined ? 0 : +SPDF.indexOf(s.transition.to[s.transition.to.length - 1]), e:s.energy.levelTo_eV, t:s.transition.to, st:s }));
+    return (g, x, y, w, h, T)=>{
+      const L = x + 44, B = y + h - 22, W = w - 54, H = h - 34, cols = 4, cw = W/cols, Y = e=>B - (e - ymin)/(0 - ymin)*H;
+      g.fillStyle = T.bg; g.fillRect(L, y + 12, W, H); g.strokeStyle = T.box; g.lineWidth = .7; g.strokeRect(L, y + 12, W, H); g.font = '400 7.5px ' + SANS; g.fillStyle = T.cap;
+      for(let k = 0; k <= 5; k++){ const e = ymin*(1 - k/5), yy = Y(e); g.strokeStyle = T.rule; g.beginPath(); g.moveTo(L, yy); g.lineTo(L + W, yy); g.stroke(); g.fillText(fx(e, 3), x, yy + 3); }
+      'spdf'.split('').forEach((c, i)=>{ g.fillStyle = T.cap; g.font = '700 9px ' + SANS; g.fillText(c, L + cw*i + cw/2 - 3, B + 13); });
+      g.font = '400 7.5px ' + SANS; g.fillStyle = T.cap; g.fillText('energy (eV)', x, y + 8);
+      const used = {}; const pos = v=>{ const k = v.l + '_' + Math.round(Y(v.e)/6); const c = (used[k] = (used[k] || 0) + 1) - 1; return { x0:L + cw*Math.min(3, v.l) + 8 + c*0, c }; };
+      const gl = lv.filter(v=>v.ground), el = lv.filter(v=>!v.ground);
+      el.forEach(v=>{ const p = pos(v), xs = p.x0, xe = p.x0 + cw - 16; v.xm = (xs + xe)/2; v.y = Y(v.e); g.strokeStyle = T.line; g.lineWidth = 1.2; g.beginPath(); g.moveTo(xs, v.y); g.lineTo(xe, v.y); g.stroke(); g.fillStyle = T.p; g.font = '400 7px ' + SANS; g.fillText(v.t, xe - 14, v.y - 2); });
+      gl.forEach(v=>{ const xs = L + cw*Math.min(3, v.l) + 8, xe = xs + cw - 16; v.xm = (xs + xe)/2; v.y = Y(v.e); g.strokeStyle = T.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(xs, v.y); g.lineTo(xe, v.y); g.stroke(); g.fillStyle = T.ink; g.font = '700 7.5px ' + SANS; g.fillText(v.t, xs, v.y - 3); });
+      el.forEach(v=>{ const from = gl.find(q=>q.t.indexOf(v.st.transition.from) === 0); if(!from) return; g.strokeStyle = v.st.transition.dipoleAllowed ? '#ffb347' : '#8e8e93'; g.lineWidth = .7; g.setLineDash(v.st.transition.dipoleAllowed ? [] : [3, 3]); g.beginPath(); g.moveTo(from.xm, from.y); g.lineTo(v.xm, v.y); g.stroke(); g.setLineDash([]); });
+    };
+  }
+
+  /* one row per orbital: the same three fixed views, each frame fitted to that orbital */
+  function orbGallery(R, T, s, title){
+    R.need(220); R.sub(title + (s.orbCut > 0 ? ' (the ' + s.orbCut + ' innermost are in the CSV / JSON only)' : ''));
+    s.orbShots.forEach(o=>{
+      const q = o.orbital, info = q ? ' · occupancy ' + fx(q.occupancy, 3) + ' · ⟨r⟩ ' + fx(q.meanRadius_a0*A0, 4) + ' Å · r₉₀ ' + fx(q.radius90_a0*A0, 4) + ' Å' : '';
+      R.need(205); R.text(R.fit(o.label + info, 595 - 88, 9, 700), 44, R.y() + 12, 9, T.ink, 700); R.gap(16);
+      R.grid(o.shots.map(v=>({ cap:v.name.replace(/, looking along/, ' ·'), draw:(g, x, y, w)=>g.drawImage(v.c, x, y, w, w) })), 3, 14);
+    });
+  }
+  async function buildPdf(d, shots, say){
+    const T = pal(), a = d.atom, c = d.computation, co = c.correlation, when = new Date(d.generated).toLocaleString(), S = d.states || [];
+    const logo = await loadLogo(), kx = await ensureKatex();
+    const R = Report(T, logo, 'True mode atom report');
+    R.title((a.antimatter ? 'Anti-' : '') + a.name + '  (' + a.symbol + ', Z = ' + a.Z + ')', cfgPretty(a.configuration) + '  |  ' + (a.excitation ? 'excited ' + a.excitation.from + ' → ' + a.excitation.to : 'ground configuration') + '  |  ' + when);
+
+    R.h('What you are looking at');
+    R.p('The ' + (a.antimatter ? 'anti-' : '') + a.name.toLowerCase() + ' atom as computed in True mode: real self-consistent orbitals (|ψ|², not stylised shapes) ' + (co.source === 'backend' ? 'with electron correlation from the compute backend' : co.source === 'in-browser' ? 'with electron correlation from the in-browser many-body code' : 'at the self-consistent-field level') + '. Every number in this report comes from that calculation and is independent of how the atom was viewed.' + (S.length ? ' Besides the state on screen, the report solves all ' + S.length + ' configurations the app offers for this atom (the ground state and ' + (S.length - 1) + ' excited states), each with its own section below.' : '') + ' The pictures of the state on screen use fixed camera poses and the render style that was on (' + (d.settings.renderStylesOn.join(', ') || 'standard point cloud') + ').');
+
+    R.h('Summary');
+    const cal = c.calculation, calcRows = [];
+    calcRows.push(['Compute backend', cal.backendRequested ? (cal.backendUsed ? 'used' : 'requested, not used') : 'off',
+      cal.backendUsed ? [cal.provider, cal.hardware].filter(Boolean).join(', ') : cal.backendRequested ? 'local fallback (see notices)' : 'all computed in the browser']);
+    if(a.excitation || cal.requestedMethod) calcRows.push(['Excited-state method', cal.requestedMethod || '–', cal.backendRequested ? '' : 'needs a backend']);
+    if(cal.backendUsed) calcRows.push(['State check', cal.stateConfirmed ? 'confirmed' : 'not stated', cal.stateConfirmed ? 'by the backend' : 'accepted, unconfirmed']);
+    if(cal.spin) calcRows.push(['Spin from the backend', 'S = ' + cal.spin.S + ', Mₛ = ' + cal.spin.Ms, cal.spin.source === 'occupations' ? 'from occupations' : 'solved']);
+    if(cal.adaptive) calcRows.push(['Selected CI', cal.adaptive.determinants + ' determinants', 'captured ' + fx(cal.adaptive.captured*100, 4) + ' %']);
+    const calcText = [cal.backendUsed && cal.reportedMethod ? 'Method reported by the backend: ' + cal.reportedMethod + '.' : '',
+      cal.adaptive ? 'Selected CI ' + (cal.adaptive.converged ? 'converged' : 'did not converge') + (cal.adaptive.reason ? ' (' + cal.adaptive.reason + ')' : '') + '.' : ''].filter(Boolean).join(' ');
+    const sh = a.electronsPerShell.map(s=>(s.name || s.shell) + ' ' + s.electrons).join('  ·  ');
+    R.table([['Quantity', 'Value', 'Note'],
+      ['Element', a.name + ' (' + a.symbol + ')', a.category || ''],
+      ['Atomic number Z', String(a.Z), a.antimatter ? 'antimatter: same energies and shapes' : ''],
+      ['Standard atomic mass', a.standardAtomicMass_u === null ? '–' : fx(a.standardAtomicMass_u, 7) + ' u', a.massNumber ? 'most common mass number ' + a.massNumber + (a.neutrons !== null ? ' (' + a.neutrons + ' neutrons)' : '') : ''],
+      ['State on screen', a.excitation ? 'excited ' + a.excitation.from + ' → ' + a.excitation.to : 'ground state', cfgPretty(a.configuration)],
+      ['Ground configuration', cfgPretty(a.groundConfiguration), ''],
+      ['Electrons per shell', sh, ''],
+      ['Electrons (expected / integrated)', fx(c.electronCount.expected, 4) + ' / ' + fx(c.electronCount.integrated, 6), 'relative error ' + sci(c.electronCount.relativeError, 2)],
+      ['Atom radius (99.99 % of the electrons)', fx(c.atomRadius99_a0*A0, 4) + ' Å', fx(c.atomRadius99_a0, 4) + ' a₀'],
+      ['Correlation source', co.source, [co.provider, co.hardware].filter(Boolean).join(', ')],
+      ['Correlation energy', co.correlationEnergy_Eh === null ? '–' : fx(co.correlationEnergy_Eh, 6) + ' Eh', co.correlationEnergy_Eh === null ? '' : fx(co.correlationEnergy_Eh*EH_EV, 5) + ' eV'],
+      ['Total energy', co.totalEnergy_Eh === null ? '–' : fx(co.totalEnergy_Eh, 8) + ' Eh', co.totalEnergy_eV === null ? 'not returned by this solver' : fx(co.totalEnergy_eV, 7) + ' eV'],
+      ['First ionisation (estimate)', c.firstIonisationEstimate_eV ? fx(c.firstIonisationEstimate_eV.value, 5) + ' eV' : '–', c.firstIonisationEstimate_eV ? 'Koopmans, −ε(' + c.firstIonisationEstimate_eV.subshell + ')' : ''],
+      ['Relativistic / exact exchange', (c.relativistic ? 'on' : 'off') + ' / ' + (c.exactExchange ? 'on' : 'off'), '']
+    ].concat(a.nuclearRadius_fm === null ? [] : [['Nuclear radius', fx(a.nuclearRadius_fm, 4) + ' fm', 'about ' + sci(a.nuclearRadius_fm*1e-5/A0, 3) + ' of the Bohr radius']]).concat(d.reference ? [['Library reference energy', fx(d.reference.totalEnergy_Eh, 8) + ' Eh', [d.reference.method, d.reference.basis].filter(Boolean).join(', ') + (d.reference.hartreeFock_Eh !== null ? ' · HF ' + fx(d.reference.hartreeFock_Eh, 8) : '')]] : []), [.34, .3, .36]);
+    R.sub('Calculation');
+    R.table([['Item', 'Value', 'Note']].concat(calcRows), [.34, .3, .36]);
+    if(calcText) R.p(calcText, 8.5, T.cap);
+
+    if(d.radioactive){
+      const r = d.radioactive; R.need(260); R.h('Radioactive decay data (' + r.isotope + ')');
+      R.p('Radioactive mode is a live view (particles and decays happen in real time), so it cannot be photographed. The pictures in this report show the static atom; the decay data of the nuclide on screen is given here instead.');
+      R.table([['Quantity', 'Value', 'Note'], ['Nuclide', r.isotope, 'Z = ' + r.Z + ', A = ' + r.A], ['Half-life', r.halfLife || '–', r.stable ? 'stable' : (r.series ? r.series : '')], ['Chain ends at', r.chainEnd, ''],
+        ['Decays seen on screen', r.decaysSeen === null ? '–' : String(r.decaysSeen), 'live counter, not a result of the solver']].concat(r.note ? [['Note', r.note, '']] : []), [.3, .4, .3]);
+      if(r.modes.length) R.table([['Decay mode', 'Branch', 'Q (MeV)', 'Accompanying γ (MeV)', 'γ probability', 'What happens']].concat(r.modes.map(m=>[m.mode, fx(m.branch*100, 4) + ' %', fx(m.Q_MeV, 4), m.gamma_MeV ? fx(m.gamma_MeV, 4) : '–', m.gamma_MeV ? fx(m.gammaProbability*100, 3) + ' %' : '–', m.what])), [.17, .09, .09, .15, .12, .38]);
+      if(r.chain.length) R.table([['Chain step', 'Nuclide', 'Dominant mode', 'Branch']].concat(r.chain.map((c, i)=>[String(i + 1), c.nuclide, c.mode, fx(c.branch*100, 4) + ' %'])), [.15, .25, .4, .2]);
+      if(r.evaluatedGammaLines.length) R.table([['Family', 'Energy (keV)', 'Intensity (%)']].concat(r.evaluatedGammaLines.map(x=>[x.family, fx(x.keV, 5), fx(x.intensity*100, 4)])), [.3, .35, .35]);
+      R.p('Half-lives and Q-values are those of the app radiation module' + (r.evaluated ? ' (ENSDF-evaluated γ lines where available)' : '') + '. Values marked ~ in the app are estimates.', 8.5, T.cap);
+    }
+    if(d.emField){
+      const em = d.emField; R.need(120); R.h('Electromagnetic field overlay (state on screen)');
+      R.table([['Option', 'Value']].concat([
+        ['Shown', [em.E ? 'electric field E' : '', em.B ? 'magnetic field B' : ''].filter(Boolean).join(' and ') || 'none'],
+        ['Source', em.source], ['Colour scale', em.scale], ['Line brightness', em.lineBrightness || '–'], ['Line spacing', em.lineSpacing || '–'],
+        ['Field map', em.fieldMap + (em.fieldMap !== 'off' && em.mapQuantity ? ' (' + em.mapQuantity + ')' : '')],
+        ['Spin state', em.spinState], ['Spin axis', em.spinAxis], ['Applied field', fx(em.appliedField_T, 4) + ' T'], ['Nuclear moment', em.nuclearMoment || '–'],
+        ['Density used', em.density || '–']]), [.35, .65]);
+      if(em.stateDescription) R.p(em.stateDescription, 8.5, T.cap);
+      if(em.legend) R.p('Legend: ' + em.legend, 8.5, T.cap);
+    }
+    R.need(330); R.h('Pictures (state on screen, rendered by the app, fixed camera poses)');
+    R.grid(shots.map(v=>({ cap:v.name, draw:(g, x, y, s)=>g.drawImage(v.c, x, y, s, s) })), 2, 18);
+
+    { const cur = d.states ? null : d._cur; if(cur && cur.orbShots && cur.orbShots.length) orbGallery(R, T, cur, 'Every orbital of the state on screen, each drawn alone'); }
+    R.h('Electron positions (independent of the view)');
+    R.p(d.electronSamples.count + ' electron positions are drawn from |ψ|² of every occupied orbital, the number per orbital proportional to its occupancy, with a fixed random seed (' + d.electronSamples.seed + '), so the same atom always gives the same points. Nucleus at the centre, z is the quantisation axis. The full x, y, z list for this state and for every excited state is in the CSV and JSON. All pictures in this report are renders made by the app itself at its maximum cloud density.');
+
+    R.need(300); R.h('Radial distribution');
+    R.p('D(r) = r² Σ occ·R(r)²: electrons per unit radius. The thick line is the whole atom, thin coloured lines are the subshells. The area under the thick line equals the number of electrons.');
+    const rd = d.radialDistribution.rows;
+    R.block(200, drawRadial(d.subshells.map((s, k)=>({ rows:rd, col2:4 + k, col:SHELL_COL[k % SHELL_COL.length], w:1 })).concat([{ rows:rd, col:T.ink, w:1.8 }]).reverse(), d.atom.electrons));
+    R.legend([[T.ink, 'total']].concat(d.subshells.map((s, k)=>[SHELL_COL[k % SHELL_COL.length], s.label])));
+
+    R.h('Subshells (state on screen)');
+    R.table([['Subshell', 'Electrons', 'ε (Eh)', 'ε (eV)', '⟨r⟩ (Å)', 'r₉₀ (Å)', 'Radial method']]
+      .concat(d.subshells.map(s=>[s.label, fx(s.electrons, 4), fx(s.energy_Eh, 6), fx(s.energy_eV, 5), fx(s.meanRadius_a0*A0, 4), fx(s.radius90_a0*A0, 4), s.radialMethod])), [.1, .11, .14, .13, .12, .12, .28]);
+    R.h('Orbitals (state on screen)');
+    R.table([['Orbital', 'Occupancy', '⟨r⟩ (a₀)', '⟨r⟩ (Å)', 'r₅₀ (Å)', 'r₉₀ (Å)', 'r₉₉ (Å)']]
+      .concat(d.orbitals.map(o=>[o.label, fx(o.occupancy, 4), fx(o.meanRadius_a0, 5), fx(o.meanRadius_a0*A0, 4), fx(o.radius50_a0*A0, 4), fx(o.radius90_a0*A0, 4), fx(o.radius99_a0*A0, 4)])), [.22, .13, .13, .13, .13, .13, .13]);
+    if(d.levels.length){ R.h('Term levels (open shells)'); R.table([['S', 'L', 'J', 'Energy (eV)']].concat(d.levels.map(v=>[String(v.S), String(v.L), v.J === null ? '–' : String(v.J), fx(v.energy_eV, 6)])), [.2, .2, .2, .4]); }
+    if(d.spinOrbit.length){ R.h('Spin–orbit splitting'); R.table([['Subshell', 'Splitting (eV)', 'Splitting (meV)']].concat(d.spinOrbit.map(v=>[v.subshell, sci(v.split_eV, 5), fx(v.split_eV*1000, 5)])), [.3, .35, .35]); }
+    if(c.notices.length){ R.h('Notices from the calculation'); c.notices.forEach(t=>R.p('• ' + t)); }
+
+    if(S.length){
+      const corrNote = c.calculation.backendRequested ? ' Electron correlation of each state comes from your compute backend wherever it answered (the "Calculation" row of each state says what was used, and which excited-state method was asked for); where it did not, the local second-order theory stands in and the row says so. When both the ground and the excited state came from the backend, the excitation energy from the two total energies is listed as well.' : '';
+      R.need(300); R.h('All configurations and excited states');
+      R.p('Every configuration the app offers for ' + a.name.toLowerCase() + ', each solved self-consistently with the same method.' + corrNote + ' Transition energy is the orbital-energy difference ε(to, excited-state SCF) − ε(from, ground-state SCF): an estimate of the line energy, not a measured value. "allowed" means a single photon can drive it (Δl = ±1); "metastable" states are real but dipole-forbidden.');
+      R.table([['State', 'Configuration', 'Transition', 'Rule', 'ΔE (eV)', 'λ (nm)', 'Region']].concat(S.map((s, i)=>[(i ? i + '  ' : '') + (s.current ? '● ' : '') + s.label, cfgPretty(s.configuration), s.transition ? s.transition.from + ' → ' + s.transition.to : '–',
+        s.transition ? (s.transition.dipoleAllowed === null ? 'same subshell' : s.transition.dipoleAllowed ? 'allowed' : 'metastable') : '–', s.energy ? fx(s.energy.transitionEnergy_eV, 5) : '–', s.energy && s.energy.wavelength_nm ? fx(s.energy.wavelength_nm, 5) : '–', s.energy ? s.energy.region : ''])), [.13, .25, .11, .12, .1, .1, .19]);
+      R.p('● marks the state that was on screen when the report was made.', 8.5, T.cap);
+      if(S.some(s=>s.energy)){
+        R.need(330); R.sub('Energy levels, valence region (white/black = ground-state subshells, blue = excited electron)');
+        R.block(230, drawLevels(d)); R.legend([['#ffb347', 'dipole-allowed jump'], ['#8e8e93', 'dipole-forbidden (metastable)']]);
+      }
+      R.need(300); R.sub('Radial distribution of every state');
+      R.block(190, drawRadial(S.map((s, i)=>({ rows:s.radialDistribution.rows, col:SHELL_COL[i % SHELL_COL.length], w:i ? 1.2 : 2, dash:i ? [] : [] })).reverse(), d.atom.electrons));
+      R.legend(S.map((s, i)=>[SHELL_COL[i % SHELL_COL.length], s.label]));
+
+      const g0 = S[0], row0 = s=>{
+        const sub = s.subshells.slice().sort((p, q)=>(q.energy_eV === null ? -1e9 : q.energy_eV) - (p.energy_eV === null ? -1e9 : p.energy_eV)).filter(z=>z.electrons > 0)[0];
+        return [['Configuration', cfgPretty(s.configuration)],
+          ['Transition', s.transition ? s.transition.from + ' (' + s.transition.fromOrbital + ') → ' + s.transition.to + ' (' + s.transition.toOrbital + ')' : 'none (ground state)'],
+          ['Selection rule', s.transition ? s.transition.selectionRule : '–'],
+          ['Transition energy', s.energy ? fx(s.energy.transitionEnergy_eV, 5) + ' eV' : '–'],
+          ['Wavelength / region', s.energy && s.energy.wavelength_nm ? fx(s.energy.wavelength_nm, 5) + ' nm, ' + s.energy.region : '–'],
+          ['Excited orbital ⟨r⟩', s.activeOrbital ? fx(s.activeOrbital.meanRadius_a0*A0, 4) + ' Å' : '–'],
+          ['Excited orbital r₉₀', s.activeOrbital ? fx(s.activeOrbital.radius90_a0*A0, 4) + ' Å' : '–'],
+          ['Atom radius (99.99 %)', fx(s.atom.radius99_a0*A0, 4) + ' Å'],
+          ['Mean electron distance ⟨r⟩', fx(s.atom.meanRadius_a0*A0, 4) + ' Å'],
+          ['Highest occupied level ε', sub && sub.energy_eV !== null ? fx(sub.energy_eV, 5) + ' eV (' + sub.label + ')' : '–'],
+          ['Calculation', calcLine(s.calculation)],
+          ['Total energy', s.calculation && s.calculation.totalEnergy_Eh !== null ? fx(s.calculation.totalEnergy_Eh, 8) + ' Eh' : '–'],
+          ['ΔE from total energies', s.backendEnergy ? fx(s.backendEnergy.transitionEnergy_eV, 5) + ' eV' + (s.backendEnergy.wavelength_nm ? ', ' + fx(s.backendEnergy.wavelength_nm, 5) + ' nm' : '') + (s.backendEnergy.plausible ? '' : ' (not plausible)') : '–']];
+      };
+      const base = row0(g0);
+      S.forEach((s, i)=>{
+        say('Drawing configuration ' + (i + 1) + ' of ' + S.length + '…');
+        R.need(350); R.h((i ? 'Excited state ' + i + ' of ' + (S.length - 1) + ': ' + s.label : 'Ground state') + (s.current ? '  (on screen)' : ''), 350);
+        if(s.shots) R.grid(s.shots.map(v=>({ cap:v.name, draw:(g, x, y, w)=>g.drawImage(v.c, x, y, w, w) })), 2, 18);
+        if(s.orbShots && s.orbShots.length) orbGallery(R, T, s, s.id === 'ground' ? 'Every orbital of the ground state, each drawn alone' : s.current ? 'Every orbital of this state (the one on screen), each drawn alone' : 'Orbitals the excited electron can land in, each drawn alone');
+        const rows = row0(s);
+        R.table([['Quantity', 'Value', i ? 'Change vs ground state' : '']].concat(rows.map((r, j)=>[r[0], r[1], i ? (r[1] === base[j][1] ? 'same' : r[0] === 'Calculation' ? 'differs' : base[j][1].indexOf('none') === 0 || base[j][1] === '–' ? 'new' : 'ground: ' + base[j][1]) : 'start'])), [.28, .42, .3]);
+        if(s.transition && s.transition.landingOrbitals.length) R.p('Orbitals the excited electron can land in: ' + s.transition.landingOrbitals.map(o=>o.orbital + (o.available ? '' : ' (full)')).join(', ') + '. The energies above are the orbital-averaged self-consistent values and do not depend on which one it lands in.', 8.5, T.cap);
+        R.table([['Subshell', 'Electrons', 'ε (eV)', '⟨r⟩ (Å)', 'r₉₀ (Å)']].concat(s.subshells.map(z=>[z.label, fx(z.electrons, 4), fx(z.energy_eV, 5), fx(z.meanRadius_a0*A0, 4), fx(z.radius90_a0*A0, 4)])), [.2, .2, .2, .2, .2]);
+      });
+    }
+
+    R.need(220); R.h('The physics, with your numbers');
+    const first = S.find(s=>s.energy && s.transition.dipoleAllowed), top = d.subshells.filter(z=>z.electrons > 0).slice(-1)[0], ion = c.firstIonisationEstimate_eV;
+    const cards = [
+      ['Orbitals and radial functions: each orbital is a radial function times an angular harmonic; the radial part comes from the self-consistent field.',
+        ['\\psi_{nlm}(\\mathbf r)=R_{nl}(r)\\,Y_{lm}(\\theta,\\varphi)', '\\left[-\\tfrac12\\tfrac{d^2}{dr^2}+\\tfrac{l(l+1)}{2r^2}+V_{\\mathrm{eff}}(r)\\right]rR_{nl}=\\varepsilon_{nl}\\,rR_{nl}'],
+        top ? ['\\text{outermost subshell } ' + top.label + ':\\ \\varepsilon=' + tn(top.energy_eV) + '\\,\\mathrm{eV},\\ \\langle r\\rangle=' + tn(top.meanRadius_a0*A0) + '\\,\\mathrm{\\AA}'] : []],
+      ['Radial distribution: electrons per unit radius, and the electron count it must integrate to.',
+        ['D(r)=r^2\\sum_i N_i\\,R_i(r)^2', '\\int_0^\\infty D(r)\\,dr=N_e'],
+        ['\\int D\\,dr=' + tn(c.electronCount.integrated) + '\\ \\ (\\text{expected } ' + tn(c.electronCount.expected) + ')']],
+      ['Ionisation (Koopmans): the energy to remove the outermost electron is estimated by minus its orbital energy.',
+        ['E_{\\mathrm{ion}}\\approx-\\varepsilon_{\\mathrm{HOMO}}'],
+        ion ? ['E_{\\mathrm{ion}}\\approx' + tn(ion.value) + '\\,\\mathrm{eV}\\ \\ (' + ion.subshell + ')'] : []]
+    ];
+    if(first) cards.push(['Photon transition: the jump energy fixes the wavelength; a single photon needs Δl = ±1.',
+      ['\\Delta E=\\varepsilon_{n^\\prime l^\\prime}-\\varepsilon_{nl}=\\dfrac{hc}{\\lambda}', '\\Delta l=\\pm1'],
+      ['\\text{' + first.transition.from + '}\\to\\text{' + first.transition.to + '}:\\ \\Delta E=' + tn(first.energy.transitionEnergy_eV) + '\\,\\mathrm{eV},\\ \\lambda=' + tn(first.energy.wavelength_nm) + '\\,\\mathrm{nm}']]);
+    for(let i = 0; i < cards.length; i++){
+      R.p(cards[i][0]);
+      if(kx){ try{ for(const t of cards[i][1].concat(cards[i][2])) await R.math(t); }catch(e){ console.warn('[Atom report] equation', e); } }
+      else R.p(cards[i][1].concat(cards[i][2]).map(t=>t.replace(/\\[a-zA-Z]+|[{}]|\\,|\\ /g, ' ').replace(/\s+/g, ' ')).join('   '), 9, T.cap);
+    }
+
+    R.h('Settings used');
+    const opt = d.settings.trueModeOptions;
+    R.table([['Setting', 'Value']].concat([['Render styles on (pictures only)', d.settings.renderStylesOn.join(', ') || 'standard']]).concat(Object.keys(opt).map(k=>['True mode · ' + k, opt[k] === null ? 'none' : String(opt[k])])), [.5, .5]);
+
+    R.h('How to read this');
+    R.p('Energies ε are orbital energies of the self-consistent field (Koopmans estimate of the binding energy). ⟨r⟩ is the mean distance of the electron from the nucleus; r₅₀, r₉₀ and r₉₉ are the radii holding 50 %, 90 % and 99 % of that orbital\'s probability. Excited-state energies are orbital-energy differences of separately solved configurations: a good guide to ordering and size, not a replacement for measured line energies. 1 a₀ = ' + A0 + ' Å, 1 Eh = ' + EH_EV + ' eV, hc = ' + HC_EV_NM + ' eV·nm (CODATA 2018). The CSV and JSON downloads hold every number in this report, the full radial tables and all electron positions of every state.');
+    return R.blob();
+  }
+
+  /* ---------- CSV (sectioned, one file) and JSON ---------- */
+  const cell = v=>{ if(v === null || v === undefined) return ''; const s = typeof v === 'number' ? String(+v.toPrecision(10)) : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csvRows = (cols, rows)=>cols.join(',') + '\n' + rows.map(r=>r.map(cell).join(',')).join('\n');
+  function buildCsv(d){
+    const a = d.atom, c = d.computation, co = c.correlation, L = [], S = d.states || [];
+    L.push('# Quantum Atom 2.0 - True mode atom report', '# ' + SITE_URL, '# generated,' + d.generated, '# ' + d.about.independence);
+    L.push('', '# [atom]', csvRows(['key', 'value'], [['Z', a.Z], ['symbol', a.symbol], ['name', a.name], ['category', a.category], ['standard_atomic_mass_u', a.standardAtomicMass_u], ['mass_number', a.massNumber], ['neutrons', a.neutrons], ['nuclear_radius_fm', a.nuclearRadius_fm], ['antimatter', a.antimatter],
+      ['configuration_on_screen', a.configuration], ['ground_configuration', a.groundConfiguration], ['excitation_on_screen', a.excitation ? a.excitation.from + '->' + a.excitation.to : 'none'], ['electrons', a.electrons]].concat(a.electronsPerShell.map(s=>['electrons_in_shell_' + s.shell + (s.name || ''), s.electrons]))));
+    L.push('', '# [computation]', csvRows(['key', 'value'], [['correlation_source', co.source], ['provider', co.provider], ['method', co.method], ['hardware', co.hardware], ['backend_requested', c.calculation.backendRequested], ['backend_used', c.calculation.backendUsed], ['requested_excited_method', c.calculation.requestedMethod], ['reported_method', c.calculation.reportedMethod], ['state_confirmed_by_backend', c.calculation.stateConfirmed],
+      ['spin_S', c.calculation.spin ? c.calculation.spin.S : null], ['spin_Ms', c.calculation.spin ? c.calculation.spin.Ms : null], ['spin_source', c.calculation.spin ? c.calculation.spin.source : null],
+      ['adaptive_determinants', c.calculation.adaptive ? c.calculation.adaptive.determinants : null], ['adaptive_captured', c.calculation.adaptive ? c.calculation.adaptive.captured : null], ['adaptive_converged', c.calculation.adaptive ? c.calculation.adaptive.converged : null],
+      ['correlation_energy_Eh', co.correlationEnergy_Eh], ['total_energy_Eh', co.totalEnergy_Eh], ['total_energy_eV', co.totalEnergy_eV], ['relativistic', c.relativistic], ['exact_exchange', c.exactExchange],
+      ['first_ionisation_koopmans_eV', c.firstIonisationEstimate_eV ? c.firstIonisationEstimate_eV.value : null], ['electrons_integrated', c.electronCount.integrated], ['electron_count_relative_error', c.electronCount.relativeError], ['atom_radius_99_a0', c.atomRadius99_a0]]
+      .concat(d.reference ? [['reference_method', d.reference.method], ['reference_basis', d.reference.basis], ['reference_total_energy_Eh', d.reference.totalEnergy_Eh], ['reference_HF_Eh', d.reference.hartreeFock_Eh], ['reference_correlation_Eh', d.reference.correlation_Eh]] : [])
+      .concat(c.notices.map((t, i)=>['notice_' + (i + 1), t]))));
+    if(d.emField){ const em = d.emField; L.push('', '# [em_field] state on screen', csvRows(['key', 'value'], Object.keys(em).map(k=>[k, em[k]]))); }
+    L.push('', '# [subshells] (state on screen)', csvRows(['subshell', 'n', 'l', 'electrons', 'orbitals', 'energy_Eh', 'energy_eV', 'mean_radius_a0', 'radius90_a0', 'radial_method', 'correlated_fraction'],
+      d.subshells.map(s=>[s.label, s.n, s.l, s.electrons, s.orbitals, s.energy_Eh, s.energy_eV, s.meanRadius_a0, s.radius90_a0, s.radialMethod, s.correlatedFraction])));
+    L.push('', '# [orbitals] (state on screen)', csvRows(['index', 'orbital', 'subshell', 'n', 'l', 'slot', 'occupancy', 'mean_radius_a0', 'radius50_a0', 'radius90_a0', 'radius99_a0'],
+      d.orbitals.map(o=>[o.index, o.label, o.subshell, o.n, o.l, o.slot, o.occupancy, o.meanRadius_a0, o.radius50_a0, o.radius90_a0, o.radius99_a0])));
+    if(d.levels.length) L.push('', '# [term_levels]', csvRows(['S', 'L', 'J', 'energy_eV'], d.levels.map(v=>[v.S, v.L, v.J, v.energy_eV])));
+    if(d.spinOrbit.length) L.push('', '# [spin_orbit]', csvRows(['subshell', 'split_eV'], d.spinOrbit.map(v=>[v.subshell, v.split_eV])));
+    L.push('', '# [radial_distribution] (state on screen) D(r) = r^2 * sum occ R(r)^2', csvRows(d.radialDistribution.columns, d.radialDistribution.rows));
+    L.push('', '# [electron_positions] (state on screen) ' + d.electronSamples.note + ' seed=' + d.electronSamples.seed,
+      csvRows(['x_a0', 'y_a0', 'z_a0', 'x_angstrom', 'y_angstrom', 'z_angstrom', 'orbital', 'subshell', 'psi_sign'],
+        d.electronSamples.points.map(p=>[p[0], p[1], p[2], p[0]*A0, p[1]*A0, p[2]*A0, d.electronSamples.orbitalLabels[p[3]], d.subshells[d._shellOf[p[3]]].label, p[4]])));
+    if(S.length){
+      L.push('', '# [states] every configuration: ground state and all excited states',
+        csvRows(['state', 'kind', 'on_screen', 'configuration', 'from', 'to', 'delta_l', 'dipole_allowed', 'transition_energy_eV', 'wavelength_nm', 'frequency_THz', 'region', 'atom_radius_99_a0', 'mean_electron_distance_a0', 'excited_orbital', 'excited_orbital_mean_radius_a0', 'excited_orbital_radius90_a0', 'calculation_source', 'backend_used', 'requested_method', 'reported_method', 'state_confirmed', 'finished', 'timed_out', 'total_energy_Eh', 'correlation_energy_Eh', 'backend_transition_energy_eV', 'backend_wavelength_nm'],
+          S.map(s=>[s.label, s.kind, s.current, s.configuration, s.transition ? s.transition.from : null, s.transition ? s.transition.to : null, s.transition ? s.transition.deltaL : null, s.transition ? s.transition.dipoleAllowed : null,
+            s.energy ? s.energy.transitionEnergy_eV : null, s.energy ? s.energy.wavelength_nm : null, s.energy ? s.energy.frequency_THz : null, s.energy ? s.energy.region : null, s.atom.radius99_a0, s.atom.meanRadius_a0,
+            s.activeOrbital ? s.activeOrbital.label : null, s.activeOrbital ? s.activeOrbital.meanRadius_a0 : null, s.activeOrbital ? s.activeOrbital.radius90_a0 : null,
+            s.calculation.source, s.calculation.backendUsed, s.calculation.requestedMethod, s.calculation.reportedMethod, s.calculation.stateConfirmed, s.calculation.finished, s.calculation.timedOut, s.calculation.totalEnergy_Eh, s.calculation.correlationEnergy_Eh,
+            s.backendEnergy ? s.backendEnergy.transitionEnergy_eV : null, s.backendEnergy ? s.backendEnergy.wavelength_nm : null])));
+      L.push('', '# [state_subshells]', csvRows(['state', 'subshell', 'electrons', 'orbitals', 'energy_Eh', 'energy_eV', 'mean_radius_a0', 'radius90_a0', 'radial_method', 'correlated_fraction'],
+        [].concat(...S.map(s=>s.subshells.map(z=>[s.label, z.label, z.electrons, z.orbitals, z.energy_Eh, z.energy_eV, z.meanRadius_a0, z.radius90_a0, z.radialMethod, z.correlatedFraction])))));
+      L.push('', '# [state_orbitals]', csvRows(['state', 'orbital', 'occupancy', 'mean_radius_a0', 'radius50_a0', 'radius90_a0', 'radius99_a0'],
+        [].concat(...S.map(s=>s.orbitals.map(o=>[s.label, o.label, o.occupancy, o.meanRadius_a0, o.radius50_a0, o.radius90_a0, o.radius99_a0])))));
+      L.push('', '# [state_radial_distribution] total D(r) per state, electrons per a0', csvRows(['state', 'r_a0', 'r_angstrom', 'D_total_electrons_per_a0', 'N_enclosed_electrons'],
+        [].concat(...S.map(s=>s.radialDistribution.rows.map(r=>[s.label, r[0], r[1], r[2], r[3]])))));
+      L.push('', '# [state_electron_positions] ' + STATE_N + ' |psi|^2 samples per state, seed ' + (SEED + 17), csvRows(['state', 'x_a0', 'y_a0', 'z_a0', 'orbital', 'psi_sign'],
+        [].concat(...S.map(s=>s.electronSamples.points.map(p=>[s.label, p[0], p[1], p[2], s.electronSamples.orbitalLabels[p[3]], p[4]])))));
+    }
+    /* ---- everything else the JSON holds, as extra sections (the sections above keep their columns) ---- */
+    const kv = (title, rows)=>L.push('', title, csvRows(['key', 'value'], rows));
+    kv('# [units_and_constants]', Object.keys(d.about.units || {}).map(k=>['unit_' + k, d.about.units[k]]).concat(Object.keys(d.about.constants || {}).map(k=>['constant_' + k, d.about.constants[k]])).concat([['solver_description', d.about.source], ['states_note', d.about.statesNote]]));
+    kv('# [settings]', [['render_styles_on', (d.settings.renderStylesOn || []).join('; ')], ['pictures', (d.settings.pictures || []).join('; ')]].concat(Object.keys(d.settings.trueModeOptions || {}).map(k=>['true_mode_' + k, d.settings.trueModeOptions[k]])));
+    { const k = c.calculation, ad = k.adaptive || {};
+      kv('# [calculation_details] state on screen', [['finished', k.finished], ['backend_requested', k.backendRequested], ['backend_used', k.backendUsed], ['fell_back_to_local', k.fellBackToLocal], ['requested_excited_method', k.requestedMethod], ['reported_method', k.reportedMethod], ['provider', k.provider], ['hardware', k.hardware],
+        ['state_confirmed_by_backend', k.stateConfirmed], ['spin_S', k.spin ? k.spin.S : null], ['spin_Ms', k.spin ? k.spin.Ms : null], ['spin_source', k.spin ? k.spin.source : null], ['correlation_energy_Eh', k.correlationEnergy_Eh], ['total_energy_Eh', k.totalEnergy_Eh], ['total_energy_eV', k.totalEnergy_eV],
+        ['adaptive_determinants', ad.determinants], ['adaptive_captured', ad.captured], ['adaptive_converged', ad.converged], ['adaptive_reason', ad.reason], ['adaptive_basis', ad.basis], ['adaptive_S2', ad.S2], ['adaptive_E_pt2_Eh', ad.E_pt2_Eh], ['adaptive_full_space', ad.fullSpace], ['adaptive_relativity', ad.relativity], ['adaptive_J', ad.J], ['adaptive_levels_error_cm', ad.levelsError_cm]]
+        .concat(k.backendWarnings.map((t, i)=>['backend_warning_' + (i + 1), t])).concat(k.notices.map((t, i)=>['calculation_notice_' + (i + 1), t]))); }
+    if(d.radioactive){ const r = d.radioactive;
+      kv('# [radioactive]', [['isotope', r.isotope], ['Z', r.Z], ['A', r.A], ['half_life', r.halfLife], ['series', r.series], ['stable', r.stable], ['note', r.note], ['chain_end', r.chainEnd], ['decays_seen_on_screen', r.decaysSeen], ['evaluated_gamma_lines', r.evaluated]]);
+      if(r.modes.length) L.push('', '# [radioactive_modes]', csvRows(['mode', 'branch', 'Q_MeV', 'gamma_MeV', 'gamma_probability', 'what_happens'], r.modes.map(m=>[m.mode, m.branch, m.Q_MeV, m.gamma_MeV, m.gammaProbability, m.what])));
+      if(r.chain.length) L.push('', '# [radioactive_chain]', csvRows(['step', 'nuclide', 'dominant_mode', 'branch'], r.chain.map((x, i)=>[i + 1, x.nuclide, x.mode, x.branch])));
+      if(r.evaluatedGammaLines.length) L.push('', '# [radioactive_gamma_lines]', csvRows(['family', 'energy_keV', 'intensity'], r.evaluatedGammaLines.map(x=>[x.family, x.keV, x.intensity]))); }
+    L.push('', '# [electron_samples_per_orbital] state on screen', csvRows(['orbital', 'samples'], d.electronSamples.orbitalLabels.map((o, i)=>[o, (d.electronSamples.samplesPerOrbital || [])[i]])));
+    if(S.length){
+      L.push('', '# [state_details] one row per state: transition, calculation and backend details', csvRows(['state', 'electrons_expected', 'electrons_integrated', 'selection_rule', 'from_orbital', 'to_orbital', 'landing_orbitals', 'calculation_finished', 'backend_requested', 'fell_back_to_local', 'provider', 'hardware',
+        'spin_S', 'spin_Ms', 'spin_source', 'adaptive_determinants', 'adaptive_captured', 'adaptive_converged', 'adaptive_reason', 'backend_energy_plausible', 'backend_energy_note'],
+        S.map(s=>{ const k = s.calculation, ad = k.adaptive || {}, t = s.transition;
+          return [s.label, s.check.electronsExpected, s.check.electronsIntegrated, t ? t.selectionRule : null, t ? t.fromOrbital : null, t ? t.toOrbital : null, t ? t.landingOrbitals.map(o=>o.orbital + (o.available ? '' : ' (full)')).join('; ') : null,
+            k.finished, k.backendRequested, k.fellBackToLocal, k.provider, k.hardware, k.spin ? k.spin.S : null, k.spin ? k.spin.Ms : null, k.spin ? k.spin.source : null, ad.determinants, ad.captured, ad.converged, ad.reason,
+            s.backendEnergy ? s.backendEnergy.plausible : null, s.backendEnergy ? s.backendEnergy.note : null]; })));
+      const nt = []; S.forEach(s=>{ s.calculation.notices.forEach(t=>nt.push([s.label, 'notice', t])); s.calculation.backendWarnings.forEach(t=>nt.push([s.label, 'backend warning', t])); });
+      if(nt.length) L.push('', '# [state_notices]', csvRows(['state', 'kind', 'text'], nt));
+      S.forEach(s=>L.push('', '# [state_radial_distribution_by_subshell] ' + s.label + ' (D(r) per subshell, electrons per a0)', csvRows(s.radialDistribution.columns, s.radialDistribution.rows)));
+      L.push('', '# [state_electron_samples_per_orbital]', csvRows(['state', 'orbital', 'samples'], [].concat(...S.map(s=>s.electronSamples.orbitalLabels.map((o, i)=>[s.label, o, (s.electronSamples.samplesPerOrbital || [])[i]])))));
+    }
+    return '\ufeff' + L.join('\n') + '\n';
+  }
+  const buildJson = d=>{ const o = Object.assign({}, d); delete o._shellOf; if(o.states) o.states = o.states.map(s=>{ const q = Object.assign({}, s); delete q.shellOf; delete q._tgt; return q; }); return JSON.stringify(o, null, 1); };
+
+  /* ---------- saving ---------- */
+  const MOB = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(innerWidth, innerHeight) < 800);
+  function save(name, blob){
+    try{ if(MOB && navigator.canShare && window.File){ const f = new File([blob], name, { type:blob.type }); if(navigator.canShare({ files:[f] })){ navigator.share({ files:[f], title:name }).catch(()=>{}); return; } } }catch(e){}
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  }
+  const stamp = ()=>{ const d = new Date(), z = n=>(n < 10 ? '0' : '') + n; return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); };
+  const fname = (d, ext)=>'quantum-atom_' + (d.atom.antimatter ? 'anti-' : '') + d.atom.symbol + '-Z' + d.atom.Z + '_' + (d.atom.excitation ? 'excited' : 'ground') + '_' + stamp() + ext;
+
+  /* ---------- UI: lives inside the True mode panel, so it exists only in True mode ---------- */
+  const host = document.getElementById('true-picker'); if(!host) return;
+  const box = document.createElement('div'); box.id = 'atom-report';
+  box.innerHTML = '<div class=\"clabel\"><span>Atom report</span><span class=\"ar-pill\">True mode data</span></div>'
+    + '<div class=\"ar-export\" role=\"group\" aria-label=\"Download format\"><button type=\"button\" class=\"exchip ar-fmt\" data-f=\"pdf\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 14h6M9 17.5h4\"/></svg><span class=\"ar-t\">PDF report</span></button><button type=\"button\" class=\"exchip ar-fmt\" data-f=\"csv\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2.5\"/><path d=\"M4 10h16M4 15h16M10 4v16\"/></svg><span class=\"ar-t\">CSV data</span></button><button type=\"button\" class=\"exchip ar-fmt\" data-f=\"json\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4C6.5 4 7 7 7 9s-1 3-3 3c2 0 3 1 3 3s-.5 5 2 5\"/><path d=\"M15 4c2.5 0 2 3 2 5s1 3 3 3c-2 0-3 1-3 3s.5 5-2 5\"/></svg><span class=\"ar-t\">JSON data</span></button></div>'
+    + '<span class=\"ar-sub\" id=\"ar-pdf-lab\">PDF style</span>'
+    + '<div class=\"ex-chips em-seg\" role=\"group\" aria-labelledby=\"ar-pdf-lab\"><button type=\"button\" class=\"exchip\" data-t=\"blue\">Dark PDF</button><button type=\"button\" class=\"exchip\" data-t=\"white\">White PDF</button></div>'
+    + '<button type=\"button\" class=\"ar-switch\" data-all=\"1\" role=\"switch\" aria-checked=\"true\"><span class=\"ar-sw-txt\"><b>Include every excited state</b><small>Adds the ground state and each excited configuration, solved self-consistently. A few seconds per state.</small></span><span class=\"ar-sw\" aria-hidden=\"true\"></span></button>'
+    + '<p class=\"em-hint\">Numbers and electron positions come from the solver, not from the view. Pictures use the render style that is on.</p>'
+    + '<div role=\"status\" aria-live=\"polite\" class=\"em-hint\"></div>';
+  host.appendChild(box);
+  const status = box.lastElementChild, say = t=>{ status.textContent = t; }, pdfBtn = box.querySelector('[data-f="pdf"]'), allBtn = box.querySelector('[data-all]'), pdfTxt = pdfBtn.querySelector('.ar-t');
+  function paintTheme(){ box.querySelectorAll('[data-t]').forEach(b=>{ const on = b.dataset.t === pdfTheme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  paintTheme();
+  let ready = null, busy = false, allStates = true;
+  const stale = ()=>{ ready = null; pdfTxt.textContent = 'PDF report'; };
+  box.addEventListener('click', async e=>{
+    const t = e.target.closest('[data-t]');
+    if(t){ e.stopPropagation(); pdfTheme = t.dataset.t; try{ localStorage.setItem(PDFK, pdfTheme); }catch(_){} paintTheme(); stale(); return; }
+    if(e.target.closest('[data-all]')){ e.stopPropagation(); allStates = !allStates; allBtn.setAttribute('aria-checked', String(allStates)); stale(); return; }
+    const b = e.target.closest('[data-f]'); if(!b || busy) return; e.stopPropagation();
+    const f = b.dataset.f;
+    if(f === 'pdf' && ready){ save(ready.name, ready.blob); say('Saved ' + ready.name); stale(); return; }   // phones: second tap shares the file built on the first
+    let d, shots = null;
+    try{ d = collect(); }catch(err){ console.warn('[Atom report]', err); say(err.message); return; }
+    busy = true; box.setAttribute('aria-busy','true'); b.classList.add('ar-active'); if(f === 'pdf') pdfTxt.textContent = 'Building…';
+    try{
+      if(allStates){ d.states = await collectStates(ELEMENT_BY_Z[state.Z], d.currentState, say); }
+      if(f === 'pdf'){ shots = await captureAll(ELEMENT_BY_Z[state.Z], d, say); if(!shots) throw new Error('Could not render the atom.'); }
+      say('Building the ' + (f === 'pdf' ? 'PDF report' : f.toUpperCase() + ' file') + '…'); await new Promise(r=>setTimeout(r, 30));
+      if(f === 'csv'){ const n = fname(d, '.csv'); save(n, new Blob([buildCsv(d)], { type:'text/csv;charset=utf-8' })); say('Downloaded ' + n); }
+      else if(f === 'json'){ const n = fname(d, '.json'); save(n, new Blob([buildJson(d)], { type:'application/json' })); say('Downloaded ' + n); }
+      else {
+        const blob = await buildPdf(d, shots, say), n = fname(d, '.pdf');
+        if(MOB){ ready = { name:n, blob }; pdfTxt.textContent = 'Save PDF'; say('Report ready. Tap Save PDF.'); setTimeout(()=>{ if(ready && ready.blob === blob) stale(); }, 60000); }
+        else { save(n, blob); say('Downloaded ' + n + ' (' + Math.round(blob.size/1024) + ' kB)'); stale(); }
+      }
+    }catch(err){ console.warn('[Atom report]', err); say('Export failed: ' + (err && err.message || err)); stale(); }
+    finally{ busy = false; box.removeAttribute('aria-busy'); b.classList.remove('ar-active'); if(shots) shots.forEach(s=>{ s.c.width = s.c.height = 0; }); if(d && d.states) d.states.forEach(z=>{ (z.shots || []).forEach(q=>{ q.c.width = q.c.height = 0; }); (z.orbShots || []).forEach(o=>o.shots.forEach(q=>{ q.c.width = q.c.height = 0; })); }); if(f !== 'pdf') pdfTxt.textContent = 'PDF report'; }
+  });
+  if(window.MutationObserver) new MutationObserver(()=>stale()).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+})();
 
 })();
 </script>
@@ -20002,6 +20885,25 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     return null;
   };
 
+  /* ───────────── universal context: one Physicist AI across every Quantum Atom page ─────────────
+     Each page saves a compact copy of its own APP STATE in this browser (same storage as the settings, never sent anywhere by itself);
+     whichever page is open adds the other page's last known state to the prompt, with its age, so the conversation keeps its context. */
+  var CTX_KEY = 'qai.ctx.v1', CTX_MAX_AGE = 12 * 3600 * 1000;
+  function ctxLoad() { try { return JSON.parse(localStorage.getItem(CTX_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function ctxSave(id, snap) {
+    try {
+      var c = ctxLoad(), s = {}; for (var k in snap) if (k !== 'otherPages' && k !== 'appLanguage') s[k] = snap[k];
+      var j = JSON.stringify(s); if (j.length > 3500) { delete s.emFieldOptions; delete s.lastReportMessage; j = JSON.stringify(s); }
+      if (j.length > 6000) return;
+      c[id] = { t: Date.now(), s: s }; localStorage.setItem(CTX_KEY, JSON.stringify(c));
+    } catch (e) { /* storage blocked or full: the AI simply has no cross-page memory */ }
+  }
+  function ctxOthers(id) {
+    var c = ctxLoad(), out = [], now = Date.now();
+    for (var k in c) { if (k === id || !c[k] || !c[k].s || now - c[k].t > CTX_MAX_AGE) continue; out.push({ page: c[k].s.page || k, lastSeenSecondsAgo: Math.round((now - c[k].t) / 1000), state: c[k].s }); }
+    if (out.length) out[0].note = 'Last known state of the other Quantum Atom page: it may be outdated, and its buttons are not available here.';
+    return out;
+  }
   var $ = function (id) { return document.getElementById(id); };
   var txt = function (id) { var n = $(id); return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
   var isDark = function () {
@@ -20086,6 +20988,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
         s.sceneOn = onNames({ antimatter: 'btn-antimatter', radio: 'btn-radio', excited: 'btn-excited', emfield: 'btn-emfield', grid: 'btn-grid', vac3d: 'btn-vac3d' });
         if (state.excited && state.excitedKey) s.excitedState = state.excitedKey;
         if (state.trueMode) { var ts = txt('true-status'); if (ts) s.trueModeStatus = ts.slice(0, 200); }
+        if (state.trueMode && !QAI.tracking) { try { var ri = root.QA_REPORT_INFO && root.QA_REPORT_INFO(); if (ri) { for (var rk in ri) if (ri[rk] !== null && ri[rk] !== undefined) s[rk] = ri[rk]; } } catch (e2) { /* never break the chat */ } }
         var sc = scaleLine(); if (sc) s.scaleReadout = sc;
         s.cloud = { quality: txt('q-val'), density: txt('dens-val'), zoom: txt('zoom-val') };
         if (s.lens === 'Photon') { var pe = document.querySelector('#photon-panel .on, #photon-panel [aria-pressed="true"], #photon-panel .active'); if (pe) s.photonScene = labelOf(pe, ''); }
@@ -20095,9 +20998,10 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     catalog: function () {
       var els = (typeof ELEMENTS !== 'undefined') ? 'all ' + ELEMENTS.length + ' by symbol, e.g. Fe, Og' : 'by symbol';
       var tg = availNames(SIM_TOGGLES).join('|') || 'none right now';
-      return 'Elements: ' + els + '.\nAction buttons on this page: [[element:Fe]], [[lens:atoms|4d|nd|photon|entangle]], [[dim:3 to 10]] (switches to N-D with that many dimensions), [[panel:explore|data]], ' +
+      return 'Elements: ' + els + '.\nAction buttons on this page: [[element:Fe]], [[lens:atoms|4d|nd|photon|entangle|paths]], [[dim:3 to 10]] (switches to N-D with that many dimensions), [[panel:explore|data]], ' +
         '[[toggle:' + tg + ']] (only the toggles named here exist right now; a toggle that is not listed cannot be pressed, for example IR needs Hyper realistic, Radioactive needs a radioactive element, 4D-only controls need the 4D or N-D lens), ' +
-        '[[tool:dive|reset]], [[go:nucleus|home]] (write one id, e.g. [[toggle:true]]).';
+        '[[tool:dive|reset]], [[go:nucleus|home]] (write one id, e.g. [[toggle:true]]).\n' +
+        'Nucleus Explorer functions (other page, not pressable from here; move there first with [[go:nucleus]]): render toggles holo|volumetric|hyper|ir|true, scene toggles antimatter|radio|vac3d, zoom in|out|fit, dive to Planck, reset.';
     },
     resolve: function (kind, id) {
       id = String(id).trim(); var k = lowerFirst(id);
@@ -20155,7 +21059,8 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     },
     catalog: function () {
       var tg = availNames(NUC_TOGGLES).join('|') || 'none right now';
-      return 'Elements: all by symbol, e.g. U, Pb.\nAction buttons on this page: [[element:U]], [[toggle:' + tg + ']] (only the toggles named here exist right now; IR needs Hyper realistic), [[zoom:in|out|fit]], [[tool:dive|reset]], [[go:simulator|home]] (write one id, e.g. [[zoom:fit]]).';
+      return 'Elements: all by symbol, e.g. U, Pb.\nAction buttons on this page: [[element:U]], [[toggle:' + tg + ']] (only the toggles named here exist right now; IR needs Hyper realistic), [[zoom:in|out|fit]], [[tool:dive|reset]], [[go:simulator|home]] (write one id, e.g. [[zoom:fit]]).\n' +
+        'Atom Simulator functions (other page, not pressable from here; move there first with [[go:simulator]]): lenses atoms|4d|nd|photon|entangle|paths, render styles realimage|smooth|ultra|surface|hard|volumetric|hyper|ir|true, scene toggles antimatter|radio|excited|emfield|grid|vac3d, Atom report (PDF, CSV, JSON), compute backend with excited-state methods, EM field options.';
     },
     resolve: function (kind, id) {
       id = String(id).trim(); var k = lowerFirst(id);
@@ -20206,9 +21111,13 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "ABOUT THE APP",
     "- Quantum Atom 2.0 (by Md. Shaikhul Hadis Nazat) is a free app that runs entirely in the browser: no account, no install. Pages: the landing page, the Atom Simulator (simulation.html), the Nucleus Explorer (nucleus_explorer.html) and one page per element. Two looks: Ember (orange) and Glass (blue), switched with the theme button in the top bar. Everything is English.",
     "- Atom Simulator: all 118 elements as electron-probability clouds (|ψ|² point clouds, not orbits): s = spheres, p = dumbbells, d = cloverleaves and rings. Left panel: EXPLORE (lens chips, search, element grid) and DATA (atomic data, electron configuration, neighbours). Search matches name, symbol, number or group; / focuses it, the arrow keys step through elements, R picks a random one. Deep links work: simulation.html#el=Fe.",
-    "- Lens chips under EXPLORE: ATOMS (the 3D atom); 4D (the atom in spacetime: x, y, z plus time, shown as DISCRETE snapshots or as a CONTINUOUS worldtube); N-D (a slider from 3D to 10D; each axis beyond time is labelled; a visualisation exercise, not a claim that space has more dimensions); PHOTON (light in volumetric 3D: waves, wave packets, twisted light, atomic emission and more); ENTANGLE (type-II SPDC rings and Bell pairs). A MOLECULES chip exists in the code but is switched off in this build: there are no molecules, so never offer them.",
+    "- Lens chips under EXPLORE: ATOMS (the 3D atom); 4D (the atom in spacetime: x, y, z plus time, shown as DISCRETE snapshots or as a CONTINUOUS worldtube); N-D (a slider from 3D to 10D; each axis beyond time is labelled; a visualisation exercise, not a claim that space has more dimensions); PHOTON (light in volumetric 3D: waves, wave packets, twisted light, atomic emission and more); ENTANGLE (type-II SPDC rings and Bell pairs); PATHS (quantum paths: one particle and every Feynman path from A to B, with the exact propagator, the sum over histories). A MOLECULES chip exists in the code but is switched off in this build: there are no molecules, so never offer them.",
     "- TOOLS panel, Render style (one look at a time; the app handles conflicts): Real image mode (photo-like glow, with colour types Ember, Brand, Page theme, Warm, Red, Classic, Radial, Angular, Shell); Smooth orbitals; Ultra mode (mesh, high fidelity); Surface mode (orbital surfaces); Hard mode (smooth closed heat-map surfaces, with reveal looks such as Solid, Cutaway, Half and Glass, layer chips, a Shells shown slider and colour themes); Volumetric mode (volume-style render); Hyper realistic (photographic look: white background, dark blurry clouds with halos); IR mode (infrared look, only on top of Hyper realistic); True mode.",
     "- True mode: real orbital shapes from Hartree–Fock |ψ|² instead of stylised ones, in every render style. Options include which orbitals to show, the orbital basis (real m_l or jj), how open shells are treated (one Hund determinant or other choices), colour by orbital or by shell, brightness, a cutaway section and a density curve (brightness ∝ (|ψ|²)^γ: lower γ reveals faint outer shells, γ = 1 is the exact linear |ψ|²). An optional compute backend (the person's own server, off by default) can handle the heavy many-body stage. Say what the on-screen status line reports instead of guessing.",
+    "- Atom report (bottom of the True mode panel): PDF (dark or white), CSV or JSON of the atom as actually computed. It holds the state on screen in full (summary, four fixed-camera pictures, radial distribution D(r) = r² Σ occ·R², subshells, orbitals with r50/r90/r99, term levels, spin–orbit splitting, notices) and, with Include every excited state on, the ground state and every excited configuration the app offers, each with pictures, its own tables, radial curve and seeded electron positions. Numbers never depend on camera, zoom or render style; only the PDF pictures use the render style that is on. Excited-state ΔE and wavelength there are orbital-energy differences ε(to, excited SCF) − ε(from, ground SCF): estimates, not measured lines. It needs True mode, a single atom in the 3D view and a finished calculation, otherwise it says why.",
+    "- Compute backend and excited-state method (True mode, off by default; the person's own server, never ours): it takes over the heavy many-body stage. With an excited state shown, one method can be chosen: MP2, Delta-SCF, Delta-CCSD, CASSCF or TDDFT; the choice is sent with the state and each choice is a separate cached calculation. The backend must say which method it really used, and the app refuses replies that are malformed, physically implausible, or that solved the wrong state (for example the ground state for an excited request); a reply that does not name its state is accepted but marked unconfirmed. If the backend fails or times out the app falls back to its local second-order theory and says so. Each state in the report has a Calculation row (backend, in-browser or local fallback; method asked for versus method reported), total and correlation energy, the spin S and M_S if the backend reported them, selected-CI details (determinants, share captured, converged or not), the share of each subshell drawn from the correlated density, and, when the ground and excited state both came from the backend, an excitation energy from the two total energies (a negative value means the excited calculation collapsed below the ground state: do not trust it). Take the live facts from APP STATE, never guess which method or source was used, and never ask for or repeat the person's key or server address (the report contains neither).",
+    "- EM field (Scene toggle) and the report: options are E and/or B, source (total, nucleus, electrons), colour scale (absolute or auto), line brightness (lift weak lines or exact strength), line spacing (equal flux or even), field map (off or a slice x–z, y–z, x–y showing |E| or |B|), electron spin (auto, high, low), spin axis (auto, ±z, +x, +y) and an applied outside field in tesla. The field is drawn from the state on screen only, from the same orbitals as the cloud (backend-correlated when the backend answered). Spin comes from the backend when it reported one, from the occupations when the backend only derived it, or is assumed Hund high spin; nuclear moments and the diamagnetic current are included when they exist. The report lists these options and the description of the state the field was drawn from.",
+    "- One Physicist AI across the whole app: the Atom Simulator and the Nucleus Explorer share the same you, the same knowledge, the same settings and (when the person keeps history) the same chats. APP STATE may contain otherPages: the last known state of the other page (element or nucleus, modes, and in the simulator the calculation, backend and EM facts) with how many seconds ago it was seen. Use it to keep context when the person moves between pages (they were on Fe in the simulator and now open the nucleus), say it may be outdated when it matters, and offer buttons only for the page that is open now, with [[go:simulator]] or [[go:nucleus]] to move. The Atom report, the compute backend and its excited-state methods, and the EM field belong to the Atom Simulator: on the Nucleus Explorer explain them from this knowledge and offer [[go:simulator]] to use them.",
     "- TOOLS panel, Scene: Antimatter (mirror palette; antimatter has the same orbital physics), Radioactive mode (radioactive elements only; decay data from ENSDF, with a decay chain that can hand the view over to the daughter nucleus), Excited state (an electron jumps; pickers for the excited state and the landing orbital), EM field (electric and magnetic field lines, a strength map slice, electron spin and an applied outside field), Cartesian grid. In 4D and N-D there are also Time flowing, Motion blur and Time speed.",
     "- TOOLS panel, Scale: Dive to Planck flies from the atom through the nucleus and quarks down to the Planck length (about 1.6×10⁻³⁵ m) with a live scale readout; 3D vacuum switches the vacuum view between a 2D picture and a 3D flight. View (Cloud & zoom): Quality (AUTO, ECO, LOW, MED, HIGH, ULTRA), cloud density, jitter, brightness with a centre glare limiter, zoom, FIT and RESET. Reset view re-centres the model.",
     "- Nucleus Explorer: the selected element's real nucleus as a live 3D cluster of its actual protons and neutrons. Radius: measured rms charge radii where they exist (many hundreds of nuclei), otherwise r₀·A^(1/3) with r₀ = 1.2 fm. Shape: spherical for closed-shell nuclei, prolate for mid-shell rare earths and actinides, pear-shaped near ²²⁴Ra, from β₂ and β₃ values; isotopes without data are drawn round, which means no data, not a claim. Binding energy: measured values for the lightest nuclei, the Bethe–Weizsäcker formula otherwise (unreliable below A ≈ 20). Magic numbers 2, 8, 20, 28, 50, 82, 126. Zoom in through nucleons to up and down quarks (u +⅔e, d −⅓e) with gluon flux, and on down to the Planck length.",
@@ -20310,7 +21219,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   var HEAD_RE = /^[A-Z][A-Z :,()'\-]{3,}/;
   var ALWAYS_RE = /^(SECURITY AND CONFIDENTIALITY|THINKING LIKE A PHYSICIST|SCOPE|PERSONALITY|DATA AND THE WEB|HOW TO ANSWER|ACTIONS)/;
   var GROUPS = { app: /^(ABOUT THE APP|YOUR ABILITIES|GUIDE)/, viz: /^(GRAPHS AND VISUALS|PLOTS)/ };
-  var APP_RE = /\b(app|simulator|application|buttons?|panels?|menus?|toggles?|turn (?:it )?(?:on|off)|enable|disable|settings?|true mode|hyper|real image|smooth|ultra|surface|hard mode|volumetric|holo|\bIR\b|infrared|antimatter|radioactive|excited|em field|field lines|grid|4d|n-?d|dimension|photon|entangle|bell|chsh|dive|planck|vacuum|nucleus explorer|quality|density|jitter|theme|glass|ember|click|tap|where (?:is|do|can|are)|how (?:do|can|would|should|to) (?:i|you|we)|how to|navigate|explore|data tab|features?|can you (?:see|change|open|control)|what (?:can|does) (?:this|the) (?:app|button|mode))\b/i;
+  var APP_RE = /\b(app|simulator|application|buttons?|panels?|menus?|toggles?|turn (?:it )?(?:on|off)|enable|disable|settings?|reports?|pdf|csv|json|export|backends?|mp2|ccsd|casscf|tddft|delta-?scf|many-body|correlation|true mode|hyper|real image|smooth|ultra|surface|hard mode|volumetric|holo|\bIR\b|infrared|antimatter|radioactive|excited|em field|field lines|grid|4d|n-?d|dimension|photon|entangle|bell|chsh|dive|planck|vacuum|nucleus explorer|quality|density|jitter|theme|glass|ember|click|tap|where (?:is|do|can|are)|how (?:do|can|would|should|to) (?:i|you|we)|how to|navigate|explore|data tab|features?|can you (?:see|change|open|control)|what (?:can|does) (?:this|the) (?:app|button|mode))\b/i;
   var VIZ_RE = /\b(plots?|plotted|plotting|graphs?|charts?|draw|sketch|diagrams?|visuali[sz](?:e|ation)s?|curves?|surfaces?|contours?|streamlines?|vector field|sliders?|animate|animation|parametric|illustrate|heat ?maps?|isosurfaces?)\b/i;
   var NAV_RE = /\b(show me|take me|go to|open|switch to|compare|jump to|link|button|where)\b/i;
   function litePlan(f, state) {
@@ -20345,6 +21254,13 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     return '\n\nLITE MODE (this message only)\n- To save the person\'s tokens these parts of your manual are not loaded now: ' + miss.join('; ') + '. Answer everything else normally and in full; quality of the physics must not drop.\n' +
       '- Do not write plot or choices code blocks' + (p.cat ? '' : ' and do not write [[tags]]') + ' when their section is missing. If the person clearly needs a missing part (a graph, how to use a feature, a button), say so in one short sentence and ask them to repeat the request with a word like "plot" or "how do I" (or to switch the panel to Ultra). Never invent app features, buttons or plot syntax from memory.';
   }
+  function track(full) {
+    try { var p = QAI.page(); if (!p || !p.id) return; QAI.tracking = !full; var s = p.snapshot(); QAI.tracking = false; ctxSave(p.id, s); } catch (e) { QAI.tracking = false; }
+  }
+  setTimeout(function () { track(false); }, 2500);
+  setInterval(function () { if (!document.hidden) track(false); }, 8000);
+  window.addEventListener('pagehide', function () { track(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) track(true); });
   QAI.knowledge = {
     secretText: secretText,
     buildSystem: function (flags) {
@@ -20353,6 +21269,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
       try { cat = page && page.catalog() || ''; } catch (e) { cat = ''; }
       var lang = '';
       try { lang = root.QA_I18N && QA_I18N.getLang ? QA_I18N.getLang() : (navigator.language || 'en'); } catch (e) {}
+      try { var pid = page && page.id; if (pid) { ctxSave(pid, state); var oth = ctxOthers(pid); if (oth.length) state.otherPages = oth; } } catch (e) {}
       state.appLanguage = lang || 'en';
       try { var lm = root.QA_I18N && QA_I18N.meta ? QA_I18N.meta(lang) : null; if (lm && lm.name) state.appLanguage += ' (' + lm.name + (lm.native && lm.native !== lm.name ? ', ' + lm.native : '') + ')'; } catch (e) {}
       var gate = flags && flags.gate, extra = '';
@@ -24621,5 +25538,344 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<style id="qa-ui-fix">
+/* ============================================================
+   UI polish v4: Atom report block, Real-image-look controls, colour picker.
+   Uses only the app's own tokens (--g-line, --cx, --r-ctl ...) so it follows Glass and Ember.
+   ============================================================ */
+
+/* ---------- Atom report ---------- */
+html:root #toolbar #atom-report{display:flex;flex-direction:column;gap:12px;margin:0;padding:4px 0 0}
+html:root #toolbar #atom-report>.clabel{margin:0}
+#atom-report .ar-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-family:var(--mono);font-weight:400;font-size:.66rem;letter-spacing:.04em;text-transform:none;color:var(--cx3);background:var(--cx-08);border:1px solid var(--cx-18);white-space:nowrap}
+#atom-report .ar-sub{display:block;margin:0 0 -4px;font-family:var(--display);font-weight:700;font-size:var(--fs-label,.68rem);letter-spacing:.18em;line-height:1.3;color:var(--mid);text-transform:uppercase}
+#atom-report .ar-export{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html:root #toolbar #atom-report .ar-fmt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:auto;min-height:66px;padding:10px 4px 9px;border-radius:var(--r-card,13px);border:1px solid var(--g-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--hi);cursor:pointer;
+  font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;font-weight:600;letter-spacing:.01em;line-height:1.15;text-align:center;white-space:nowrap;
+  transition:background .18s var(--ease,ease),border-color .18s var(--ease,ease),transform .12s var(--ease,ease),opacity .18s}
+#atom-report .ar-fmt svg{width:20px;height:20px;flex:none;color:var(--cx2)}
+#atom-report .ar-fmt .ar-t{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#atom-report .ar-fmt[data-f="pdf"]{border-color:var(--cx-40);background:linear-gradient(180deg,var(--cx-18),var(--cx-08))}
+@media(hover:hover){#atom-report .ar-fmt:hover{border-color:var(--cx-40);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05))}}
+#atom-report .ar-fmt:active{transform:scale(.96)}
+#atom-report[aria-busy="true"] .ar-fmt{opacity:.5;pointer-events:none}
+#atom-report[aria-busy="true"] .ar-fmt.ar-active{opacity:1}
+html:root #toolbar #atom-report .em-seg{margin:0}
+#atom-report .ar-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;width:100%;margin:0;padding:12px 14px;min-height:60px;text-align:left;cursor:pointer;
+  border-radius:var(--r-card,13px);border:1px solid var(--g-line-soft);background:rgba(255,255,255,.04);color:var(--hi);font:inherit;
+  transition:background .18s var(--ease,ease),border-color .18s var(--ease,ease)}
+#atom-report .ar-switch[aria-checked="true"]{border-color:var(--cx-40);background:linear-gradient(160deg,var(--cx-18),var(--cx-08))}
+#atom-report .ar-switch .ar-sw-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+#atom-report .ar-switch b{font-family:var(--prose,var(--sf,system-ui));font-size:.82rem;font-weight:600;letter-spacing:.01em;line-height:1.25;color:var(--hi)}
+#atom-report .ar-switch small{font-family:var(--prose,var(--sf,system-ui));font-size:.7rem;line-height:1.4;letter-spacing:.02em;color:var(--lo)}
+#atom-report .ar-sw{position:relative;flex:none;width:46px;height:28px;border-radius:999px;background:rgba(120,120,128,.36);transition:background .22s}
+#atom-report .ar-sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#atom-report .ar-switch[aria-checked="true"] .ar-sw{background:var(--cx-btn,var(--cx));box-shadow:var(--glow-sm,none)}
+#atom-report .ar-switch[aria-checked="true"] .ar-sw::after{transform:translateX(18px)}
+#atom-report .ar-switch:active .ar-sw::after{width:28px}
+#atom-report .ar-switch[aria-checked="true"]:active .ar-sw::after{transform:translateX(14px)}
+html:root #toolbar #atom-report .em-hint{margin:0 2px}
+#atom-report [role="status"]:empty{display:none}
+#atom-report [role="status"]{padding:8px 12px;border-radius:10px;background:var(--g-well);border:1px solid var(--g-line-soft);color:var(--mid);overflow-wrap:anywhere}
+
+/* ---------- Real image look ---------- */
+html:root #pg-body .pg-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 0}
+html:root #pg-body .pg-toggles .cbtn.wide{flex:none;width:100%;min-width:0;height:40px;padding:0 8px;font-size:.66rem;letter-spacing:.12em}
+html:root #pg-body .pg-colour{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0}
+html:root #pg-body .pg-colour .clabel{flex:1 1 auto;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root #pg-body .pg-colour #pg-color,html:root #pg-body .pg-colour #pg-auto{height:44px;border-radius:var(--r-ctl,10px)}
+html:root #pg-body #pg-color{display:inline-flex;flex:none;align-items:center;gap:8px;width:auto;min-width:0;padding:0 10px 0 7px;border:1px solid var(--g-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--hi);cursor:pointer;
+  transition:border-color .18s var(--ease,ease),transform .12s var(--ease,ease)}
+@media(hover:hover){html:root #pg-body #pg-color:hover{border-color:var(--cx-40)}}
+html:root #pg-body #pg-color:active{transform:scale(.97)}
+#pg-color .pg-chip{flex:none;width:28px;height:28px;border-radius:8px;background:var(--pg-c,#ff5a1f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 10px -2px var(--pg-c,#ff5a1f)}
+#pg-color .pg-hex{font-family:var(--mono);font-size:.72rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--mid);min-width:3.4em;text-align:left}
+#pg-color[data-auto="1"] .pg-chip{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+html:root #pg-body #pg-auto{flex:none;min-width:64px;padding:0 12px}
+@media(pointer:fine){html:root #pg-body .pg-colour #pg-color,html:root #pg-body .pg-colour #pg-auto{height:38px}#pg-color .pg-chip{width:24px;height:24px;border-radius:7px}}
+html:root #pg-body .pg-reset-all{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:none;width:100%;height:auto;min-height:52px;margin-top:10px;padding:9px 12px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;text-align:center}
+.pg-reset-all .t{font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--hi)}
+.pg-reset-all .s{font-family:var(--prose,var(--sf,system-ui));font-weight:400;font-size:.68rem;letter-spacing:.02em;text-transform:none;color:var(--lo)}
+
+/* ---------- Colour picker ---------- */
+.qacp{position:fixed;inset:0;z-index:400;display:none;-webkit-tap-highlight-color:transparent}
+.qacp.open{display:block}
+.qacp-scrim{position:absolute;inset:0;background:rgba(0,0,0,.18)}
+.qacp-sheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-height:min(80dvh,600px);overflow-y:auto;overscroll-behavior:contain;
+  padding:6px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;
+  background:#1c1c1f;border:1px solid var(--g-line);border-bottom:0;box-shadow:0 -14px 48px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);
+  color:var(--hi);font-family:var(--prose,var(--sf,system-ui));outline:none;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.qacp.open .qacp-sheet{transform:none}
+html[data-theme="ember"] .qacp-sheet{background:#170e09}
+.qacp [hidden]{display:none!important}
+.qacp.drag .qacp-sheet{transition:none}
+@media(min-width:901px){
+  .qacp-scrim{background:transparent}
+  .qacp-sheet{left:auto;right:calc(var(--inset-r,320px) + 8px);bottom:16px;width:340px;max-height:calc(100dvh - 32px);border-radius:var(--r-panel,18px);border-bottom:1px solid var(--g-line);padding-bottom:16px;transform:translateY(12px) scale(.98);opacity:0;transition:transform .2s var(--ease,ease),opacity .2s}
+  .qacp.open .qacp-sheet{transform:none;opacity:1}
+}
+.qacp-grab{flex:none;display:flex;justify-content:center;padding:8px 0 2px;margin:0 -16px;cursor:grab;touch-action:none}
+.qacp-grab::before{content:"";width:38px;height:5px;border-radius:999px;background:rgba(255,255,255,.28)}
+@media(min-width:901px){.qacp-grab{display:none}.qacp-sheet{padding-top:16px}}
+.qacp-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qacp-head h2{margin:0;font-family:var(--display);font-weight:700;font-size:.84rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hi)}
+.qacp-cmp{display:flex;flex:none;width:92px;height:32px;border-radius:10px;overflow:hidden;border:1px solid var(--g-line);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.qacp-cmp i{flex:1;display:block}
+.qacp-sv{position:relative;flex:none;height:clamp(110px,18dvh,160px);border-radius:14px;cursor:crosshair;touch-action:none;outline:none;border:1px solid var(--g-line);
+  background:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,hsl(var(--h,20),100%,50%))}
+.qacp-hue{position:relative;flex:none;height:30px;border-radius:999px;cursor:pointer;touch-action:none;outline:none;border:1px solid var(--g-line);
+  background:linear-gradient(to right,#f00 0%,#ff0 16.66%,#0f0 33.33%,#0ff 50%,#00f 66.66%,#f0f 83.33%,#f00 100%)}
+.qacp-thumb{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;background:var(--c,#fff);box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.25);pointer-events:none;transition:transform .12s}
+.qacp-hue .qacp-thumb{top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;background:hsl(var(--h,20),100%,50%)}
+.qacp-sv:focus-visible,.qacp-hue:focus-visible{box-shadow:0 0 0 3px var(--cx-40)}
+.qacp.dragging-sv .qacp-sv .qacp-thumb,.qacp.dragging-hue .qacp-hue .qacp-thumb{transform:scale(1.18)}
+.qacp-fields{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:8px}
+.qacp-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-family:var(--display);font-weight:700;font-size:.58rem;letter-spacing:.16em;color:var(--lo);text-transform:uppercase}
+.qacp-fields input{width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--g-line);background:rgba(0,0,0,.35);color:var(--hi);
+  font-family:var(--mono);font-size:.86rem;letter-spacing:.03em;text-align:center;outline:none;-moz-appearance:textfield;appearance:textfield;text-transform:uppercase}
+.qacp-fields input::-webkit-inner-spin-button,.qacp-fields input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qacp-fields input:focus{border-color:var(--cx2);box-shadow:0 0 0 3px var(--cx-18)}
+.qacp-fields input[aria-invalid="true"]{border-color:#ff5d6c;box-shadow:0 0 0 3px rgba(255,93,108,.2)}
+.qacp-sec{display:flex;flex-direction:column;gap:6px}
+.qacp-lab{display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-weight:700;font-size:var(--fs-label,.68rem);letter-spacing:.18em;color:var(--mid);text-transform:uppercase}
+.qacp-lab button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--g-line);background:rgba(255,255,255,.05);color:var(--mid);font:600 .66rem var(--prose,system-ui);letter-spacing:.04em;text-transform:none;cursor:pointer}
+.qacp-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.qacp-grid button{position:relative;display:flex;align-items:center;justify-content:center;height:40px;padding:0;border:0;background:none;cursor:pointer;border-radius:10px}
+.qacp-grid button i{display:block;width:28px;height:28px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:transform .12s}
+.qacp-grid button:active i{transform:scale(.88)}
+.qacp-grid button[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--g-surface-solid,#1c1c1e),0 0 0 4px #fff}
+.qacp-grid button:focus-visible{outline:2px solid var(--cx2);outline-offset:-2px}
+.qacp-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:2px}
+.qacp-actions button{height:48px;border-radius:var(--r-ctl,12px);border:1px solid var(--g-line);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));color:var(--hi);font-family:var(--display);font-weight:700;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:transform .12s,border-color .18s}
+.qacp-actions button:active{transform:scale(.97)}
+.qacp-actions .primary{border-color:transparent;background:linear-gradient(135deg,var(--cx),var(--cx2));box-shadow:0 3px 14px var(--cx-40)}
+html[data-theme="glass"] .qacp-actions .primary{background:var(--cx-btn);box-shadow:var(--glow-sm)}
+.qacp button:focus-visible{outline:2px solid var(--cx2);outline-offset:2px}
+html[data-theme="glass"] .qacp-head h2,html[data-theme="glass"] .qacp-lab{font-size:.82rem;font-weight:600}
+html[data-theme="glass"] .qacp-fields label{font-size:.7rem;font-weight:600}
+html[data-theme="glass"] .qacp-actions button{font-size:.84rem;font-weight:600}
+@media(prefers-reduced-motion:reduce){.qacp-sheet,.qacp-thumb,.qacp-grid button i{transition:none!important}}
+@media(max-height:620px) and (max-width:900px){.qacp-sv{height:100px}.qacp-sheet{gap:10px}}
+</style>
+
+<script id="qa-colour-picker">
+/* Colour picker: themed replacement for the browser's native <input type=color> dialog.
+   QAColourPicker.open({ title, value:'#rrggbb', opener, onChange(hex), onApply(hex), onCancel() })
+   - onChange fires live (one call per frame at most) so the picture updates while dragging.
+   - Cancel / Esc / tapping outside / swiping the sheet down call onCancel; the caller restores its old value. */
+(function(){
+  'use strict';
+  var PRESETS = ['#ff5a1f','#ffb000','#ffe94d','#5dff8a','#4de1ff','#0a84ff','#d36bff','#ffffff'];
+  var RK = 'qa-cp-recent', root = null, ui = {}, cur = null;
+
+  function clamp(x, a, b){ return x < a ? a : x > b ? b : x; }
+  function hex2rgb(h){ var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgb2hex(r, g, b){ return '#' + [r, g, b].map(function(v){ return ('0' + Math.round(clamp(v, 0, 255)).toString(16)).slice(-2); }).join(''); }
+  function hsv2rgb(h, s, v){
+    var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0;
+    if(h < 60){ r = c; g = x; } else if(h < 120){ r = x; g = c; } else if(h < 180){ g = c; b = x; }
+    else if(h < 240){ g = x; b = c; } else if(h < 300){ r = x; b = c; } else { r = c; b = x; }
+    return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+  }
+  function rgb2hsv(r, g, b){
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if(d){ if(mx === r) h = 60 * (((g - b) / d + 6) % 6); else if(mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4); }
+    return [h, mx ? d / mx : 0, mx];
+  }
+  function parseHex(t){
+    t = String(t).trim().replace(/^#/, '').toLowerCase();
+    if(/^[0-9a-f]{3}$/.test(t)) t = t.replace(/./g, '$&$&');
+    return /^[0-9a-f]{6}$/.test(t) ? '#' + t : null;
+  }
+  function recent(){ try{ var a = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(a) ? a.filter(parseHex).slice(0, 8) : []; }catch(e){ return []; } }
+  function remember(hex){ try{ var a = recent().filter(function(x){ return x !== hex; }); a.unshift(hex); localStorage.setItem(RK, JSON.stringify(a.slice(0, 8))); }catch(e){} }
+  function forget(){ try{ localStorage.removeItem(RK); }catch(e){} }
+
+  function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; }
+
+  function build(){
+    root = el('div', 'qacp');
+    root.innerHTML =
+      '<div class="qacp-scrim"></div>' +
+      '<div class="qacp-sheet" role="dialog" aria-modal="true" aria-labelledby="qacp-title" tabindex="-1">' +
+        '<div class="qacp-grab" aria-hidden="true"></div>' +
+        '<div class="qacp-head"><h2 id="qacp-title">Colour</h2><div class="qacp-cmp" aria-hidden="true"><i class="old"></i><i class="new"></i></div></div>' +
+        '<div class="qacp-sv" role="slider" tabindex="0" aria-label="Saturation and brightness"><div class="qacp-thumb"></div></div>' +
+        '<div class="qacp-hue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360"><div class="qacp-thumb"></div></div>' +
+        '<div class="qacp-fields">' +
+          '<label>Hex<input class="hx" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" aria-label="Hex colour"></label>' +
+          '<label>R<input class="r" type="number" inputmode="numeric" min="0" max="255" aria-label="Red"></label>' +
+          '<label>G<input class="g" type="number" inputmode="numeric" min="0" max="255" aria-label="Green"></label>' +
+          '<label>B<input class="b" type="number" inputmode="numeric" min="0" max="255" aria-label="Blue"></label>' +
+        '</div>' +
+        '<div class="qacp-sec"><div class="qacp-lab"><span>Swatches</span><span class="dropper-slot"></span></div><div class="qacp-grid presets"></div></div>' +
+        '<div class="qacp-sec recent-sec" hidden><div class="qacp-lab"><span>Recent</span><button type="button" class="clear">Clear</button></div><div class="qacp-grid recents"></div></div>' +
+        '<div class="qacp-actions"><button type="button" class="cancel">Cancel</button><button type="button" class="primary apply">Apply</button></div>' +
+      '</div>';
+    document.body.appendChild(root);
+    var q = function(s){ return root.querySelector(s); };
+    ui = { sheet:q('.qacp-sheet'), grab:q('.qacp-grab'), title:q('#qacp-title'), sv:q('.qacp-sv'), svT:q('.qacp-sv .qacp-thumb'),
+      hue:q('.qacp-hue'), hueT:q('.qacp-hue .qacp-thumb'), hx:q('.hx'), r:q('.r'), g:q('.g'), b:q('.b'),
+      old:q('.qacp-cmp .old'), nw:q('.qacp-cmp .new'), presets:q('.presets'), recents:q('.recents'), recentSec:q('.recent-sec'),
+      dropper:q('.dropper-slot') };
+
+    /* the page's global handlers (tool sheets, gestures) must not see taps inside the dialog */
+    ['click', 'pointerdown'].forEach(function(t){ root.addEventListener(t, function(e){ e.stopPropagation(); }); });
+
+    q('.scrim, .qacp-scrim').addEventListener('click', function(){ close(true); });
+    q('.cancel').addEventListener('click', function(){ close(true); });
+    q('.apply').addEventListener('click', apply);
+    q('.clear').addEventListener('click', function(){ forget(); renderRecent(); });
+
+    drag(ui.sv, 'sv', function(x, y){ cur.s = x; cur.v = 1 - y; update('sv'); });
+    drag(ui.hue, 'hue', function(x){ cur.h = x * 360; update('hue'); });
+    ui.sv.addEventListener('keydown', function(e){
+      var st = e.shiftKey ? .1 : .01, k = e.key, used = true;
+      if(k === 'ArrowLeft') cur.s = clamp(cur.s - st, 0, 1); else if(k === 'ArrowRight') cur.s = clamp(cur.s + st, 0, 1);
+      else if(k === 'ArrowUp') cur.v = clamp(cur.v + st, 0, 1); else if(k === 'ArrowDown') cur.v = clamp(cur.v - st, 0, 1); else used = false;
+      if(used){ e.preventDefault(); update('sv'); }
+    });
+    ui.hue.addEventListener('keydown', function(e){
+      var st = e.shiftKey ? 15 : 1, k = e.key, used = true;
+      if(k === 'ArrowLeft' || k === 'ArrowDown') cur.h = clamp(cur.h - st, 0, 360); else if(k === 'ArrowRight' || k === 'ArrowUp') cur.h = clamp(cur.h + st, 0, 360);
+      else if(k === 'Home') cur.h = 0; else if(k === 'End') cur.h = 360; else used = false;
+      if(used){ e.preventDefault(); update('hue'); }
+    });
+
+    ui.hx.addEventListener('input', function(){
+      var h = parseHex(ui.hx.value), ok = !!h || !ui.hx.value.trim();
+      ui.hx.setAttribute('aria-invalid', String(!ok));
+      if(h) setHex(h, 'hex');
+    });
+    ui.hx.addEventListener('blur', function(){ ui.hx.setAttribute('aria-invalid', 'false'); sync(); });
+    ui.hx.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ui.hx.blur(); } });
+    ['r', 'g', 'b'].forEach(function(k){
+      ui[k].addEventListener('input', function(){
+        if(ui[k].value === '') return;
+        var v = [ui.r.value, ui.g.value, ui.b.value].map(function(x){ return clamp(parseInt(x, 10) || 0, 0, 255); });
+        setHex(rgb2hex(v[0], v[1], v[2]), 'rgb');
+      });
+      ui[k].addEventListener('blur', sync);
+      ui[k].addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ui[k].blur(); } });
+    });
+
+    PRESETS.forEach(function(h){ ui.presets.appendChild(swatch(h)); });
+    if(window.EyeDropper){
+      var d = el('button', null, 'Pick from screen'); d.type = 'button';
+      d.addEventListener('click', function(){
+        new window.EyeDropper().open().then(function(r){ var h = parseHex(r.sRGBHex); if(h) setHex(h, 'dropper'); }).catch(function(){});
+      });
+      ui.dropper.appendChild(d);
+    }
+    ui.presets.addEventListener('click', onSwatch); ui.recents.addEventListener('click', onSwatch);
+
+    /* swipe the grab handle down to dismiss (phones) */
+    var gy = null, gid = null;
+    ui.grab.addEventListener('pointerdown', function(e){ gy = e.clientY; gid = e.pointerId; ui.grab.setPointerCapture(gid); root.classList.add('drag'); });
+    ui.grab.addEventListener('pointermove', function(e){ if(gy == null || e.pointerId !== gid) return; ui.sheet.style.transform = 'translateY(' + Math.max(0, e.clientY - gy) + 'px)'; });
+    var gend = function(e){
+      if(gy == null || e.pointerId !== gid) return;
+      var dy = e.clientY - gy; gy = null; root.classList.remove('drag'); ui.sheet.style.transform = '';
+      if(dy > 90 && e.type === 'pointerup') close(true);
+    };
+    ui.grab.addEventListener('pointerup', gend); ui.grab.addEventListener('pointercancel', gend);
+
+    root.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.stopPropagation(); close(true); return; }
+      if(e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(ui.sheet.querySelectorAll('button,input,[tabindex="0"]'), function(n){ return !n.disabled && n.offsetParent !== null; });
+      if(!f.length) return;
+      var a = f[0], z = f[f.length - 1];
+      if(e.shiftKey && (document.activeElement === a || document.activeElement === ui.sheet)){ e.preventDefault(); z.focus(); }
+      else if(!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); }
+    });
+  }
+
+  function swatch(h){
+    var b = el('button', null, '<i></i>'); b.type = 'button'; b.dataset.c = h; b.setAttribute('aria-label', h.toUpperCase()); b.setAttribute('aria-pressed', 'false');
+    b.firstChild.style.setProperty('--sw', h); return b;
+  }
+  function onSwatch(e){ var b = e.target.closest('button[data-c]'); if(b) setHex(b.dataset.c, 'swatch'); }
+  function renderRecent(){
+    var r = recent(); ui.recents.textContent = '';
+    r.forEach(function(h){ ui.recents.appendChild(swatch(h)); });
+    ui.recentSec.hidden = !r.length; markSwatches();
+  }
+  function markSwatches(){
+    var h = hexNow();
+    root.querySelectorAll('.qacp-grid button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.c === h)); });
+  }
+
+  /* pointer-driven 1D/2D control; reports normalised x,y in 0..1 */
+  function drag(node, name, cb){
+    var id = null;
+    function at(e){ var r = node.getBoundingClientRect(); cb(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)); }
+    node.addEventListener('pointerdown', function(e){
+      if(e.button > 0) return;
+      id = e.pointerId; node.setPointerCapture(id); root.classList.add('dragging-' + name); node.focus({ preventScroll:true }); at(e); e.preventDefault();
+    });
+    node.addEventListener('pointermove', function(e){ if(id === e.pointerId) at(e); });
+    var end = function(e){ if(id !== e.pointerId) return; id = null; root.classList.remove('dragging-' + name); };
+    node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
+  }
+
+  function hexNow(){ var c = hsv2rgb(cur.h, cur.s, cur.v); return rgb2hex(c[0], c[1], c[2]); }
+  function setHex(h, src){
+    var c = hex2rgb(h), t = rgb2hsv(c[0], c[1], c[2]);
+    if(t[1] > 0 && t[2] > 0) cur.h = t[0];     /* grey and black carry no hue: keep the one on screen */
+    cur.s = t[1]; cur.v = t[2]; update(src);
+  }
+  var raf = 0, lastSent = null;
+  function update(src){
+    var c = hsv2rgb(cur.h, cur.s, cur.v), h = rgb2hex(c[0], c[1], c[2]);
+    root.style.setProperty('--h', cur.h.toFixed(1));
+    ui.sv.style.setProperty('--h', cur.h.toFixed(1)); ui.hue.style.setProperty('--h', cur.h.toFixed(1));
+    ui.svT.style.left = (cur.s * 100) + '%'; ui.svT.style.top = ((1 - cur.v) * 100) + '%'; ui.svT.style.setProperty('--c', h);
+    ui.hueT.style.left = (cur.h / 360 * 100) + '%';
+    ui.nw.style.background = h;
+    ui.sv.setAttribute('aria-valuenow', Math.round(cur.s * 100));
+    ui.sv.setAttribute('aria-valuetext', 'Saturation ' + Math.round(cur.s * 100) + '%, brightness ' + Math.round(cur.v * 100) + '%');
+    ui.hue.setAttribute('aria-valuenow', Math.round(cur.h)); ui.hue.setAttribute('aria-valuetext', Math.round(cur.h) + ' degrees');
+    if(src !== 'hex' && document.activeElement !== ui.hx){ ui.hx.value = h.toUpperCase(); ui.hx.setAttribute('aria-invalid', 'false'); }
+    if(src !== 'rgb'){ [ui.r, ui.g, ui.b].forEach(function(n, i){ if(document.activeElement !== n) n.value = Math.round(c[i]); }); }
+    markSwatches();
+    if(src !== 'open' && h !== lastSent && cur.onChange && !raf){ raf = requestAnimationFrame(function(){ raf = 0; var x = hexNow(); if(x !== lastSent){ lastSent = x; cur.onChange(x); } }); }
+  }
+  function sync(){ update('sync'); }
+
+  function apply(){
+    var h = hexNow(); lastSent = h; remember(h);
+    var cb = cur.onApply; finish(false); if(cb) cb(h);
+  }
+  function close(cancel){
+    if(!cur) return;
+    var cb = cur.onCancel; finish(true); if(cancel && cb) cb();
+  }
+  function finish(cancelled){
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+    var opener = cur.opener; cur = null; lastSent = null;
+    root.classList.remove('open', 'drag', 'dragging-sv', 'dragging-hue'); ui.sheet.style.transform = '';
+    root.setAttribute('aria-hidden', 'true');
+    if(opener && opener.focus) try{ opener.focus({ preventScroll:true }); }catch(e){}
+  }
+
+  function open(o){
+    if(!root) build();
+    if(cur) close(true);
+    var start = parseHex(o.value || '') || '#ff5a1f', c = hex2rgb(start), t = rgb2hsv(c[0], c[1], c[2]);
+    cur = { h:t[0], s:t[1], v:t[2], opener:o.opener || null, onChange:o.onChange, onApply:o.onApply, onCancel:o.onCancel };
+    lastSent = start;
+    ui.title.textContent = o.title || 'Colour'; ui.old.style.background = start;
+    renderRecent(); update('open');
+    root.removeAttribute('aria-hidden'); root.classList.add('open');
+    ui.sheet.focus({ preventScroll:true });
+  }
+  window.QAColourPicker = { open:open, close:function(){ close(true); }, isOpen:function(){ return !!cur; } };
+})();
+</script>
+
 </body>
 </html>
