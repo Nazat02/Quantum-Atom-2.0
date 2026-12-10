@@ -2965,7 +2965,7 @@ function rebuild(opts){
   current.marker = makeFocusMarker(); current.group.add(current.marker);   // added to the group so disposeGroup() frees it
   buildPions();                  // after the shimmer patch: pions are moved on the CPU, not by the vertex shader
   document.getElementById('lg-pion').style.display = current.pions ? '' : 'none';   // a lone proton has nothing to exchange
-  fitZ = state.trueMode ? current.nucRadius*2.5*Math.max(1, 1/Math.max(0.3, camera.aspect))   // True mode: the nucleus fills the view (limited by the shorter screen side)
+  fitZ = state.trueMode ? current.nucRadius*3.4*Math.max(1, 1/Math.max(0.3, camera.aspect))   // True mode: the whole nucleus (incl. its outer nucleons, shimmer and the focus ring) sits inside the view with a clear border, limited by the shorter screen side
                         : Math.max(current.nucleonR*9, current.nucRadius*7);
   if(keepView){
     camZ = clampZ(camZ);

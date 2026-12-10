@@ -10876,6 +10876,7 @@ function syncTrueUI(){
   const n = document.getElementById('true-4d');
   if(n) n.style.display = (state.fourD && state.volumetric) ? '' : 'none';
   TRUE_MODE.syncChips();
+  try{ syncHardUI(); }catch(e){}
 }
 
 let REPORT_INK = 1;   // report only: multiplies the Hyper realistic ink gain so the photographed clouds are dense and dark
@@ -12023,21 +12024,30 @@ toggleBtn('btn-realimage', on=>{ state.realImage = on; state.density = Q.mode!==
 toggleBtn('btn-grid', on=>{ state.cartesianGrid = on; gridGroup.visible = on; });
 toggleBtn('btn-smooth', on=>{ state.smooth = on; render(); });
 const STYLE_EXCL = { ultra:'btn-ultra', surface:'btn-surface', hard:'btn-hard', volumetric:'btn-volumetric' };   // mutually exclusive render styles
-/* Hard mode owns its colours, so Real Image mode is switched off and locked while Hard mode is on. */
+/* Mesh styles (Ultra, Surface, Hard) draw solid shells, not dots: Real image mode (photo glow of dots) and Smooth orbitals (soft blended dots) have nothing
+   to act on there, so both buttons are switched off and locked while any mesh style is on, with a note saying why. They come back with the point-cloud styles. */
+function lockToggle(btn, locked, short, why){
+  if(!btn) return;
+  btn.classList.toggle('disabled', locked); btn.setAttribute('aria-disabled', String(locked));
+  btn.title = locked ? why : '';
+  const td = btn.querySelector('.td');
+  if(td){ if(td.dataset.d===undefined) td.dataset.d = td.textContent; td.textContent = locked ? short : td.dataset.d; }
+}
 function syncHardUI(){
-  const hardOn = !!state.hard, ri = document.getElementById('btn-realimage');
+  const hardOn = !!state.hard, meshOn = !!(state.hard || state.ultra || state.surface);
+  let rayOn = false; try{ rayOn = !!(state.trueMode && state.volumetric && !state.fourD && TRUE_MODE.supported()); }catch(e){}   // True + Volumetric (3D): a ray-marched volume, no dots at all
   $('hard-picker').style.display = (hardOn && state.mode!=='molecule') ? '' : 'none';
-  if(!ri) return;
-  ri.classList.toggle('disabled', hardOn); ri.setAttribute('aria-disabled', String(hardOn));
-  ri.title = hardOn ? 'Real image mode is unavailable while Hard mode is on' : '';
-  const td = ri.querySelector('.td');
-  if(td){ if(td.dataset.d===undefined) td.dataset.d = td.textContent; td.textContent = hardOn ? 'Off while Hard mode is on' : td.dataset.d; }
+  const name = state.hard ? 'Hard' : state.ultra ? 'Ultra' : 'Surface';
+  const short = meshOn ? 'Off in ' + name + ' mode' : 'Off in True volume view';
+  const why = what => meshOn ? what + ' is unavailable while ' + name + ' mode is on (it only changes point clouds)' : what + ' is unavailable in the True volumetric view (it is ray-marched, not drawn as dots)';
+  lockToggle(document.getElementById('btn-realimage'), meshOn || rayOn, short, why('Real image mode'));
+  lockToggle(document.getElementById('btn-smooth'), meshOn || rayOn, short, why('Smooth orbitals'));
 }
 function styleToggle(key){
   toggleBtn(STYLE_EXCL[key], on=>{
     state[key] = on;
     if(on) Object.keys(STYLE_EXCL).forEach(k=>{ if(k!==key){ state[k] = false; $(STYLE_EXCL[k]).classList.remove('on'); } });
-    if(key==='hard' && on && state.realImage){   // deactivate Real Image mode
+    if((key==='hard' || key==='ultra' || key==='surface') && on && state.realImage){   // mesh styles: Real Image mode is switched off
       state.realImage = false; $('btn-realimage').classList.remove('on');
       if(Q.mode!=='custom') state.density = Q.densityFor();
       updateRainbowUI();
@@ -12047,6 +12057,7 @@ function styleToggle(key){
   });
 }
 Object.keys(STYLE_EXCL).forEach(styleToggle);
+setTimeout(()=>{ try{ syncHardUI(); }catch(e){} }, 0);   // restored / preset states: lock the toggles that have no effect in the active style
 toggleBtn('btn-true', on=>{ state.trueMode = on; syncTrueUI(); render(); });   // True mode: independent physics layer
 
 
@@ -12135,15 +12146,16 @@ let zoomDragging = false, lastZoomShown = '';
 const PG_DMIN = 0.25, PG_DMAX = 1000;   // Page theme density range, log slider
 const densToEl = d => isCloudDens() ? 1000*Math.log(Math.max(PG_DMIN,d)/PG_DMIN)/Math.log(PG_DMAX/PG_DMIN) : d;
 const densFromEl = () => { const v = parseFloat(densEl.value); return isCloudDens() ? PG_DMIN*Math.pow(PG_DMAX/PG_DMIN, v/1000) : v; };
+function rayVolumeOn(){ try{ return !!(state.trueMode && state.volumetric && !state.fourD && TRUE_MODE.supported()); }catch(e){ return false; } }   // True + Volumetric (3D): ray-marched volume, no dots
 function updateCtrlUI(){
-  const cloud = state.mode==='atom' && !state.ultra && !state.surface && !state.hard;
+  const cloud = state.mode==='atom' && !state.ultra && !state.surface && !state.hard && !rayVolumeOn();
   ctrlEl.classList.toggle('off-density', !cloud);
   densEl.disabled = !cloud;
   { const dl = isCloudDens(); densEl.min = dl?0:0.25; densEl.max = dl?1000:10; densEl.step = dl?1:0.05; }
   densEl.value = densToEl(state.density);
   { const pr = document.getElementById('pg-row'); if(pr) pr.style.display = isPageTheme() ? '' : 'none'; }
   densVal.textContent = state.density.toFixed(2)+'×';
-  if(!cloud) densNote.textContent = (state.ultra||state.surface||state.hard) ? 'Point clouds only (mesh modes use surfaces)' : 'Atom point clouds only';
+  if(!cloud) densNote.textContent = (state.ultra||state.surface||state.hard) ? 'Point clouds only (mesh modes use surfaces)' : rayVolumeOn() ? 'Point clouds only (the True volume view is ray-marched)' : 'Atom point clouds only';
   else if(state.densityScale < 0.999) densNote.textContent = 'Capped at '+Math.round(state.densityScale*100)+'% of requested (GPU budget)';
   else densNote.textContent = '';
 }
@@ -12314,7 +12326,7 @@ function updateRainbowUI(){
   rbVal.textContent = RAINBOW_TYPES[state.rainbow];
   rbBtns.forEach(b=>{ b.disabled = !state.realImage || !rbAllowed(b.dataset.rb); });
   $('rb-row').style.opacity = state.realImage ? '1' : '.55';
-  rbNote.textContent = state.hard ? 'Real Image is off in Hard mode — Hard uses its own gradient colours.' : !state.realImage ? 'Applies in Real Image Mode.' : ((state.ultra||state.surface) ? 'Mesh modes use one hue per shell.' : (state.mode!=='atom' ? 'Atom view only.' : RB_NOTES[state.rainbow]));
+  rbNote.textContent = state.hard ? 'Real Image is off in Hard mode — Hard uses its own gradient colours.' : (state.ultra||state.surface) ? 'Real Image is off in mesh modes — it only changes point clouds.' : !state.realImage ? 'Applies in Real Image Mode.' : ((state.ultra||state.surface) ? 'Mesh modes use one hue per shell.' : (state.mode!=='atom' ? 'Atom view only.' : RB_NOTES[state.rainbow]));
 }
 /* Ember is an orange gradient, so the blue theme does not offer it. The user's own choice is remembered
    and comes back with the orange theme. */
@@ -15600,14 +15612,25 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       BRU.uBrK.value = 1; JIT.uJit.value = 0; REPORT_INK = 1;   // the report never depends on the on-screen brightness master, jitter or zoom: same neutral start for every atom
       const fog0 = 0.012*16/Math.max(16, fitZ); scene.fog.density = fog0;
       if(frame !== false){
-        const Rg = cloudRadiusGeom();
-        if(Rg){ const m = white ? 0.70 : 0.80, t = Math.tan(camera.fov*Math.PI/360), z = Math.min(fitZ*3, Math.max(fitZ*0.12, Rg*Math.sqrt(1 + 1/((m*t)*(m*t)))));
-          setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); }
+        /* Framing is generous on purpose: the whole cloud (including its faint outer tail and the soft edge of every dot) must sit inside the picture with a clear
+           border, for small and for very large orbitals alike. The camera may pull back far past the live fit distance (big n, big atoms), and a final check on the real
+           pictures keeps pulling back until nothing reaches the frame edge. */
+        const Rg = cloudRadiusGeom(), ZMAX = fitZ*14, FOVT = Math.tan(camera.fov*Math.PI/360), CLR = 0.76, ZCLR = z=>{ setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); };
+        if(Rg){ const m = white ? 0.68 : 0.72, z = Math.min(ZMAX, Math.max(fitZ*0.12, Rg*1.04*Math.sqrt(1 + 1/((m*FOVT)*(m*FOVT))))); ZCLR(z); }
         else {
         let rMax = 0; const probe = [views[0]].concat(views.length > 2 ? [views[1], views[views.length - 1]] : views.slice(1));
         probe.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; });
-        if(rMax > 0.02){ const z = Math.min(fitZ*1.5, Math.max(fitZ*0.45, fitZ*rMax/0.80)); setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); }
+        if(rMax > 0.02) ZCLR(Math.min(ZMAX, Math.max(fitZ*0.45, fitZ*rMax/0.66)));
         }
+        /* verify on the actual pictures (first, middle and last pose): while the visible cloud reaches past CLR of the half-frame, step back */
+        try{
+          const chk = views.length > 2 ? [views[0], views[1], views[views.length - 1]] : views;
+          for(let it = 0; it < 6; it++){
+            let worst = 0; chk.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > worst) worst = r; });
+            if(worst <= CLR + 0.02 || camera.position.z >= ZMAX*0.999) break;
+            ZCLR(Math.min(ZMAX, camera.position.z*Math.min(2.2, Math.max(1.08, worst/(CLR - 0.04)))));
+          }
+        }catch(e){ console.warn('[Atom report] framing check', e); }
       }
       if(white){   // Hyper realistic: the cloud body must come out dark and dense whatever the screen showed
         try{
@@ -15742,11 +15765,21 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     function page(){ fin(cur); const c = document.createElement('canvas'); c.width = PW*K; c.height = PH*K; g = c.getContext('2d'); g.scale(K, K); g.fillStyle = T.bg; g.fillRect(0, 0, PW, PH);
       cur = { c, links:[[MG, 14, MG + 250, 31]] }; pages.push(cur); y = MG;
       g.fillStyle = T.rule; g.fillRect(MG, PH - 36, PW - 2*MG, .7); R.text(SITE + '  |  ' + SITE_URL, MG, PH - 22, 8, T.url); const pt = footer + '  |  page ' + pages.length; g.font = '400 8px ' + SANS; R.text(pt, PW - MG - g.measureText(pt).width, PH - 22, 8, T.foot); }
-    R.text = (s, x, yy, sz, col, wt)=>{ g.fillStyle = col || T.ink; g.textBaseline = 'alphabetic'; s = String(s);
+    /* Orbital names written as plain text (2px, 2p (px), 3d dxy, 4f(x2-y2)) and configurations (2p3) get real subscripts / superscripts in every report line,
+       so '2p px' can never be misread as one word. Existing <sub>/<sup> markup is left untouched. */
+    const ORB_REST = 'x2[-\\u2212]y2|xyz|xz2|yz2|xy|xz|yz|z2|z3|x|y|z';
+    const RICH_A = new RegExp('(\\d[spdf]) ?\\(?([spdf])(' + ORB_REST + ')\\)?(?=$|[\\s)\\],;:.\\u00b7\\u2022\\u2192])', 'g');
+    const richText = s=>String(s).split(/(<su[bp]>.*?<\/su[bp]>)/).map(part=>{
+      if(!part || /^<su[bp]>/.test(part)) return part;
+      part = part.replace(RICH_A, (m, a, b, rest)=>{ if(a.charAt(1) !== b) return m; const paren = /\(/.test(m) && /\)$/.test(m);
+        return (paren ? a + ' (' : a + ' ') + b + '<sub>' + qaNotation.exp(rest) + '</sub>' + (paren ? ')' : ''); });
+      return qaNotation.prose(part); }).join('');
+    R.rich = richText;
+    R.text = (s, x, yy, sz, col, wt)=>{ g.fillStyle = col || T.ink; g.textBaseline = 'alphabetic'; s = richText(s);
       if(s.indexOf('<su') < 0){ g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; g.fillText(s, x, yy); return; }
       let cx = x; s.split(/(<su[bp]>.*?<\/su[bp]>)/).forEach(part=>{ if(!part) return; const m = /^<(su[bp])>(.*)<\/su[bp]>$/.exec(part), small = !!m, sz2 = small ? sz*0.7 : sz, t = small ? m[2] : part;
         g.font = (wt || 400) + ' ' + sz2 + 'px ' + SANS; g.fillText(t, cx, small ? (m[1] === 'sub' ? yy + sz*0.2 : yy - sz*0.38) : yy); cx += g.measureText(t).width; }); };
-    R.fit = (s, max, sz, wt)=>{ s = String(s); g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; if(g.measureText(qaNotation.strip(s)).width <= max*1.02) return s; s = qaNotation.strip(s); while(s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    R.fit = (s, max, sz, wt)=>{ s = richText(s); g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; if(g.measureText(qaNotation.strip(s)).width <= max*1.02) return s; s = qaNotation.strip(s); while(s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
     R.need = h=>{ if(y + h > PH - 44){ page(); return true; } return false; };
     R.gap = h=>{ y += h; };
     R.y = ()=>y;
