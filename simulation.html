@@ -1221,6 +1221,7 @@ html[data-theme="glass"] .theme-toggle .sw{background:var(--cx-btn);box-shadow:v
 html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(20px);}
 .theme-toggle:active .sw::after{width:31px;}
 html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(16px);}
+.theme-toggle .tt-label{min-width:6ch;text-align:right;}
 @media(max-width:900px){.theme-toggle .tt-label{display:none;}}
 @media(max-width:430px){
   .theme-toggle .sw{width:42px;height:26px;}
@@ -2470,7 +2471,6 @@ window.qaNotation=(function(){
           <div class="clabel"><span>Real image colour</span><b id="rb-val">Warm</b></div>
           <div class="cbtns" id="rb-btns" role="group" aria-label="Real image colour type">
             <button class="cbtn wide" type="button" data-rb="ember">EMBER</button>
-            <button class="cbtn wide" type="button" data-rb="brand">BRAND</button>
             <button class="cbtn wide" type="button" data-rb="page">PAGE THEME</button>
             <button class="cbtn wide" type="button" data-rb="warm">WARM</button>
             <button class="cbtn wide" type="button" data-rb="red">RED</button>
@@ -2765,6 +2765,17 @@ if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mo
 </script>
 <div id="em-legend" role="status" aria-live="polite" style="display:none"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="qa-fatal">
+/* Replaces the loading screen with a readable reason instead of leaving a blank or endless page. */
+function qaFatal(msg){
+  const o = document.getElementById('loading-overlay');
+  if(!o) return;
+  o.classList.remove('hide');
+  o.innerHTML = '<div class="lt" style="max-width:80%;line-height:1.8"></div>';
+  o.firstChild.textContent = msg;
+}
+if(!window.THREE) qaFatal('Could not load the 3D engine (three.js). Check your connection or content blocker, then reload.');
+</script>
 <!-- THIRD-PARTY DATA in the next block (not covered by this project's licence; remains under its sources' terms):
      nuclear decay data: ENSDF (Evaluated Nuclear Structure Data File), as translated by paceENSDF 0.6.3, A. M. Hurst,
      https://github.com/AaronMHurst/pace_ensdf . atomic data: xraylib, T. Schoonjans et al., https://github.com/tschoonj/xraylib
@@ -3228,6 +3239,17 @@ function create(THREE, renderer, opt){
         return c;
       }
 
+      /* IR aura: wide, soft light gathered from two rings of the smallest blur level (already computed, so cheap). */
+      float irAura(vec2 uv){
+        float s = 0.0;
+        for(int i = 0; i < 8; i++){
+          float an = float(i) * 0.7853982;
+          vec2 near = vec2(cos(an) / uAsp, sin(an)), far = vec2(cos(an + 0.3926991) / uAsp, sin(an + 0.3926991));
+          s += lum(texture2D(t4, uv + near * 0.050).rgb) * 0.65 + lum(texture2D(t4, uv + far * 0.115).rgb) * 0.35;
+        }
+        return s / 8.0;
+      }
+
       void main(){
         vec2 uv = vUv, q = (vUv - 0.5) * vec2(uAsp, 1.0);
 
@@ -3400,7 +3422,22 @@ function create(THREE, renderer, opt){
           float pt = clamp(dot(ch - uNc, pn) / max(dot(pn, pn), 0.0001), 0.0, 1.0);
           float nuc = smoothstep(0.25, 0.80, max(r0, lum(texture2D(t1, uv).rgb) * 1.5)) * (1.0 - uClean);
           e *= mix(1.0, mix(0.55, 1.15, pt), nuc);
-          gl_FragColor = vec4(irRamp(e), 1.0);
+          /* GLOW: red-orange bloom hugging the cloud plus a wide aura around it. It is screen-blended and held back
+             where the picture is already bright, so the ring layers stay crisp and nothing clips. */
+          vec3 col = irRamp(e);
+          float aura = dens(lum(texture2D(t4, uv).rgb) * uGain * 1.2) * 0.30 + dens(irAura(uv) * uGain * 5.0) * 0.55;
+          vec3 glow = vec3(1.0, 0.36, 0.05) * (a2 * 0.14 + a3 * 0.20) + vec3(0.95, 0.20, 0.02) * aura * 0.80;
+          float body = smoothstep(0.03, 0.40, a1 + a0);                 // inside the cloud itself
+          glow *= (1.0 - 0.75 * clamp(e, 0.0, 1.0)) * mix(1.0, 0.10, body) * (1.0 - uClean);
+          col = 1.0 - (1.0 - col) * (1.0 - clamp(glow, 0.0, 1.0));
+          /* SHAPE: the glow alone smears a distant orbital, so light the contour of the sharpest blur level. */
+          vec2 px = vec2(0.006 / uAsp, 0.006);                          // outline = slope of the density
+          float gx = dens(lum(texture2D(t2, uv + vec2(px.x, 0.0)).rgb) * uGain * 1.3) - dens(lum(texture2D(t2, uv - vec2(px.x, 0.0)).rgb) * uGain * 1.3);
+          float gy = dens(lum(texture2D(t2, uv + vec2(0.0, px.y)).rgb) * uGain * 1.3) - dens(lum(texture2D(t2, uv - vec2(0.0, px.y)).rgb) * uGain * 1.3);
+          float edge = smoothstep(0.05, 0.32, length(vec2(gx, gy))) * (1.0 - uClean);
+          col = 1.0 - (1.0 - col) * (1.0 - vec3(1.0, 0.40, 0.06) * edge * 0.75);
+          col += (hash(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;   // dither: no banding in the faint outer glow
+          gl_FragColor = vec4(col, 1.0);
         } else {
           gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0);
         }
@@ -4934,7 +4971,6 @@ function realModeColor(n,l){
 // full spectrum red→violet; antimatter sweeps the cool half cyan→blue→magenta.
 const RAINBOW_TYPES = {
   ember:'Ember',       // theme orange gradient: pale peach core → amber → deep orange at the edge (antimatter: blue → violet → pink)
-  brand:'Brand',       // the landing page's orbital cloud: one flat brand orange (antimatter: brand pink)
   page:'Page theme',   // landing-page look: same orange, same sharp single-layer points, same linear (un-tone-mapped) output
   warm:'Warm',         // every orbital a different pure colour (red, orange, crimson, amber…)
   red:'Red',           // every orbital one pure red (antimatter: pure cyan-blue)
@@ -4959,7 +4995,7 @@ function rainbowRGB(t, type){                 // t in [0,1] → rgb (warm: t = o
     const x = tt*(C.length-1), i = Math.min(C.length-2, Math.floor(x));
     return _rbTmp.copy(C[i]).lerp(C[i+1], x-i);
   }
-  if(type==='brand' || type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : isGlass() ? 0x1f7bff : 0xff5a1f);   // same orange as the landing page cloud (CX_GLOW)
+  if(type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : isGlass() ? 0x1f7bff : 0xff5a1f);   // same orange as the landing page cloud (CX_GLOW)
   if(type==='red') return _rbTmp.set(ANTIMATTER ? 0x00c8ff : 0xff0000);   // one flat colour for every orbital
   if(type!=='warm') t = Math.max(0, Math.min(1, t));
   if(type==='warm') return _rbTmp.copy(warmColor(Math.round(t)));   // t is the orbital index here
@@ -9002,7 +9038,12 @@ Object.assign(QA2, { MOLECULES, geometryDirections, MOL_STYLE, excitedConfig, ex
    SCENE SETUP
    ===================================================================== */
 const canvas = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+let renderer;
+try{ renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'}); }
+catch(err){
+  qaFatal('3D graphics (WebGL) could not start. Turn on hardware acceleration in your browser settings, then restart the browser.');
+  throw err;
+}
 renderer.setPixelRatio(QALicense.px(Math.min(window.devicePixelRatio,2)));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -9177,7 +9218,7 @@ const state = {
   moleculeIndex: 0,
   antimatter:false,
   realImage:false,
-  rainbow:'brand',   // Real Image colour type: brand | warm | classic | radial | angular | shell
+  rainbow:'page',   // Real Image colour type: page | warm | classic | radial | angular | shell
   cartesianGrid:false,
   smooth:false,
   ultra:false,
@@ -11965,6 +12006,7 @@ window.addEventListener('qa-themechange', ()=>{
   applySceneTheme();
   Object.assign(CAT_COLOR, CAT_SETS[isGlass() ? 'glass' : 'ember']);
   document.querySelectorAll('.etile').forEach(t=>{ if(t._cat) t.style.setProperty('--catcol', CAT_COLOR[t._cat] || ''); });
+  applyRainbowPref();
   render();
 });
 toggleBtn('btn-antimatter', on=>{
@@ -12256,8 +12298,7 @@ const TOGGLES = ['btn-antimatter','btn-realimage','btn-grid','btn-smooth','btn-u
 const rbBtns = document.querySelectorAll('#rb-btns .cbtn'), rbVal = $('rb-val'), rbNote = $('rb-note');
 const RB_NOTES = {
   ember:'Theme orange gradient — pale peach at the nucleus, deepening to fiery orange at the edge.',
-  brand:'The landing page orange — one flat brand colour for every orbital.',
-  page:'Flat landing-page orange. (All colour types now share the Real Image parameters below.)',
+  page:'One flat colour that matches the page theme. (All colour types share the Real Image parameters below.)',
   red:'One pure red cloud — heating to yellow at the centre.',
   warm:'Every orbital its own pure colour — red, orange, crimson, amber and more.',
   classic:'Original amber/red gradient by depth.',
@@ -12268,12 +12309,18 @@ const RB_NOTES = {
 function updateRainbowUI(){
   rbBtns.forEach(b=>{ const on = b.dataset.rb===state.rainbow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   rbVal.textContent = RAINBOW_TYPES[state.rainbow];
-  rbBtns.forEach(b=>{ b.disabled = !state.realImage; });
+  rbBtns.forEach(b=>{ b.disabled = !state.realImage || !rbAllowed(b.dataset.rb); });
   $('rb-row').style.opacity = state.realImage ? '1' : '.55';
   rbNote.textContent = state.hard ? 'Real Image is off in Hard mode — Hard uses its own gradient colours.' : !state.realImage ? 'Applies in Real Image Mode.' : ((state.ultra||state.surface) ? 'Mesh modes use one hue per shell.' : (state.mode!=='atom' ? 'Atom view only.' : RB_NOTES[state.rainbow]));
 }
+/* Ember is an orange gradient, so the blue theme does not offer it. The user's own choice is remembered
+   and comes back with the orange theme. */
+function rbAllowed(t){ return !(t==='ember' && isGlass()); }
+let rbPref = state.rainbow;
+function applyRainbowPref(){ state.rainbow = rbAllowed(rbPref) ? rbPref : 'page'; updateRainbowUI(); }
 function setRainbow(t, save){
-  if(!state.realImage || !RAINBOW_TYPES[t]) return;   // colour type is editable only in Real Image Mode
+  if(!state.realImage || !RAINBOW_TYPES[t] || !rbAllowed(t)) return;   // colour type is editable only in Real Image Mode
+  rbPref = t;
   state.rainbow = t; if(Q.mode==='custom' && state.density<4) state.density = 4;   // the Real Image look needs a dense cloud
   updateRainbowUI();
   if(save!==false) store.set({rainbow:t});
@@ -12281,7 +12328,7 @@ function setRainbow(t, save){
 }
 rbBtns.forEach(b=>b.addEventListener('click', ()=>setRainbow(b.dataset.rb)));
 document.addEventListener('click', e=>{ if(e.target.closest('#btn-realimage,#btn-ultra,#btn-surface,#btn-hard,#btn-true,#btn-volumetric,#mode-atoms,#mode-molecules,#mode-4d,#mode-nd')) setTimeout(()=>{ updateRainbowUI(); syncHardUI(); syncTrueUI(); },0); });
-{ const sv = store.get(); if(sv.rainbow && RAINBOW_TYPES[sv.rainbow]) state.rainbow = sv.rainbow; updateRainbowUI(); }
+{ const sv = store.get(); if(sv.rainbow && RAINBOW_TYPES[sv.rainbow]) rbPref = sv.rainbow; applyRainbowPref(); }
 /* -- Page theme parameter panel -- */
 const PG_PARAMS = [
   {k:'size',     label:'Point size',            min:0.01, max:100,  log:1, fmt:v=>v.toFixed(2)+'×'},
@@ -12575,7 +12622,10 @@ const Q = (function(){
   const gl = renderer.getContext();
   let gpu = ''; try{ const x = gl.getExtension('WEBGL_debug_renderer_info'); if(x) gpu = String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)||''); }catch(e){}
   const maxTex = (gl.getParameter(gl.MAX_TEXTURE_SIZE)|0) || 4096;
-  const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 0;   // mem 0 = unknown (Safari/Firefox)
+  /* Brave deliberately falsifies core count, memory and GPU name (anti-fingerprinting). Never grade a device
+     on those values there: start mid-level and let the frame-rate tuner below find the real limit. */
+  const masked = !!navigator.brave;
+  const cores = masked ? 0 : (navigator.hardwareConcurrency || 4), mem = masked ? 0 : (navigator.deviceMemory || 0);   // 0 = unknown (mem: also Safari/Firefox)
   const ua = navigator.userAgent || '';
   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints>1 && /Mac/i.test(navigator.platform||'')) || (matchMedia('(pointer:coarse)').matches && !matchMedia('(hover:hover)').matches);
   const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
@@ -12590,8 +12640,8 @@ const Q = (function(){
       if(mobile){ start = (mem>=6 || cores>=8) ? 2 : 1; cap = 3; }
       else if(discrete || appleSi){ start = 3; }
       else if(intel){ start = 2; cap = 3; }
-      else { start = 3; }   // unknown desktop GPU (some browsers mask it): start High, auto-tune steps down if it lags
-      if(cores<=4){ start--; cap = Math.min(cap,3); }
+      else { start = masked ? 2 : 3; }   // unknown desktop GPU: start High (Medium if masked), auto-tune corrects it
+      if(cores && cores<=4){ start--; cap = Math.min(cap,3); }
       if(mem && mem<=4){ start--; cap = Math.min(cap,2); }
       if(maxTex<8192) cap = Math.min(cap,2);
       if(maxTex<4096) cap = Math.min(cap,1);
@@ -12634,7 +12684,7 @@ const Q = (function(){
 
   /* ---- UI ---- */
   const qBtns = document.querySelectorAll('#q-btns .cbtn'), qVal = $('q-val'), qNote = $('q-note'), qRow = $('q-row');
-  qRow.title = 'GPU: '+(gpu||'unknown')+' · '+cores+' cores'+(mem?' · '+mem+' GB':'')+(mobile?' · mobile':'')+' · highest level for this device: '+LV[P.cap].name;
+  qRow.title = 'GPU: '+(gpu||'unknown')+(cores?' · '+cores+' cores':'')+(mem?' · '+mem+' GB':'')+(mobile?' · mobile':'')+' · highest level for this device: '+LV[P.cap].name;
   function ui(){
     qBtns.forEach(b=>{ const k = b.dataset.q, on = k==='auto' ? Q.mode==='auto' : (Q.mode==='manual' && +k===Q.level); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     qVal.textContent = Q.mode==='auto' ? 'Auto · '+LV[Q.level].name : (Q.mode==='manual' ? LV[Q.level].name : 'Custom');
@@ -18045,6 +18095,8 @@ document.addEventListener('keydown',function(e){
   if(!btn) return;
   function sync(t){
     btn.setAttribute('aria-checked', t === 'glass' ? 'true' : 'false');
+    var label = btn.querySelector('.tt-label');   // names the theme that is on
+    if(label) label.textContent = t === 'glass' ? 'Glass' : 'Ember';
     var m = document.querySelector('meta[name="theme-color"]');
     if(m) m.setAttribute('content', t === 'glass' ? '#000000' : '#050302');
   }
@@ -21286,7 +21338,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "- Quantum Atom 2.0 (by Md. Shaikhul Hadis Nazat) is a free app that runs entirely in the browser: no account, no install. Pages: the landing page, the Atom Simulator (simulation.html), the Nucleus Explorer (nucleus_explorer.html) and one page per element. Two looks: Ember (orange) and Glass (blue), switched with the theme button in the top bar. Everything is English.",
     "- Atom Simulator: all 118 elements as electron-probability clouds (|ψ|² point clouds, not orbits): s = spheres, p = dumbbells, d = cloverleaves and rings. Left panel: EXPLORE (lens chips, search, element grid) and DATA (atomic data, electron configuration, neighbours). Search matches name, symbol, number or group; / focuses it, the arrow keys step through elements, R picks a random one. Deep links work: simulation.html#el=Fe.",
     "- Lens chips under EXPLORE: ATOMS (the 3D atom); 4D (the atom in spacetime: x, y, z plus time, shown as DISCRETE snapshots or as a CONTINUOUS worldtube); N-D (a slider from 3D to 10D; each axis beyond time is labelled; a visualisation exercise, not a claim that space has more dimensions); PHOTON (light in volumetric 3D: waves, wave packets, twisted light, atomic emission and more); ENTANGLE (type-II SPDC rings and Bell pairs); PATHS (quantum paths: one particle and every Feynman path from A to B, with the exact propagator, the sum over histories). A MOLECULES chip exists in the code but is switched off in this build: there are no molecules, so never offer them.",
-    "- TOOLS panel, Render style (one look at a time; the app handles conflicts): Real image mode (photo-like glow, with colour types Ember, Brand, Page theme, Warm, Red, Classic, Radial, Angular, Shell); Smooth orbitals; Ultra mode (mesh, high fidelity); Surface mode (orbital surfaces); Hard mode (smooth closed heat-map surfaces, with reveal looks such as Solid, Cutaway, Half and Glass, layer chips, a Shells shown slider and colour themes); Volumetric mode (volume-style render); Hyper realistic (photographic look: white background, dark blurry clouds with halos); IR mode (infrared look, only on top of Hyper realistic); True mode.",
+    "- TOOLS panel, Render style (one look at a time; the app handles conflicts): Real image mode (photo-like glow, with colour types Ember, Page theme, Warm, Red, Classic, Radial, Angular, Shell); Smooth orbitals; Ultra mode (mesh, high fidelity); Surface mode (orbital surfaces); Hard mode (smooth closed heat-map surfaces, with reveal looks such as Solid, Cutaway, Half and Glass, layer chips, a Shells shown slider and colour themes); Volumetric mode (volume-style render); Hyper realistic (photographic look: white background, dark blurry clouds with halos); IR mode (infrared look, only on top of Hyper realistic); True mode.",
     "- True mode: real orbital shapes from Hartree–Fock |ψ|² instead of stylised ones, in every render style. Options include which orbitals to show, the orbital basis (real m_l or jj), how open shells are treated (one Hund determinant or other choices), colour by orbital or by shell, brightness, a cutaway section and a density curve (brightness ∝ (|ψ|²)^γ: lower γ reveals faint outer shells, γ = 1 is the exact linear |ψ|²). An optional compute backend (the person's own server, off by default) can handle the heavy many-body stage. Say what the on-screen status line reports instead of guessing.",
     "- Atom report (bottom of the True mode panel): PDF (dark or white), CSV or JSON of the atom as actually computed. It holds the state on screen in full (summary, four fixed-camera pictures, radial distribution D(r) = r² Σ occ·R², subshells, orbitals with r50/r90/r99, term levels, spin–orbit splitting, notices) and, with Include every excited state on, the ground state and every excited configuration the app offers, each with pictures, its own tables, radial curve and seeded electron positions. Numbers never depend on camera, zoom or render style; only the PDF pictures use the render style that is on. Excited-state ΔE and wavelength there are orbital-energy differences ε(to, excited SCF) − ε(from, ground SCF): estimates, not measured lines. It needs True mode, a single atom in the 3D view and a finished calculation, otherwise it says why.",
     "- Compute backend and excited-state method (True mode, off by default; the person's own server, never ours): it takes over the heavy many-body stage. With an excited state shown, one method can be chosen: MP2, Delta-SCF, Delta-CCSD, CASSCF or TDDFT; the choice is sent with the state and each choice is a separate cached calculation. The backend must say which method it really used, and the app refuses replies that are malformed, physically implausible, or that solved the wrong state (for example the ground state for an excited request); a reply that does not name its state is accepted but marked unconfirmed. If the backend fails or times out the app falls back to its local second-order theory and says so. Each state in the report has a Calculation row (backend, in-browser or local fallback; method asked for versus method reported), total and correlation energy, the spin S and M_S if the backend reported them, selected-CI details (determinants, share captured, converged or not), the share of each subshell drawn from the correlated density, and, when the ground and excited state both came from the backend, an excitation energy from the two total energies (a negative value means the excited calculation collapsed below the ground state: do not trust it). Take the live facts from APP STATE, never guess which method or source was used, and never ask for or repeat the person's key or server address (the report contains neither).",

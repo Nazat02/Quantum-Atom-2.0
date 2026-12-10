@@ -697,6 +697,7 @@ html[data-theme="glass"] .theme-toggle .sw{background:var(--cx-btn);box-shadow:v
 html[data-theme="glass"] .theme-toggle .sw::after{transform:translateX(20px);}
 .theme-toggle:active .sw::after{width:31px;}
 html[data-theme="glass"] .theme-toggle:active .sw::after{transform:translateX(16px);}
+.theme-toggle .tt-label{min-width:6ch;text-align:right;}
 @media(max-width:900px){.theme-toggle .tt-label{display:none;}}
 @media(max-width:430px){
   .ver-pill{display:none;}
@@ -1753,7 +1754,11 @@ function tick(){
 requestAnimationFrame(tick);
 
 function setupRenderer(canvas){
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  let renderer;
+  try{ renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); }
+  catch(err){   // no WebGL: skip the decorative 3D, keep the rest of the page working
+    return { domElement:canvas, setPixelRatio(){}, getPixelRatio(){ return 1; }, setSize(){}, setClearColor(){}, render(){} };
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   return renderer;
 }
@@ -2630,6 +2635,8 @@ const ART = {
   if(!btn) return;
   function sync(t){
     btn.setAttribute('aria-checked', t === 'glass' ? 'true' : 'false');
+    var label = btn.querySelector('.tt-label');   // names the theme that is on
+    if(label) label.textContent = t === 'glass' ? 'Glass' : 'Ember';
     var m = document.querySelector('meta[name="theme-color"]');
     if(m) m.setAttribute('content', t === 'glass' ? '#000000' : '#050302');
   }
