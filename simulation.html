@@ -15568,22 +15568,46 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     let acc = 0; const want = tot*0.9; for(let v = 0; v < 256; v++){ acc += hist[v]; if(acc >= want) return v; }
     return 255;
   }
-  const EXPO_LOW = 160, EXPO_TARGET = 200, EXPO_MAX = 30, INK_LOW = 125, INK_TARGET = 150, INK_MAX = 12;   // colour: brightness gain; Hyper realistic (white paper): ink gain   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
+  /* Framing from the actual points (not from a picture of them): radius holding 99 % of the drawn electron points, nucleus group excluded.
+     Independent of render style, brightness, background and of how the atom was being viewed. */
+  function cloudRadiusGeom(){
+    const nuc = (typeof NUC !== 'undefined' && NUC) ? NUC.group : null, list = []; let total = 0;
+    mainGroup.traverse(o=>{
+      if(!o.isPoints || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      for(let q = o; q; q = q.parent) if(q === nuc) return;
+      list.push(o.geometry.attributes.position); total += o.geometry.attributes.position.count; });
+    if(!total) return null;
+    const step = Math.max(1, Math.floor(total/150000)), rs = [];
+    list.forEach(a=>{ const n = a.count, arr = a.array, w = a.itemSize || 3; for(let i = 0; i < n; i += step){ const x = arr[i*w], y = arr[i*w + 1], z = arr[i*w + 2]; rs.push(Math.sqrt(x*x + y*y + z*z)); } });
+    if(rs.length < 50) return null;
+    rs.sort((a, b)=>a - b); const r = rs[Math.min(rs.length - 1, Math.floor(rs.length*0.99))];
+    return r > 0 && isFinite(r) ? r : null;
+  }
+  const EXPO_LOW = 160, EXPO_HIGH = 235, EXPO_TARGET = 200, EXPO_MAX = 30, INK_LOW = 125, INK_TARGET = 150, INK_MAX = 12;   // colour: brightness gain; Hyper realistic (white paper): ink gain   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
   function snapshots(views, px, frame){
     px = Math.min(px || PX, (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096, 3072);   // sharper pictures, never past what this GPU can render
     const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), q = mainGroup.quaternion.clone(), p = mainGroup.position.clone(),
-      cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value, gl0 = BRU.uBrGl.value, jit0 = JIT.uJit.value, ink0 = REPORT_INK;
+      cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value, gl0 = BRU.uBrGl.value, jit0 = JIT.uJit.value, ink0 = REPORT_INK, near0 = camera.near, far0 = camera.far;
+    /* The page keeps the camera's near / far planes matched to the CURRENT atom (near sits just in front of the cloud). When the report switches to a
+       smaller state (the ground state after an excited one, e.g. H 4s -> 1s) that old near plane lies BEHIND the new, closer camera and clips the whole
+       cloud away: a blank picture. Planes are therefore set from the report's own camera distance, every time it is moved. */
+    const setZ = z=>{ camera.position.z = z; camera.near = Math.max(0.005, z*0.02); camera.far = Math.max(far0, z*8); camera.updateProjectionMatrix(); };
     const white = isOn('btn-hyper') && !isOn('btn-ir');
     const draw = (x, y)=>{ mainGroup.position.set(0, 0, 0); mainGroup.rotation.set(x, y, 0); mainGroup.updateMatrixWorld(true); renderer.render(scene, camera); renderer.render(scene, camera); };
     try{
       renderer.setPixelRatio(1); renderer.setSize(px, px, false);
-      camera.aspect = 1; camera.position.z = fitZ; camera.updateProjectionMatrix(); gridGroup.visible = false; JIT.uZoom.value = 1;
+      camera.aspect = 1; setZ(fitZ); gridGroup.visible = false; JIT.uZoom.value = 1;
       BRU.uBrK.value = 1; JIT.uJit.value = 0; REPORT_INK = 1;   // the report never depends on the on-screen brightness master, jitter or zoom: same neutral start for every atom
       const fog0 = 0.012*16/Math.max(16, fitZ); scene.fog.density = fog0;
       if(frame !== false){
+        const Rg = cloudRadiusGeom();
+        if(Rg){ const m = white ? 0.70 : 0.80, t = Math.tan(camera.fov*Math.PI/360), z = Math.min(fitZ*3, Math.max(fitZ*0.12, Rg*Math.sqrt(1 + 1/((m*t)*(m*t)))));
+          setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); }
+        else {
         let rMax = 0; const probe = [views[0]].concat(views.length > 2 ? [views[1], views[views.length - 1]] : views.slice(1));
         probe.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; });
-        if(rMax > 0.02){ const z = Math.min(fitZ*1.5, Math.max(fitZ*0.45, fitZ*rMax/0.80)); camera.position.z = z; camera.updateProjectionMatrix(); scene.fog.density = 0.012*16/Math.max(16, z); }
+        if(rMax > 0.02){ const z = Math.min(fitZ*1.5, Math.max(fitZ*0.45, fitZ*rMax/0.80)); setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); }
+        }
       }
       if(white){   // Hyper realistic: the cloud body must come out dark and dense whatever the screen showed
         try{
@@ -15600,10 +15624,13 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         try{
           BRU.uBrGl.value = Math.min(gl0, 0.5);   // report: the centre-glare limiter dims big atoms (dozens of stacked orbitals) far too much on paper; ease it
           let k = 1;
-          for(let it = 0; it < 4; it++){   // measure, lift, measure again: the cloud body must reach a clearly visible level
+          for(let it = 0; it < 7; it++){   // measure, adjust, measure again: the cloud body must reach a clearly visible level
             draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
-            if(lv !== null && lv >= EXPO_LOW) break;
-            k = Math.min(EXPO_MAX, k*(lv === null ? 4 : Math.min(4, EXPO_TARGET/Math.max(1, lv)))); BRU.uBrK.value = k;
+            if(lv !== null && lv >= EXPO_LOW && lv <= EXPO_HIGH) break;
+            if(lv === null) k = Math.min(EXPO_MAX, k*4);
+            else if(lv < EXPO_LOW) k = Math.min(EXPO_MAX, k*Math.min(4, EXPO_TARGET/Math.max(1, lv)));
+            else k = Math.max(0.02, k*(lv >= 254 ? 0.4 : EXPO_TARGET/lv));   // blown out to white: bring it back so the structure shows
+            BRU.uBrK.value = k;
           }
         }catch(e){ console.warn('[Atom report] exposure', e); BRU.uBrK.value = 1; }
       }
@@ -15615,7 +15642,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       });
     }finally{
       BRU.uBrK.value = k0; BRU.uBrGl.value = gl0; JIT.uJit.value = jit0; REPORT_INK = ink0;
-      renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = aspect; camera.position.z = cz; camera.updateProjectionMatrix();
+      renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = aspect; camera.position.z = cz; camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
       mainGroup.quaternion.copy(q); mainGroup.position.copy(p); gridGroup.visible = grid; JIT.uZoom.value = zoom; scene.fog.density = fog; renderer.render(scene, camera);
     }
   }
@@ -15625,6 +15652,8 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
      Each configuration is put on screen by the app's own renderer (same orbitals, same render style, same colours), at the maximum cloud density,
      then photographed from fixed camera poses. The state, density and point budget you had are restored afterwards. */
   const sleep = ms=>new Promise(r=>setTimeout(r, ms));
+  /* report render: camera back to the fit distance and no deep dive, so the page's per-frame cloud fade (it hides the cloud when zoomed in on the nucleus) never leaks into the pictures */
+  const rr = ()=>{ try{ deepActive = false; diveAnim = null; }catch(e){} render({ keepView:false }); camera.position.z = fitZ; };
   async function captureAll(el, d, say){
     const O = TRUE_MODE.OPT, keep = { ex:state.excited, key:state.excitedKey, orb:state.excitedOrb, den:state.density, bud:POINT_BUDGET, pbm:PAGE.budgetM, iso:O.iso, isoOrb:O.isoOrb }, S = d.states || [];
     const recDone = ()=>{ try{ const x = lastExcitedInfo, f = TRUE_MODE.fieldData(el, x ? x.subs : el.config, x); return !!(f.rec && f.rec.done); }catch(e){ return true; } };
@@ -15634,6 +15663,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     const GAL = [VIEWS[0], VIEWS[1], VIEWS[3]], GAL_MAX = MOB ? 16 : 30, gpx = MOB ? 700 : 960;
     let main = null;
     try{
+      keep.cz = camZ;
       state.density = Math.min(densMax(), 40); POINT_BUDGET = MOB ? 6e6 : 24e6; PAGE.budgetM = Math.max(PAGE.budgetM, MOB ? 6 : 24); REPORT_BOOST = true;
       if(typeof deepActive !== 'undefined'){ keep.dp = deepActive; keep.dv = diveAnim; deepActive = false; diveAnim = null; }   // a deep dive / vacuum on screen must not leak into the pictures   // every cloud mode (Real image too) is photographed at full density
       if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(true);   // radioactive mode is live: the pictures show the static atom, its data goes on its own page
@@ -15645,7 +15675,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         if(s.current){ state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; O.iso = keep.iso; O.isoOrb = keep.isoOrb; }
         else if(s.id === 'ground'){ state.excited = false; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
         else { state.excited = true; state.excitedKey = s.id; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
-        render({ keepView:true }); await settle(s.current ? 20000 : 9000);
+        rr(); await settle(s.current ? 20000 : 9000);
         if(s.current){ main = snapshots(VIEWS, MOB ? 1600 : PX); if(S.length) s.shots = [main[0], main[3]]; }
         else s.shots = snapshots([VIEWS[0], VIEWS[3]], MOB ? 1100 : 1600);
         /* every orbital on its own: the ground state and the state on screen, one by one (2px, 2py, 2pz, ...) */
@@ -15654,7 +15684,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
           const list = mine.slice(-GAL_MAX); s.orbShots = []; s.orbCut = mine.length - list.length;
           for(let k = 0; k < list.length; k++){
             const o = list[k]; say('Orbital ' + (k + 1) + ' of ' + list.length + ' (' + s.label + ': ' + o.label + ')…');
-            O.iso = o.n + '_' + o.l; O.isoOrb = o.slot; state.density = Math.min(densMax(), MOB ? 80 : 200); render({ keepView:true }); await settle(6000);   // one orbital alone: far more points, it is cheap
+            O.iso = o.n + '_' + o.l; O.isoOrb = o.slot; state.density = Math.min(densMax(), MOB ? 80 : 200); rr(); await settle(6000);   // one orbital alone: far more points, it is cheap
             s.orbShots.push({ label:o.label, orbital:o, shots:snapshots(GAL, gpx) });
           }
         }
@@ -15664,7 +15694,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
           for(let k = 0; k < s.transition.landingOrbitals.length; k++){
             const c = s.transition.landingOrbitals[k]; if(!c.available || !key) continue;
             say('Landing orbital ' + c.orbital + ' (' + s.label + ')…');
-            state.excitedOrb = k; O.iso = key; O.isoOrb = k; state.density = Math.min(densMax(), MOB ? 80 : 200); render({ keepView:true }); await settle(6000);
+            state.excitedOrb = k; O.iso = key; O.isoOrb = k; state.density = Math.min(densMax(), MOB ? 80 : 200); rr(); await settle(6000);
             s.orbShots.push({ label:c.orbital, orbital:s.activeOrbital, shots:snapshots(GAL, gpx) });
           }
         }
@@ -15675,6 +15705,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       O.iso = keep.iso; O.isoOrb = keep.isoOrb;
       state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; state.density = keep.den; POINT_BUDGET = keep.bud; PAGE.budgetM = keep.pbm;
       if(typeof deepActive !== 'undefined' && 'dp' in keep){ deepActive = keep.dp; diveAnim = keep.dv; }
+      if('cz' in keep) camZ = keep.cz;
       render({ keepView:true });
     }
     return main;
