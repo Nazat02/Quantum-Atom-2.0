@@ -2160,6 +2160,32 @@ body.mpa{--inset-r:16px;}
   html body .mode-switch:has(#mode-paths) .mchip[hidden]{display:none!important;}
 }
 </style>
+<style id="qa-notation-css">
+sub,sup{line-height:0}
+.cfg sup,.exchip sub,.dnote sub,.qai-root sub,.qai-root sup{font-size:.72em;font-weight:inherit}
+.cfg sup{margin-left:1px}
+</style>
+<script id="qa-notation">
+/* Scientific notation: 1s<sup>2</sup>, p<sub>x</sub>, d<sub>xy</sub>, d<sub>z²</sub>, d<sub>x²−y²</sub>. One helper for the whole app (DOM, AI replies and the PDF report). */
+window.qaNotation=(function(){
+  var SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function exp(t){return String(t).replace(/([xyz])([23])/g,function(m,a,b){return a+(b==='2'?'²':'³')}).replace(/-/g,'−')}
+  function orbHtml(name){name=String(name);var b=name.charAt(0);return(name.length>1&&/[pdf]/.test(b))?b+'<sub>'+exp(name.slice(1))+'</sub>':name}
+  function cfgHtml(str){return String(str).replace(/(\d+[spdfg])([⁰¹²³⁴⁵⁶⁷⁸⁹]+|\d+)(?![\w⁰¹²³⁴⁵⁶⁷⁸⁹])/g,function(m,a,b){return a+'<sup>'+b.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return SUPD.indexOf(c)})+'</sup>'})}
+  var B='(^|[\\s(\\[,;:·•→>])', E='(?=$|[\\s)\\],;:.·•→<])';
+  var RCFG=new RegExp(B+'(\\d[spdf])(\\d{1,2})'+E,'g');
+  var RORB=new RegExp(B+'(\\d)?([pdf])(x2-y2|x2−y2|xyz|xz2|yz2|xy|xz|yz|z2|z3|x|y|z)'+E,'g');
+  /* free text (AI replies): only unambiguous patterns, so "16 px" or "script.py" are left alone */
+  function prose(s){
+    s=String(s).replace(RCFG,function(m,pre,a,n){return pre+a+'<sup>'+n+'</sup>'});
+    return s.replace(RORB,function(m,pre,n,b,rest){
+      if(!n&&!(rest.length>1)) return m;
+      return pre+(n||'')+b+'<sub>'+exp(rest)+'</sub>'})
+  }
+  function strip(s){return String(s).replace(/<\/?su[bp]>/g,'')}
+  return {orbHtml:orbHtml,cfgHtml:cfgHtml,prose:prose,strip:strip,exp:exp};
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -11614,7 +11640,7 @@ function refreshExPicker(){
     const b = document.createElement('button'); b.type = 'button';
     const on = lastExcitedInfo && lastExcitedInfo.to.orbitalIndex===c.index;
     b.className = 'exchip' + (on ? ' on' : ''); b.disabled = !c.ok;
-    b.textContent = lastExcitedInfo.to.n + orbPretty(c.name);
+    b.innerHTML = lastExcitedInfo.to.n + qaNotation.orbHtml(c.name);
     b.title = c.ok ? 'Electron lands in '+lastExcitedInfo.to.n+orbPretty(c.name) : 'Already holds two electrons';
     b.setAttribute('aria-pressed', String(!!on));
     b.addEventListener('click', ()=>{ state.excitedOrb = c.index; render({keepView:true}); });
@@ -11738,10 +11764,10 @@ function updateDataPanel(){
     if(anti) html += '<div class="dnote">Antimatter mirror (CPT symmetry): mass, size, binding energy, spin, half-life and the energy levels are identical to the ordinary atom; every charge and every particle is reversed. Natural abundance and occurrence do not apply — antiatoms exist only when made in accelerators.</div>';
     html += '<details class="dmore"><summary>About the nuclear model</summary><div class="dnote">Nucleons pack at constant density inside a nuclear surface of volume ⁴⁄₃π(1.2·A<sup>1/3</sup> fm)³ — round for closed shells, rugby-ball for most mid-shell nuclei, oblate for a few (Si, Pt, Au) and pear-shaped near Z≈88 (e.g. ²²⁴Ra, ²²⁶Ra, ²²⁷Ac). Deformations are approximate; Z ≥ 104 are theoretical. Held together by the strong force; Coulomb repulsion, the symmetry term and pairing set the binding energy (' + (nuc.bindingSource==='measured' ? 'measured value' : 'semi-empirical mass formula, ≈1% accuracy') + '). The nucleus is drawn far larger than its true size relative to the electron cloud (real ratio ≈ 1 : 100,000) — zoom in to see it.</div></details>';
     html += '<div class="dsect">'+(anti?'Positron':'Electron')+' Configuration</div>';
-    html += '<div class="dconfig pills" aria-label="'+(anti?'Positron':'Electron')+' configuration">' + cfgStr.split(' ').map(t=>'<span class="cfg">'+t+'</span>').join('') + '</div>';
+    html += '<div class="dconfig pills" aria-label="'+(anti?'Positron':'Electron')+' configuration">' + cfgStr.split(' ').map(t=>'<span class="cfg">'+qaNotation.cfgHtml(t)+'</span>').join('') + '</div>';
     if(lastExcitedInfo){
       const from = lastExcitedInfo.from, to = lastExcitedInfo.to;
-      const fmtOrb = t => `${t.n}${orbitalDefs(t.l).length>1 ? orbPretty(t.name) : L_LABEL[t.l]}`;
+      const fmtOrb = t => `${t.n}${orbitalDefs(t.l).length>1 ? qaNotation.orbHtml(t.name) : L_LABEL[t.l]}`;
       const noteLabel = lastExcitedInfo.kind==='intra'
         ? (from.l===3 ? 'f–f transition' : 'd–d transition')
         : (anti?'positron promoted':'electron promoted');
@@ -15196,6 +15222,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     ['btn-volumetric','Volumetric'],['btn-hyper','Hyper realistic'],['btn-ir','Infrared'],['btn-antimatter','Antimatter'],['btn-emfield','EM field on'],['btn-radio','Radioactive (data panel only)']];
   const SHELL_COL = ['#5aa9ff','#ff9f43','#34c759','#ff375f','#bf5af2','#ffd60a','#64d2ff','#ff6b9a','#a2845e','#30d158','#5e5ce6','#ff9500','#8e8e93','#66d4cf','#e5a1ff','#c7e36b','#ff453a','#0a84ff','#ffcc00'];
   const lab = (n, l)=>n + SPDF[l];
+  const richLab = s=>String(s).replace(/^(\S+) (\S+)$/, (m, a, b)=>a + ' ' + qaNotation.orbHtml(b));   // '2p px' -> 2p p<sub>x</sub>
   const sup = s=>String(s).replace(/\d/g, d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   const cfgStr = subs=>subs.map(s=>lab(s.n, s.l) + s.count).join(' ');
   const cfgPretty = str=>str.split(' ').map(t=>t.replace(/^(\d+[a-z])(\d+)$/, (_, s, n)=>s + sup(n))).join(' ');
@@ -15612,8 +15639,11 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     function page(){ fin(cur); const c = document.createElement('canvas'); c.width = PW*K; c.height = PH*K; g = c.getContext('2d'); g.scale(K, K); g.fillStyle = T.bg; g.fillRect(0, 0, PW, PH);
       cur = { c, links:[[MG, 14, MG + 250, 31]] }; pages.push(cur); y = MG;
       g.fillStyle = T.rule; g.fillRect(MG, PH - 36, PW - 2*MG, .7); R.text(SITE + '  |  ' + SITE_URL, MG, PH - 22, 8, T.url); const pt = footer + '  |  page ' + pages.length; g.font = '400 8px ' + SANS; R.text(pt, PW - MG - g.measureText(pt).width, PH - 22, 8, T.foot); }
-    R.text = (s, x, yy, sz, col, wt)=>{ g.fillStyle = col || T.ink; g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; g.textBaseline = 'alphabetic'; g.fillText(s, x, yy); };
-    R.fit = (s, max, sz, wt)=>{ s = String(s); g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; if(g.measureText(s).width <= max) return s; while(s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+    R.text = (s, x, yy, sz, col, wt)=>{ g.fillStyle = col || T.ink; g.textBaseline = 'alphabetic'; s = String(s);
+      if(s.indexOf('<su') < 0){ g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; g.fillText(s, x, yy); return; }
+      let cx = x; s.split(/(<su[bp]>.*?<\/su[bp]>)/).forEach(part=>{ if(!part) return; const m = /^<(su[bp])>(.*)<\/su[bp]>$/.exec(part), small = !!m, sz2 = small ? sz*0.7 : sz, t = small ? m[2] : part;
+        g.font = (wt || 400) + ' ' + sz2 + 'px ' + SANS; g.fillText(t, cx, small ? (m[1] === 'sub' ? yy + sz*0.2 : yy - sz*0.38) : yy); cx += g.measureText(t).width; }); };
+    R.fit = (s, max, sz, wt)=>{ s = String(s); g.font = (wt || 400) + ' ' + sz + 'px ' + SANS; if(g.measureText(qaNotation.strip(s)).width <= max*1.02) return s; s = qaNotation.strip(s); while(s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
     R.need = h=>{ if(y + h > PH - 44){ page(); return true; } return false; };
     R.gap = h=>{ y += h; };
     R.y = ()=>y;
@@ -15741,7 +15771,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     R.need(220); R.sub(title + (s.orbCut > 0 ? ' (the ' + s.orbCut + ' innermost are in the CSV / JSON only)' : ''));
     s.orbShots.forEach(o=>{
       const q = o.orbital, info = q ? ' · occupancy ' + fx(q.occupancy, 3) + ' · ⟨r⟩ ' + fx(q.meanRadius_a0*A0, 4) + ' Å · r₉₀ ' + fx(q.radius90_a0*A0, 4) + ' Å' : '';
-      R.need(205); R.text(R.fit(o.label + info, 595 - 88, 9, 700), 44, R.y() + 12, 9, T.ink, 700); R.gap(16);
+      R.need(205); R.text(R.fit(richLab(o.label) + info, 595 - 88, 9, 700), 44, R.y() + 12, 9, T.ink, 700); R.gap(16);
       R.grid(o.shots.map(v=>({ cap:v.name.replace(/, looking along/, ' ·'), draw:(g, x, y, w)=>g.drawImage(v.c, x, y, w, w) })), 3, 14);
     });
   }
@@ -15823,7 +15853,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       .concat(d.subshells.map(s=>[s.label, fx(s.electrons, 4), fx(s.energy_Eh, 6), fx(s.energy_eV, 5), fx(s.meanRadius_a0*A0, 4), fx(s.radius90_a0*A0, 4), s.radialMethod])), [.1, .11, .14, .13, .12, .12, .28]);
     R.h('Orbitals (state on screen)');
     R.table([['Orbital', 'Occupancy', '⟨r⟩ (a₀)', '⟨r⟩ (Å)', 'r₅₀ (Å)', 'r₉₀ (Å)', 'r₉₉ (Å)']]
-      .concat(d.orbitals.map(o=>[o.label, fx(o.occupancy, 4), fx(o.meanRadius_a0, 5), fx(o.meanRadius_a0*A0, 4), fx(o.radius50_a0*A0, 4), fx(o.radius90_a0*A0, 4), fx(o.radius99_a0*A0, 4)])), [.22, .13, .13, .13, .13, .13, .13]);
+      .concat(d.orbitals.map(o=>[richLab(o.label), fx(o.occupancy, 4), fx(o.meanRadius_a0, 5), fx(o.meanRadius_a0*A0, 4), fx(o.radius50_a0*A0, 4), fx(o.radius90_a0*A0, 4), fx(o.radius99_a0*A0, 4)])), [.22, .13, .13, .13, .13, .13, .13]);
     if(d.levels.length){ R.h('Term levels (open shells)'); R.table([['S', 'L', 'J', 'Energy (eV)']].concat(d.levels.map(v=>[String(v.S), String(v.L), v.J === null ? '–' : String(v.J), fx(v.energy_eV, 6)])), [.2, .2, .2, .4]); }
     if(d.spinOrbit.length){ R.h('Spin–orbit splitting'); R.table([['Subshell', 'Splitting (eV)', 'Splitting (meV)']].concat(d.spinOrbit.map(v=>[v.subshell, sci(v.split_eV, 5), fx(v.split_eV*1000, 5)])), [.3, .35, .35]); }
     if(c.notices.length){ R.h('Notices from the calculation'); c.notices.forEach(t=>R.p('• ' + t)); }
@@ -24305,6 +24335,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   function inline(s) {
     var code = [], link = [];
     s = esc(s).replace(/`([^`]+)`/g, function (_, c) { code.push(c); return '\u0000' + (code.length - 1) + '\u0000'; });
+    if (window.qaNotation) s = qaNotation.prose(s);
     s = s.replace(/\[\[(element|panel|tool|go|state|zoom|toggle|lens|dim):([^\]\n]{1,80})\]\]/g, function (_, kind, id) {
       var pg = QAI.page(), r = pg && pg.resolve(kind, id);
       return r ? '<button type="button" class="qai-chip" data-k="' + kind + '" data-id="' + esc(id) + '">' + esc(r.label) + ICON.go + '</button>' : ''; // unknown tags vanish
