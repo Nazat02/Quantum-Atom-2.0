@@ -10941,7 +10941,7 @@ function buildAtom(Z){
       if(state.trueMode && !TRUE_MODE.selected(s, oi)) return;
       let count = Math.max(Math.round(6000*dens), Math.round(total*e/s.count));
       const count0 = count;
-      if(REPORT_BOOST && excitedInfo){   // report pictures only: a diffuse excited cloud gets points in proportion to the area it spreads over, so it is as dense as the ground state
+      if(excitedInfo){   // on screen and in the report: a diffuse excited cloud gets points in proportion to the area it spreads over, so it is as dense as the ground state
         const isT = s.n===excitedInfo.to.n && s.l===excitedInfo.to.l && oi===excitedInfo.to.orbitalIndex, isF = s.n===excitedInfo.from.n && s.l===excitedInfo.from.l && oi===excitedInfo.from.orbitalIndex;
         const rr = subshellOuterRadius(s.n,s.l)/Math.max(1e-6, subshellOuterRadius(1,0));
         const boost = (isT || isF) ? Math.min(16, Math.max(1.5, Math.pow(rr, 1.3))) : Math.min(3, Math.max(1, Math.pow(rr, 0.5)));
@@ -10969,7 +10969,7 @@ function buildAtom(Z){
   // sparser than the inner ones and fade first (especially when zoomed out). Measure each orbital's
   // point density against the median and boost sparse ones (bigger sprites, more opacity, gentler
   // zoom fade). Dense inner shells are untouched.
-  plan.forEach(p=>{ p.n = Math.max(500, Math.round(p.count*budgetScale)); p.dd = (REPORT_BOOST ? Math.max(500, Math.round(p.count0*budgetScale)) : p.n)/Math.pow(subshellOuterRadius(p.s.n,p.s.l),2); });
+  plan.forEach(p=>{ p.n = Math.max(500, Math.round(p.count*budgetScale)); p.dd = (excitedInfo ? Math.max(500, Math.round(p.count0*budgetScale)) : p.n)/Math.pow(subshellOuterRadius(p.s.n,p.s.l),2); });
   const ddSorted = plan.map(p=>p.dd).sort((a,b)=>a-b);
   const refDD = ddSorted.length ? ddSorted[Math.floor(ddSorted.length*0.5)] : 1;
 
@@ -10992,7 +10992,8 @@ function buildAtom(Z){
     /* Report pictures: dot size is in scene units but the camera distance grows with the cloud (fitZ ~ extent), so a fixed-size dot shrinks on screen as the
        cloud grows (5f: ~1 px) and falls under the shader's 2.2 px floor, which also cuts its alpha to 0.35. Keep the on-screen footprint at ~5 px instead.
        Only the highlighted orbital is touched; the dense inner orbitals of heavy atoms keep their size. */
-    if(REPORT_BOOST && (isExcitedTarget || isExcitedSource)) sizeMul *= Math.max(1, (extent/24)/sizeK);
+    if(isExcitedTarget || isExcitedSource) sizeMul *= Math.max(1, (extent/24)/sizeK);
+    else if(REPORT_BOOST) sizeMul *= Math.sqrt(Math.max(1, (extent/24)/sizeK));   // report: big atoms (far camera) keep their dots above the 2.2 px floor, so the whole cloud is not dimmed by it
     if(isExcitedSource) color = SP_().excSrc;   // amber: the orbital the electron is leaving
     if(isExcitedTarget) color = 0xffffff;   // white: the orbital the electron arrives in
     const orb = orbitalDefs(s.l)[oi];
@@ -11031,7 +11032,7 @@ function buildAtom(Z){
     // outer haze layer — soft, slightly larger, gives the cloud volume/density
     const hazeMat = new THREE.PointsMaterial({
       color: vc?0xffffff:color, vertexColors:vc, size: (state.smooth ? baseSize*1.55 : baseSize*1.15)*sizeMul, map:softTex,
-      transparent:true, opacity: Math.min(1,(highlighted?0.42:0.32)*opK*opMul), depthWrite:false, sizeAttenuation:true,
+      transparent:true, opacity: Math.min(1,(highlighted?0.7:0.32)*opK*opMul), depthWrite:false, sizeAttenuation:true,
       blending:THREE.AdditiveBlending
     });
     g.add(tagShell(new THREE.Points(geo, jitterPatch(hazeMat, zoomExp)), s.n));
@@ -11577,7 +11578,8 @@ function pageTex(soft){
 }
 function pageOpacity(){ return Math.min(1, Math.max(0.3, PAGE.opacity * Math.min(1, Math.pow(Math.max(0.05, PAGE_RT.effDens), -PAGE.compExp)) * (state.volumetric ? 0.7 : 1))); }
 function isPageTheme(){ return state.realImage && state.mode==='atom' && !state.fourD && !state.ultra && !state.surface && !state.hard; }
-function densMax(){ return isPageTheme() ? 1000 : 10; }
+function isCloudDens(){ return state.mode==='atom' && !state.ultra && !state.surface && !state.hard; }   // point-cloud modes: normal, Smooth, Volumetric, Real image, 4D, N-D
+function densMax(){ return isCloudDens() ? 1000 : 10; }
 function pointBudget(){ return isPageTheme() ? PAGE.budgetM*1e6 : POINT_BUDGET; }
 function syncColourPipeline(){
   const page = isPageTheme();
@@ -12130,13 +12132,13 @@ const tFromZf = f => 100*Math.log(Math.max(ZF_MIN,Math.min(ZF_MAX,f))/ZF_MIN)/Ma
 let zoomDragging = false, lastZoomShown = '';
 
 const PG_DMIN = 0.25, PG_DMAX = 1000;   // Page theme density range, log slider
-const densToEl = d => isPageTheme() ? 1000*Math.log(Math.max(PG_DMIN,d)/PG_DMIN)/Math.log(PG_DMAX/PG_DMIN) : d;
-const densFromEl = () => { const v = parseFloat(densEl.value); return isPageTheme() ? PG_DMIN*Math.pow(PG_DMAX/PG_DMIN, v/1000) : v; };
+const densToEl = d => isCloudDens() ? 1000*Math.log(Math.max(PG_DMIN,d)/PG_DMIN)/Math.log(PG_DMAX/PG_DMIN) : d;
+const densFromEl = () => { const v = parseFloat(densEl.value); return isCloudDens() ? PG_DMIN*Math.pow(PG_DMAX/PG_DMIN, v/1000) : v; };
 function updateCtrlUI(){
   const cloud = state.mode==='atom' && !state.ultra && !state.surface && !state.hard;
   ctrlEl.classList.toggle('off-density', !cloud);
   densEl.disabled = !cloud;
-  { const dl = isPageTheme(); densEl.min = dl?0:0.25; densEl.max = dl?1000:10; densEl.step = dl?1:0.05; }
+  { const dl = isCloudDens(); densEl.min = dl?0:0.25; densEl.max = dl?1000:10; densEl.step = dl?1:0.05; }
   densEl.value = densToEl(state.density);
   { const pr = document.getElementById('pg-row'); if(pr) pr.style.display = isPageTheme() ? '' : 'none'; }
   densVal.textContent = state.density.toFixed(2)+'×';
@@ -12156,8 +12158,8 @@ function setDensity(v, immediate){
 }
 densEl.addEventListener('input', ()=>setDensity(densFromEl(), false));
 densEl.addEventListener('change', ()=>setDensity(densFromEl(), true));
-document.getElementById('dens-minus').addEventListener('click', ()=>setDensity(isPageTheme() ? state.density/1.25 : state.density-densStep(state.density-0.01), true));
-document.getElementById('dens-plus').addEventListener('click',  ()=>setDensity(isPageTheme() ? state.density*1.25 : state.density+densStep(state.density), true));
+document.getElementById('dens-minus').addEventListener('click', ()=>setDensity(isCloudDens() ? state.density/1.25 : state.density-densStep(state.density-0.01), true));
+document.getElementById('dens-plus').addEventListener('click',  ()=>setDensity(isCloudDens() ? state.density*1.25 : state.density+densStep(state.density), true));
 
 function setZoomFactor(f){ deepActive=false; diveAnim=null; camZ = clampZ(fitZ/f); }
 zoomEl.addEventListener('input', ()=>{ zoomDragging = true; setZoomFactor(zfFromT(parseFloat(zoomEl.value))); });
@@ -12331,16 +12333,16 @@ document.addEventListener('click', e=>{ if(e.target.closest('#btn-realimage,#btn
 { const sv = store.get(); if(sv.rainbow && RAINBOW_TYPES[sv.rainbow]) rbPref = sv.rainbow; applyRainbowPref(); }
 /* -- Page theme parameter panel -- */
 const PG_PARAMS = [
-  {k:'size',     label:'Point size',            min:0.01, max:100,  log:1, fmt:v=>v.toFixed(2)+'×'},
+  {k:'size',     label:'Point size',            min:0.01, max:400,  log:1, fmt:v=>v.toFixed(2)+'×'},
   {k:'opacity',  label:'Point opacity',         min:0.001,max:1,    log:1, fmt:v=>v.toFixed(3)},
   {k:'compExp',  label:'Opacity drop with density', min:0, max:2,   step:0.01, fmt:v=>v.toFixed(2)},
-  {k:'gain',     label:'Colour gain',           min:0.05, max:50,   log:1, fmt:v=>v.toFixed(2)+'×'},
+  {k:'gain',     label:'Colour gain',           min:0.05, max:200,  log:1, fmt:v=>v.toFixed(2)+'×'},
   {k:'soft',     label:'Sprite softness',       min:0.02, max:0.6,  log:1, fmt:v=>v.toFixed(2)},
-  {k:'minPx',    label:'Min point px',          min:0.1,  max:32,   log:1, fmt:v=>v.toFixed(2)},
-  {k:'maxPx',    label:'Max point px',          min:1,    max:256,  log:1, fmt:v=>v.toFixed(1)},
+  {k:'minPx',    label:'Min point px',          min:0.1,  max:64,   log:1, fmt:v=>v.toFixed(2)},
+  {k:'maxPx',    label:'Max point px',          min:1,    max:512,  log:1, fmt:v=>v.toFixed(1)},
   {k:'zoomComp', label:'Zoom brightness comp.', min:0,    max:3,    step:0.01, fmt:v=>v.toFixed(2)},
   {k:'exposure', label:'Exposure (tone map on)',min:0.05, max:50,   log:1, fmt:v=>v.toFixed(2)},
-  {k:'budgetM',  label:'Max points (millions)', min:0.5,  max:400,  log:1, rebuild:1, fmt:v=>v.toFixed(1)+'M'}
+  {k:'budgetM',  label:'Max points (millions)', min:0.5,  max:1000, log:1, rebuild:1, fmt:v=>v.toFixed(1)+'M'}
 ];
 const PG_TOGGLES = [
   {k:'additive', label:'ADDITIVE'}, {k:'tone', label:'TONE MAP'}, {k:'srgb', label:'sRGB OUT'}, {k:'jitter', label:'JITTER'}
@@ -12607,11 +12609,11 @@ const Q = (function(){
      those values, and touching any of them switches to Custom. The look values are chosen so the levels
      are obviously different on screen: Eco = few, big, bright dots; Ultra = a dense, fine, smooth cloud. */
   const LV = [
-    { name:'Eco',    densR:1,  densN:0.5, budgetR:1.5, budgetN:1,   dpr:1,    pg:{ px:5.0, minPx:4.0, maxPx:30, opacity:0.90, compExp:0, soft:0.60, gain:1.2 } },
-    { name:'Low',    densR:2,  densN:0.8, budgetR:4,   budgetN:2.5, dpr:1.25, pg:{ px:4.0, minPx:3.2, maxPx:24, opacity:0.90, compExp:0, soft:0.50, gain:1.25 } },
-    { name:'Medium', densR:4,  densN:1,   budgetR:8,   budgetN:4,   dpr:1.5,  pg:{ px:3.2, minPx:2.6, maxPx:18, opacity:0.92, compExp:0, soft:0.42, gain:1.3 } },
-    { name:'High',   densR:8,  densN:1.5, budgetR:15,  budgetN:6,   dpr:2,    pg:{ px:2.6, minPx:2.2, maxPx:14, opacity:0.95, compExp:0, soft:0.36, gain:1.4 } },
-    { name:'Ultra',  densR:16, densN:2.5, budgetR:25,  budgetN:10,  dpr:2,    pg:{ px:2.1, minPx:1.8, maxPx:12, opacity:1.0,  compExp:0, soft:0.30, gain:1.5 } }
+    { name:'Eco',    densR:1.5, densN:1.5, budgetR:2,  budgetN:2,   dpr:1,    pg:{ px:5.0, minPx:4.0, maxPx:30, opacity:0.90, compExp:0, soft:0.60, gain:1.2 } },
+    { name:'Low',    densR:3,  densN:3,   budgetR:5,   budgetN:5, dpr:1.25, pg:{ px:4.0, minPx:3.2, maxPx:24, opacity:0.90, compExp:0, soft:0.50, gain:1.25 } },
+    { name:'Medium', densR:6,  densN:6,   budgetR:10,  budgetN:10,   dpr:1.5,  pg:{ px:3.2, minPx:2.6, maxPx:18, opacity:0.92, compExp:0, soft:0.42, gain:1.3 } },
+    { name:'High',   densR:12, densN:12,  budgetR:20,  budgetN:20,   dpr:2,    pg:{ px:2.6, minPx:2.2, maxPx:14, opacity:0.95, compExp:0, soft:0.36, gain:1.4 } },
+    { name:'Ultra',  densR:24, densN:24,  budgetR:40,  budgetN:40,  dpr:2,    pg:{ px:2.1, minPx:1.8, maxPx:12, opacity:1.0,  compExp:0, soft:0.30, gain:1.5 } }
   ];
   /* pg.px / minPx / maxPx are in CSS pixels (so levels look the same on any screen); converted to the
      renderer's device pixels and to the Point-size multiplier below. */
@@ -15264,7 +15266,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
    picker offers) with the same self-consistent solver, so one download holds the whole atom. Only the PDF pictures of the state on
    screen use the render style that is switched on, each from fixed camera poses. */
 (function atomReport(){
-  const A0 = 0.529177210903, A0_M = 5.29177210903e-11, EH_EV = 27.211386245988, HC_EV_NM = 1239.841984, SPDF = 'spdfghik', PX = 1600;
+  const A0 = 0.529177210903, A0_M = 5.29177210903e-11, EH_EV = 27.211386245988, HC_EV_NM = 1239.841984, SPDF = 'spdfghik', PX = 2400;
   const SAMPLE_N = 6000, STATE_N = 2000, STATE_RADIAL_N = 300, SEED = 7919;
   const SITE = 'Quantum Atom 2.0', SITE_URL = 'https://nazat02.github.io/Quantum-Atom-2.0/';
   const VIEWS = [['Front, looking along −z',0,0],['Side, looking along +x',0,-Math.PI/2],['Top, looking along −y',Math.PI/2,0],['Three-quarter',0.5,-0.7]];
@@ -15562,14 +15564,14 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     const d = g.getImageData(0, 0, N, N).data, bg = white ? 255 : 0, hist = new Uint32Array(256); let tot = 0;
     for(let i = 0; i < d.length; i += 4){ const diff = Math.abs((d[i]*0.3 + d[i + 1]*0.59 + d[i + 2]*0.11) - bg); if(diff < 9) continue; hist[Math.min(255, Math.round(diff))]++; tot++; }
     c.width = c.height = 0; if(tot < 200) return null;
-    let acc = 0; const want = tot*0.98; for(let v = 0; v < 256; v++){ acc += hist[v]; if(acc >= want) return v; }
+    let acc = 0; const want = tot*0.9; for(let v = 0; v < 256; v++){ acc += hist[v]; if(acc >= want) return v; }
     return 255;
   }
-  const EXPO_LOW = 160, EXPO_TARGET = 200, EXPO_MAX = 6;   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
+  const EXPO_LOW = 160, EXPO_TARGET = 200, EXPO_MAX = 30;   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
   function snapshots(views, px, frame){
-    px = px || PX;
+    px = Math.min(px || PX, (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096, 3072);   // sharper pictures, never past what this GPU can render
     const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), q = mainGroup.quaternion.clone(), p = mainGroup.position.clone(),
-      cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value;
+      cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value, gl0 = BRU.uBrGl.value;
     const white = isOn('btn-hyper') && !isOn('btn-ir');
     const draw = (x, y)=>{ mainGroup.position.set(0, 0, 0); mainGroup.rotation.set(x, y, 0); mainGroup.updateMatrixWorld(true); renderer.render(scene, camera); renderer.render(scene, camera); };
     try{
@@ -15583,8 +15585,13 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       }
       if(!white){   // exposure guard: a cloud that is still too dim after framing gets a bounded brightness gain for this set of pictures only
         try{
-          draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
-          if(lv === null || lv < EXPO_LOW) BRU.uBrK.value = k0*(lv === null ? EXPO_MAX : Math.min(EXPO_MAX, EXPO_TARGET/Math.max(1, lv)));
+          BRU.uBrGl.value = Math.min(gl0, 0.5);   // report: the centre-glare limiter dims big atoms (dozens of stacked orbitals) far too much on paper; ease it
+          let k = k0;
+          for(let it = 0; it < 4; it++){   // measure, lift, measure again: the cloud body must reach a clearly visible level
+            draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
+            if(lv !== null && lv >= EXPO_LOW) break;
+            k = Math.min(k0*EXPO_MAX, k*(lv === null ? 4 : Math.min(4, EXPO_TARGET/Math.max(1, lv)))); BRU.uBrK.value = k;
+          }
         }catch(e){ console.warn('[Atom report] exposure', e); BRU.uBrK.value = k0; }
       }
       return views.map(([name, x, y])=>{
@@ -15594,7 +15601,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, px, px); g.drawImage(renderer.domElement, 0, 0, px, px); return { name, c };
       });
     }finally{
-      BRU.uBrK.value = k0;
+      BRU.uBrK.value = k0; BRU.uBrGl.value = gl0;
       renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = aspect; camera.position.z = cz; camera.updateProjectionMatrix();
       mainGroup.quaternion.copy(q); mainGroup.position.copy(p); gridGroup.visible = grid; JIT.uZoom.value = zoom; scene.fog.density = fog; renderer.render(scene, camera);
     }
@@ -15606,15 +15613,15 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
      then photographed from fixed camera poses. The state, density and point budget you had are restored afterwards. */
   const sleep = ms=>new Promise(r=>setTimeout(r, ms));
   async function captureAll(el, d, say){
-    const O = TRUE_MODE.OPT, keep = { ex:state.excited, key:state.excitedKey, orb:state.excitedOrb, den:state.density, bud:POINT_BUDGET, iso:O.iso, isoOrb:O.isoOrb }, S = d.states || [];
+    const O = TRUE_MODE.OPT, keep = { ex:state.excited, key:state.excitedKey, orb:state.excitedOrb, den:state.density, bud:POINT_BUDGET, pbm:PAGE.budgetM, iso:O.iso, isoOrb:O.isoOrb }, S = d.states || [];
     const recDone = ()=>{ try{ const x = lastExcitedInfo, f = TRUE_MODE.fieldData(el, x ? x.subs : el.config, x); return !!(f.rec && f.rec.done); }catch(e){ return true; } };
     const settle = async ms=>{ const t0 = Date.now(); await sleep(250); const emWait = ()=>{ try{ return isOn('btn-emfield') && typeof EMO !== 'undefined' && EMO.pending && EMO.pending(); }catch(e){ return false; } };
       while(Date.now() - t0 < ms){ if(!isPending() && recDone() && !emWait()) break; await sleep(150); } await sleep(150); };
     const subKey = lbl=>{ const m = /^(\d+)([a-z])$/.exec(lbl || ''); return m ? m[1] + '_' + SPDF.indexOf(m[2]) : null; };
-    const GAL = [VIEWS[0], VIEWS[1], VIEWS[3]], GAL_MAX = MOB ? 16 : 30, gpx = MOB ? 520 : 640;
+    const GAL = [VIEWS[0], VIEWS[1], VIEWS[3]], GAL_MAX = MOB ? 16 : 30, gpx = MOB ? 700 : 960;
     let main = null;
     try{
-      state.density = Math.min(densMax(), 10); POINT_BUDGET = MOB ? 5e6 : 14e6; REPORT_BOOST = true;
+      state.density = Math.min(densMax(), 16); POINT_BUDGET = MOB ? 6e6 : 20e6; PAGE.budgetM = Math.max(PAGE.budgetM, MOB ? 6 : 20); REPORT_BOOST = true;   // every cloud mode (Real image too) is photographed at full density
       if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(true);   // radioactive mode is live: the pictures show the static atom, its data goes on its own page
       const jobs = S.length ? S : [(()=>{ const J = { current:true, label:'state on screen', id:keep.ex ? 'cur' : 'ground', orbitals:d.orbitals }; Object.defineProperty(d, '_cur', { value:J, enumerable:false, writable:true }); return J; })()];
       const total = jobs.length;
@@ -15625,8 +15632,8 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         else if(s.id === 'ground'){ state.excited = false; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
         else { state.excited = true; state.excitedKey = s.id; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
         render({ keepView:true }); await settle(s.current ? 20000 : 9000);
-        if(s.current){ main = snapshots(VIEWS, MOB ? 1200 : PX); if(S.length) s.shots = [main[0], main[3]]; }
-        else s.shots = snapshots([VIEWS[0], VIEWS[3]], MOB ? 800 : 1100);
+        if(s.current){ main = snapshots(VIEWS, MOB ? 1600 : PX); if(S.length) s.shots = [main[0], main[3]]; }
+        else s.shots = snapshots([VIEWS[0], VIEWS[3]], MOB ? 1100 : 1600);
         /* every orbital on its own: the ground state and the state on screen, one by one (2px, 2py, 2pz, ...) */
         const mine = (s.id === 'ground' || s.current) && s.orbitals ? s.orbitals.filter(o=>o.occupancy > 0) : [];
         if(mine.length){
@@ -15652,7 +15659,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     } finally {
       REPORT_BOOST = false; if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(false);
       O.iso = keep.iso; O.isoOrb = keep.isoOrb;
-      state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; state.density = keep.den; POINT_BUDGET = keep.bud;
+      state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; state.density = keep.den; POINT_BUDGET = keep.bud; PAGE.budgetM = keep.pbm;
       render({ keepView:true });
     }
     return main;
@@ -15668,7 +15675,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
   const PDFK = 'qa-atom.pdftheme'; let pdfTheme = 'blue'; try{ pdfTheme = localStorage.getItem(PDFK) === 'white' ? 'white' : 'blue'; }catch(e){}
   const isEmber = ()=>document.documentElement.getAttribute('data-theme') === 'ember';
   const pal = ()=>THEMES[pdfTheme === 'white' ? (isEmber() ? 'whiteo' : 'white') : (isEmber() ? 'orange' : 'blue')];
-  const PW = 595, PH = 842, MG = 44, K = 3, SANS = '-apple-system,"Helvetica Neue",Arial,sans-serif';
+  const PW = 595, PH = 842, MG = 44, K = 4, SANS = '-apple-system,"Helvetica Neue",Arial,sans-serif';
   /* the Quantum Atom mark: the same artwork as the site header (and the Quantum paths report), fixed colours so it never depends on the live accent */
   function loadLogo(){
     let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>';
@@ -15685,7 +15692,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
 
   function Report(T, logo, footer){
     const pages = [], R = {}; let g, y, cur = null;
-    function fin(p){ if(!p || p.jpg) return; p.jpg = Uint8Array.from(atob(p.c.toDataURL('image/jpeg', 0.97).split(',')[1]), ch=>ch.charCodeAt(0)); p.w = p.c.width; p.h = p.c.height; p.c.width = p.c.height = 0; }
+    function fin(p){ if(!p || p.jpg) return; p.jpg = Uint8Array.from(atob(p.c.toDataURL('image/jpeg', 0.98).split(',')[1]), ch=>ch.charCodeAt(0)); p.w = p.c.width; p.h = p.c.height; p.c.width = p.c.height = 0; }
     function page(){ fin(cur); const c = document.createElement('canvas'); c.width = PW*K; c.height = PH*K; g = c.getContext('2d'); g.scale(K, K); g.fillStyle = T.bg; g.fillRect(0, 0, PW, PH);
       cur = { c, links:[[MG, 14, MG + 250, 31]] }; pages.push(cur); y = MG;
       g.fillStyle = T.rule; g.fillRect(MG, PH - 36, PW - 2*MG, .7); R.text(SITE + '  |  ' + SITE_URL, MG, PH - 22, 8, T.url); const pt = footer + '  |  page ' + pages.length; g.font = '400 8px ' + SANS; R.text(pt, PW - MG - g.measureText(pt).width, PH - 22, 8, T.foot); }
