@@ -378,7 +378,7 @@ body.m4d #hud-t{display:block;}
 .tg-h::after{content:'';flex:1;height:1px;background:var(--border);}
 .tbtn{position:relative;display:grid;grid-template-columns:32px 1fr auto;grid-template-areas:"ti tl sw" "ti td sw";column-gap:10px;align-items:center;text-align:left;width:100%;min-height:48px;padding:6px 12px 6px 8px;flex-shrink:0;border-radius:10px;border:1px solid var(--glass-border);background:rgba(255,255,255,.04);color:var(--mid);cursor:pointer;text-decoration:none;font-family:var(--mono);transition:background .15s,border-color .15s,transform .1s;}
 .tbtn .ti{grid-area:ti;width:32px;height:32px;padding:6px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--cx2);}
-.tbtn .tl{grid-area:tl;font-size:.7rem;letter-spacing:.08em;line-height:1.25;text-transform:uppercase;color:var(--hi);white-space:normal;overflow-wrap:anywhere;min-width:0;}
+.tbtn .tl{grid-area:tl;font-size:.7rem;letter-spacing:.08em;line-height:1.25;text-transform:uppercase;color:var(--hi);white-space:normal;overflow-wrap:break-word;min-width:0;}
 .tbtn .td{grid-area:td;font-size:.58rem;line-height:1.35;letter-spacing:.02em;color:var(--lo);margin-top:1px;}
 @media(hover:hover){.tbtn:hover{border-color:var(--cx-40);background:rgba(255,255,255,.08);}}
 .tbtn:active{transform:scale(.98);}
@@ -630,7 +630,7 @@ input[type=range]:focus-visible{outline:none;}
 .toolbar-toggle,.toolbar-toggle:hover{background:rgb(22,12,6)}
 @media(max-width:900px){
   #left-panel,#toolbar{width:100%;max-width:none}
-  .tbtn .tl{overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:anywhere}
+  .tbtn .tl{overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:break-word}
   .tbtn .td{line-height:1.4;min-width:0;overflow-wrap:break-word}
   .tbtn{row-gap:4px;height:auto}
   #toolbar{grid-auto-rows:max-content}  /* portrait too: rows must fit their cards, or wrapped captions spill out */
@@ -910,7 +910,7 @@ window.QAGesture = Object.freeze({
   background:rgba(0,0,0,.38);border:1px solid var(--catcol,var(--cx-40));
   font-family:var(--display);font-weight:700;font-size:2rem;line-height:1;letter-spacing:.02em;text-transform:none;white-space:nowrap;margin:0}
 .dsub{display:contents}
-.dname{grid-area:name;align-self:end;min-width:0;font-family:var(--display);font-weight:700;font-size:1.25rem;line-height:1.15;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.dname{grid-area:name;align-self:end;min-width:0;font-family:var(--display);font-weight:700;font-size:1.25rem;line-height:1.15;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:break-word}
 .dcat{grid-area:cat;align-self:start;margin-top:3px;font-size:.7rem;color:var(--d-muted)}
 .dhead:has(.dname:only-child) .dname{align-self:center}
 
@@ -918,7 +918,7 @@ window.QAGesture = Object.freeze({
 #data-content .dgrid{display:block;margin:0 0 14px;border:1px solid var(--d-line);border-radius:12px;background:var(--d-well);overflow:hidden}
 .dstat{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 12px;border-top:1px solid var(--d-line);min-width:0}
 .dstat:first-child{border-top:0}
-.dstat b{flex:1 1 auto;min-width:0;font-family:var(--mono);font-weight:400;font-size:.78rem;line-height:1.4;color:var(--d-text);text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dstat b{flex:1 1 auto;min-width:0;font-family:var(--mono);font-weight:400;font-size:.78rem;line-height:1.4;color:var(--d-text);text-align:right;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
 .dstat span{flex:0 1 auto;max-width:52%;font-size:.68rem;line-height:1.4;color:var(--d-muted);text-transform:none;letter-spacing:.01em}
 .dstat.na b{color:var(--d-faint)}
 
@@ -953,7 +953,7 @@ window.QAGesture = Object.freeze({
 @media(pointer:coarse){.dmore>summary{min-height:44px}}
 
 /* ---------- Electron configuration ---------- */
-#data-content .dconfig{margin:0 0 14px;padding:10px 12px;border:1px solid var(--d-line);border-radius:12px;background:var(--d-well);font-size:.74rem;line-height:1.9;color:var(--d-muted);overflow-wrap:anywhere}
+#data-content .dconfig{margin:0 0 14px;padding:10px 12px;border:1px solid var(--d-line);border-radius:12px;background:var(--d-well);font-size:.74rem;line-height:1.9;color:var(--d-muted);overflow-wrap:break-word}
 #data-content .dconfig.pills{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
 .cfg{padding:3px 9px;border-radius:8px;border:1px solid var(--d-line);background:rgba(255,255,255,.05);font-size:.78rem;line-height:1.5;color:var(--d-text);white-space:nowrap}
 
@@ -1055,7 +1055,7 @@ table.iso tr.cur td:first-child{box-shadow:inset 3px 0 0 #ffd24a}
 #qa-cv{display:block;width:100%;max-width:100%;touch-action:pan-y}
 .qa-head{margin:10px 0 2px;font-size:.82rem;color:var(--d-text)}
 .qa-head b{font-family:var(--display);letter-spacing:.06em;color:var(--cx2)}
-.qa-read{min-height:18px;margin:2px 2px 6px;font-size:.66rem;color:var(--d-muted);overflow-wrap:anywhere}
+.qa-read{min-height:18px;margin:2px 2px 6px;font-size:.66rem;color:var(--d-muted);overflow-wrap:break-word}
 #data-content .qa-cap{margin:2px 0 12px}
 #qa-body .dgrid{margin:12px 0}
 @media(pointer:coarse){.qa-row select,.qa-c{min-height:40px}}
@@ -1131,7 +1131,7 @@ input[type=range]{touch-action:pan-y;}
 
 /* Labels: value pill stays on one line, long labels wrap instead of colliding with it */
 .clabel{gap:10px;}
-.clabel > span{min-width:0;overflow-wrap:anywhere;line-height:1.3;}
+.clabel > span{min-width:0;overflow-wrap:break-word;line-height:1.3;}
 .clabel > b{flex:none;white-space:nowrap;}
 /* the two sliders in the brightness block were jammed together */
 #br-row{margin:0 !important;}
@@ -1529,9 +1529,9 @@ html:root .tbtn.hero:not(.on):active{background:var(--cx-18);border-color:var(--
 #true-info .ti-bar[open]>summary::after{transform:rotate(180deg)}
 #true-info .ti-n{border-color:#e0a82e}
 #true-info .ti-body{padding:16px 20px 20px}
-#true-info .ti-body p{margin:10px 0 0;overflow-wrap:anywhere}
+#true-info .ti-body p{margin:10px 0 0;overflow-wrap:break-word}
 #true-info .ti-body>:first-child{margin-top:0}
-#true-picker #true-status,#true-picker #true-info{line-height:1.75;margin-top:14px;overflow-wrap:anywhere}
+#true-picker #true-status,#true-picker #true-info{line-height:1.75;margin-top:14px;overflow-wrap:break-word}
 #bk-box+.cnote{line-height:1.75}
 #bk-box .bk-t{display:flex;flex-direction:column;gap:3px;min-width:0}
 #bk-box .bk-t b{font-size:.82rem}
@@ -1833,7 +1833,7 @@ html:root #toolbar #true-picker>:is(#bk-box,#true-about){margin:10px 0 0;padding
 
   /* 7. Smooth, quiet reveal when a panel is expanded */
   @keyframes qaPnlIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
-  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:qaPnlIn .22s ease both;}
+  html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:qaPnlIn .22s ease backwards;}
 }
 @media(min-width:901px) and (prefers-reduced-motion:reduce){
   html body #toolbar:not(.collapsed) > :not(.toolbar-toggle){animation:none;}
@@ -4241,7 +4241,7 @@ const GLOW_TEX_HAZE  = makeGlowTexture(0.34, 0.22);
 /* ---------- shared renderer / control helpers ---------- */
 const clock = new THREE.Clock();
 const renderLoop = [];
-function tick(){ requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(),0.05)*QALicense.t; if(!QALicense.t) return; renderLoop.forEach(fn=>fn(dt)); }   // frame pump is licence-bound
+function tick(){ requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(),0.05)*QALicense.t; if(!QALicense.t || window.__qaShooting) return; renderLoop.forEach(fn=>fn(dt)); }   // frame pump is licence-bound
 requestAnimationFrame(tick);
 
 function addDragRotate(canvas, target, opts){
@@ -15596,7 +15596,44 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     return r > 0 && isFinite(r) ? r : null;
   }
   const EXPO_LOW = 160, EXPO_HIGH = 235, EXPO_TARGET = 200, EXPO_MAX = 30, INK_LOW = 125, INK_TARGET = 150, INK_MAX = 12;   // colour: brightness gain; Hyper realistic (white paper): ink gain   // under-exposed below LOW; gain aims at TARGET, never above MAX, never darkens
-  function snapshots(views, px, frame){
+  /* ---------- report load: same detail per pixel, sized to each picture and to this device ----------
+     Cloud quality on paper is set by points PER PIXEL, not by the raw total. The old code built every picture with one fixed, huge cloud
+     (24 M points on desktop, 6 M on phones) even for the small gallery pictures, which froze the page and could crash the GPU.
+     Now each picture gets exactly the points it needs for the same density per pixel as before (capped by what this device can hold),
+     the page yields between heavy steps so it never locks up, and if a frame is slow or the GPU drops out the next pictures adapt. */
+  const RPT = { t:1, cap:8e6, mainPx:2048, ppp:4.2, slow:0 };
+  const initRPT = ()=>Object.assign(RPT, (()=>{
+    let mem = +navigator.deviceMemory || (MOB ? 4 : 8), cores = +navigator.hardwareConcurrency || 4, maxTex = 4096, qcap = 3;
+    try{ maxTex = (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096; }catch(e){}
+    try{ qcap = (Q.ceiling != null ? Q.ceiling : Q.cap); }catch(e){}
+    let t = 1;
+    if(mem >= 8 && cores >= 8 && maxTex >= 8192 && qcap >= 3) t = 2;
+    if(mem <= 4 || cores <= 4 || maxTex < 8192 || qcap <= 1) t = 0;
+    let lowered = 0; try{ lowered = +sessionStorage.getItem('qa-report-lower') || 0; }catch(e){}
+    const cap = (MOB ? [2.5e6, 4e6, 6e6] : [8e6, 14e6, 24e6])[t] * Math.pow(0.6, lowered);
+    return { t, cap:Math.max(1.2e6, cap), mainPx:(MOB ? [1400, 1600, 1600] : [2048, 2400, PX])[t], ppp:MOB ? 2.4 : 4.2, slow:0 };
+  })());
+  const budgetFor = px=>Math.round(RPT.cap);   // every picture gets the full cloud this device can hold: on strong devices exactly the old 24 M / 6 M
+  const setReportBudget = px=>{ const b = budgetFor(px); POINT_BUDGET = b; PAGE.budgetM = Math.max(0.5, +(b/1e6).toFixed(2)); return b; };
+  const yieldUI = ()=>new Promise(r=>setTimeout(r, 0));
+  const gpuLost = ()=>{ try{ return renderer.getContext().isContextLost(); }catch(e){ return false; } };
+  function lowerNextTime(){ try{ sessionStorage.setItem('qa-report-lower', String(Math.min(3, (+sessionStorage.getItem('qa-report-lower') || 0) + 1))); }catch(e){} }
+  let freezeEl = null, freezeN = 0;
+  function freezeFrame(on){   // keep the live view still and clean while the canvas is borrowed for the photos (nests: report > pictures)
+    freezeN = Math.max(0, freezeN + (on ? 1 : -1)); window.__qaShooting = freezeN > 0;
+    try{
+      const cv = renderer.domElement;
+      if(on){
+        if(freezeEl) return;
+        renderer.render(scene, camera);
+        const r = cv.getBoundingClientRect(), c = document.createElement('canvas');
+        c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0);
+        c.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:2;pointer-events:none';
+        document.body.appendChild(c); freezeEl = c; cv.style.visibility = 'hidden';
+      } else if(freezeEl && !freezeN){ freezeEl.remove(); freezeEl = null; cv.style.visibility = ''; }
+    }catch(e){}
+  }
+  async function snapshots(views, px, frame){
     px = Math.min(px || PX, (renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096, 3072);   // sharper pictures, never past what this GPU can render
     const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio(), q = mainGroup.quaternion.clone(), p = mainGroup.position.clone(),
       cz = camera.position.z, aspect = camera.aspect, grid = gridGroup.visible, zoom = JIT.uZoom.value, fog = scene.fog.density, k0 = BRU.uBrK.value, gl0 = BRU.uBrGl.value, jit0 = JIT.uJit.value, ink0 = REPORT_INK, near0 = camera.near, far0 = camera.far;
@@ -15605,9 +15642,18 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
        cloud away: a blank picture. Planes are therefore set from the report's own camera distance, every time it is moved. */
     const setZ = z=>{ camera.position.z = z; camera.near = Math.max(0.005, z*0.02); camera.far = Math.max(far0, z*8); camera.updateProjectionMatrix(); };
     const white = isOn('btn-hyper') && !isOn('btn-ir');
-    const draw = (x, y)=>{ mainGroup.position.set(0, 0, 0); mainGroup.rotation.set(x, y, 0); mainGroup.updateMatrixWorld(true); renderer.render(scene, camera); renderer.render(scene, camera); };
+    const draw = (x, y)=>{ if(gpuLost()) throw new Error('The graphics card ran out of memory. Try again: the next report uses a lighter cloud.'); const t0 = performance.now(); mainGroup.position.set(0, 0, 0); mainGroup.rotation.set(x, y, 0); mainGroup.updateMatrixWorld(true); renderer.render(scene, camera); renderer.render(scene, camera); const dt = performance.now() - t0; if(dt > RPT.slow) RPT.slow = dt; };
+    freezeFrame(true);
+    /* The brightness / framing probes must see ONLY the electron cloud. The background stars and the bright nucleus marker used to be counted
+       as "cloud": a faint orbital (spread-out d / f shapes, high n) then read as already bright, got no gain and came out dim or even black. */
+    const auxObjs = scene.children.filter(o=>o.isPoints && o !== mainGroup);
+    try{ if(typeof NUC !== 'undefined' && NUC && NUC.locator) auxObjs.push(NUC.locator); }catch(e){}
+    const auxVis = auxObjs.map(o=>o.visible);
+    const probeOnly = on=>auxObjs.forEach((o, i)=>{ o.visible = on ? false : auxVis[i]; });
+    const MPX = Math.min(px, 768);
+    const PTS_REF = MOB ? 6e6 : 24e6, LESS = Math.max(1, PTS_REF/Math.max(1, POINT_BUDGET)), EMAX = EXPO_MAX*LESS, IMAX = INK_MAX*Math.sqrt(LESS);   // fewer points than the reference cloud: allow the matching extra gain   // framing / exposure probes read a 320 px copy, so they are rendered small: same answer, a fraction of the GPU work
     try{
-      renderer.setPixelRatio(1); renderer.setSize(px, px, false);
+      renderer.setPixelRatio(1); renderer.setSize(MPX, MPX, false); probeOnly(true);
       camera.aspect = 1; setZ(fitZ); gridGroup.visible = false; JIT.uZoom.value = 1;
       BRU.uBrK.value = 1; JIT.uJit.value = 0; REPORT_INK = 1;   // the report never depends on the on-screen brightness master, jitter or zoom: same neutral start for every atom
       const fog0 = 0.012*16/Math.max(16, fitZ); scene.fog.density = fog0;
@@ -15619,15 +15665,16 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         if(Rg){ const m = white ? 0.68 : 0.72, z = Math.min(ZMAX, Math.max(fitZ*0.12, Rg*1.04*Math.sqrt(1 + 1/((m*FOVT)*(m*FOVT))))); ZCLR(z); }
         else {
         let rMax = 0; const probe = [views[0]].concat(views.length > 2 ? [views[1], views[views.length - 1]] : views.slice(1));
-        probe.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; });
+        for(const v of probe){ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; await yieldUI(); }
         if(rMax > 0.02) ZCLR(Math.min(ZMAX, Math.max(fitZ*0.45, fitZ*rMax/0.66)));
         }
         /* verify on the actual pictures (first, middle and last pose): while the visible cloud reaches past CLR of the half-frame, step back */
         try{
           const chk = views.length > 2 ? [views[0], views[1], views[views.length - 1]] : views;
           for(let it = 0; it < 6; it++){
-            let worst = 0; chk.forEach(v=>{ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > worst) worst = r; });
+            let worst = 0; for(const v of chk){ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > worst) worst = r; await yieldUI(); }
             if(worst <= CLR + 0.02 || camera.position.z >= ZMAX*0.999) break;
+            await yieldUI();
             ZCLR(Math.min(ZMAX, camera.position.z*Math.min(2.2, Math.max(1.08, worst/(CLR - 0.04)))));
           }
         }catch(e){ console.warn('[Atom report] framing check', e); }
@@ -15639,7 +15686,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
           for(let it = 0; it < 6; it++){
             draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
             if(lv !== null && lv >= INK_LOW) break;
-            ink = Math.min(INK_MAX, ink*(lv === null ? 3 : Math.min(3, INK_TARGET/Math.max(1, lv)))); REPORT_INK = ink;
+            ink = Math.min(IMAX, ink*(lv === null ? 3 : Math.min(3, INK_TARGET/Math.max(1, lv)))); REPORT_INK = ink; await yieldUI();
           }
         }catch(e){ console.warn('[Atom report] ink', e); REPORT_INK = 1; }
       }
@@ -15650,23 +15697,40 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
           for(let it = 0; it < 7; it++){   // measure, adjust, measure again: the cloud body must reach a clearly visible level
             draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
             if(lv !== null && lv >= EXPO_LOW && lv <= EXPO_HIGH) break;
-            if(lv === null) k = Math.min(EXPO_MAX, k*4);
-            else if(lv < EXPO_LOW) k = Math.min(EXPO_MAX, k*Math.min(4, EXPO_TARGET/Math.max(1, lv)));
+            if(lv === null) k = Math.min(EMAX, k*4);
+            else if(lv < EXPO_LOW) k = Math.min(EMAX, k*Math.min(4, EXPO_TARGET/Math.max(1, lv)));
             else k = Math.max(0.02, k*(lv >= 254 ? 0.4 : EXPO_TARGET/lv));   // blown out to white: bring it back so the structure shows
-            BRU.uBrK.value = k;
+            BRU.uBrK.value = k; await yieldUI();
           }
         }catch(e){ console.warn('[Atom report] exposure', e); BRU.uBrK.value = 1; }
       }
-      return views.map(([name, x, y])=>{
+      renderer.setSize(px, px, false);
+      if(MPX < px){   // one check at the real size: dot sizes have a pixel floor, so the small probe can read slightly bright or dark
+        try{
+          draw(views[0][1], views[0][2]); const lv = cloudLevel(renderer.domElement, white);
+          if(white){ if(lv !== null && lv < INK_LOW){ REPORT_INK = Math.min(IMAX, REPORT_INK*Math.min(3, INK_TARGET/Math.max(1, lv))); } }
+          else if(lv === null) BRU.uBrK.value = Math.min(EMAX, BRU.uBrK.value*4);
+          else if(lv < EXPO_LOW) BRU.uBrK.value = Math.min(EMAX, BRU.uBrK.value*Math.min(4, EXPO_TARGET/Math.max(1, lv)));
+          else if(lv > EXPO_TARGET + 20) BRU.uBrK.value = Math.max(0.02, BRU.uBrK.value*(lv >= 254 ? 0.5 : EXPO_TARGET/lv));   // keep bright cores from clipping to flat white
+          await yieldUI();
+        }catch(e){ console.warn('[Atom report] full-size check', e); }
+      }
+      probeOnly(false);   // the pictures themselves keep the app's look (stars, nucleus marker)
+      const out = [];
+      for(const [name, x, y] of views){
         draw(x, y);   // two frames: the first builds the Hyper / IR buffers and shader state at this size, the second is the photo
         const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-        g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, px, px); g.drawImage(renderer.domElement, 0, 0, px, px); return { name, c };
-      });
+        g.fillStyle = white ? '#fff' : '#000'; g.fillRect(0, 0, px, px); g.drawImage(renderer.domElement, 0, 0, px, px); out.push({ name, c });
+        await yieldUI();
+      }
+      return out;
     }finally{
+      probeOnly(false);
       BRU.uBrK.value = k0; BRU.uBrGl.value = gl0; JIT.uJit.value = jit0; REPORT_INK = ink0;
       renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); camera.aspect = aspect; camera.position.z = cz; camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
-      mainGroup.quaternion.copy(q); mainGroup.position.copy(p); gridGroup.visible = grid; JIT.uZoom.value = zoom; scene.fog.density = fog; renderer.render(scene, camera);
+      mainGroup.quaternion.copy(q); mainGroup.position.copy(p); gridGroup.visible = grid; JIT.uZoom.value = zoom; scene.fog.density = fog; if(!gpuLost()) renderer.render(scene, camera);
+      freezeFrame(false);
     }
   }
 
@@ -15685,9 +15749,10 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     const subKey = lbl=>{ const m = /^(\d+)([a-z])$/.exec(lbl || ''); return m ? m[1] + '_' + SPDF.indexOf(m[2]) : null; };
     const GAL = [VIEWS[0], VIEWS[1], VIEWS[3]], GAL_MAX = MOB ? 16 : 30, gpx = MOB ? 700 : 960;
     let main = null;
+    const adapt = ()=>{ if(RPT.slow > (MOB ? 900 : 1200)){ RPT.cap = Math.max(1.2e6, RPT.cap*0.6); RPT.ppp = Math.max(1.6, RPT.ppp*0.8); RPT.slow = 0; lowerNextTime(); } };
     try{
       keep.cz = camZ;
-      state.density = Math.min(densMax(), 40); POINT_BUDGET = MOB ? 6e6 : 24e6; PAGE.budgetM = Math.max(PAGE.budgetM, MOB ? 6 : 24); REPORT_BOOST = true;
+      initRPT(); freezeFrame(true); state.density = Math.min(densMax(), 40); REPORT_BOOST = true;
       if(typeof deepActive !== 'undefined'){ keep.dp = deepActive; keep.dv = diveAnim; deepActive = false; diveAnim = null; }   // a deep dive / vacuum on screen must not leak into the pictures   // every cloud mode (Real image too) is photographed at full density
       if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(true);   // radioactive mode is live: the pictures show the static atom, its data goes on its own page
       const jobs = S.length ? S : [(()=>{ const J = { current:true, label:'state on screen', id:keep.ex ? 'cur' : 'ground', orbitals:d.orbitals }; Object.defineProperty(d, '_cur', { value:J, enumerable:false, writable:true }); return J; })()];
@@ -15698,17 +15763,19 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         if(s.current){ state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; O.iso = keep.iso; O.isoOrb = keep.isoOrb; }
         else if(s.id === 'ground'){ state.excited = false; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
         else { state.excited = true; state.excitedKey = s.id; state.excitedOrb = null; O.iso = null; O.isoOrb = null; }
-        rr(); await settle(s.current ? 20000 : 9000);
-        if(s.current){ main = snapshots(VIEWS, MOB ? 1600 : PX); if(S.length) s.shots = [main[0], main[3]]; }
-        else s.shots = snapshots([VIEWS[0], VIEWS[3]], MOB ? 1100 : 1600);
+        const spx = s.current ? RPT.mainPx : (MOB ? 1100 : 1600);
+        setReportBudget(spx); await yieldUI(); rr(); await yieldUI(); await settle(s.current ? 20000 : 9000);
+        if(s.current){ main = await snapshots(VIEWS, spx); if(S.length) s.shots = [main[0], main[3]]; }
+        else s.shots = await snapshots([VIEWS[0], VIEWS[3]], spx);
+        adapt();
         /* every orbital on its own: the ground state and the state on screen, one by one (2px, 2py, 2pz, ...) */
         const mine = (s.id === 'ground' || s.current) && s.orbitals ? s.orbitals.filter(o=>o.occupancy > 0) : [];
         if(mine.length){
           const list = mine.slice(-GAL_MAX); s.orbShots = []; s.orbCut = mine.length - list.length;
           for(let k = 0; k < list.length; k++){
             const o = list[k]; say('Orbital ' + (k + 1) + ' of ' + list.length + ' (' + s.label + ': ' + o.label + ')…');
-            O.iso = o.n + '_' + o.l; O.isoOrb = o.slot; state.density = Math.min(densMax(), MOB ? 80 : 200); rr(); await settle(6000);   // one orbital alone: far more points, it is cheap
-            s.orbShots.push({ label:o.label, orbital:o, shots:snapshots(GAL, gpx) });
+            O.iso = o.n + '_' + o.l; O.isoOrb = o.slot; state.density = Math.min(densMax(), MOB ? 80 : 200); setReportBudget(gpx); await yieldUI(); rr(); await yieldUI(); await settle(6000);   // one orbital alone: same detail per pixel as the big pictures
+            s.orbShots.push({ label:o.label, orbital:o, shots:await snapshots(GAL, gpx) }); adapt();
           }
         }
         /* excited states: each orbital the electron can land in, drawn alone */
@@ -15717,18 +15784,19 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
           for(let k = 0; k < s.transition.landingOrbitals.length; k++){
             const c = s.transition.landingOrbitals[k]; if(!c.available || !key) continue;
             say('Landing orbital ' + c.orbital + ' (' + s.label + ')…');
-            state.excitedOrb = k; O.iso = key; O.isoOrb = k; state.density = Math.min(densMax(), MOB ? 80 : 200); rr(); await settle(6000);
-            s.orbShots.push({ label:c.orbital, orbital:s.activeOrbital, shots:snapshots(GAL, gpx) });
+            state.excitedOrb = k; O.iso = key; O.isoOrb = k; state.density = Math.min(densMax(), MOB ? 80 : 200); setReportBudget(gpx); await yieldUI(); rr(); await yieldUI(); await settle(6000);
+            s.orbShots.push({ label:c.orbital, orbital:s.activeOrbital, shots:await snapshots(GAL, gpx) }); adapt();
           }
         }
         if(!S.length) break;
       }
-    } finally {
+    } catch(e){ if(gpuLost()) lowerNextTime(); throw e; } finally {
       REPORT_BOOST = false; if(window.__chain && window.__chain.hideLive) window.__chain.hideLive(false);
       O.iso = keep.iso; O.isoOrb = keep.isoOrb;
       state.excited = keep.ex; state.excitedKey = keep.key; state.excitedOrb = keep.orb; state.density = keep.den; POINT_BUDGET = keep.bud; PAGE.budgetM = keep.pbm;
       if(typeof deepActive !== 'undefined' && 'dp' in keep){ deepActive = keep.dp; diveAnim = keep.dv; }
       if('cz' in keep) camZ = keep.cz;
+      freezeFrame(false);
       render({ keepView:true });
     }
     return main;
@@ -18294,7 +18362,7 @@ document.addEventListener('keydown',function(e){
 .qai-msg{max-width:100%;min-width:0;display:flex;flex-direction:column;gap:6px}
 .qai-msg.user{align-self:flex-end;max-width:86%;align-items:flex-end}
 .qai-msg.user .qai-bubble{background:var(--q-grad);color:#fff;padding:10px 14px;border-radius:18px 18px 6px 18px;line-height:1.45;
-  text-shadow:0 1px 2px rgba(0,0,0,.25);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(var(--q-acc-rgb),.28)}
+  text-shadow:0 1px 2px rgba(0,0,0,.25);white-space:pre-wrap;overflow-wrap:break-word;box-shadow:0 3px 12px rgba(var(--q-acc-rgb),.28)}
 .qai-msg.bot{align-self:flex-start;align-items:flex-start;width:100%}
 .qai-msg.bot .qai-bubble{max-width:100%;min-width:0;padding:14px 16px;border-radius:6px 18px 18px 18px;background:var(--q-raise);border:1px solid var(--q-line)}
 .qai-msg.bot .qai-bubble.is-wide{align-self:stretch}
@@ -18308,7 +18376,7 @@ document.addEventListener('keydown',function(e){
   color:var(--q-ink);border:1px solid color-mix(in srgb,var(--pc) 60%,transparent);background:color-mix(in srgb,var(--pc) 20%,transparent)}
 .qai-mark.qai-logo{font-size:0;line-height:0;background:color-mix(in srgb,var(--pc) 12%,var(--q-raise,transparent))}
 .qai-mark.qai-logo svg{display:block;width:15px;height:15px}
-.qai-prose{overflow-wrap:anywhere;color:var(--q-ink)}
+.qai-prose{overflow-wrap:break-word;color:var(--q-ink)}
 .qai-prose ul,.qai-prose ol{padding-left:1.35em}.qai-prose li{margin:.2em 0}
 .qai-prose strong{font-weight:700}
 .qai-prose code{font-family:var(--q-mono);font-size:.86em;padding:.1em .4em;border-radius:5px;background:var(--q-raise)}
@@ -18509,7 +18577,7 @@ document.addEventListener('keydown',function(e){
 .qai-prose blockquote{padding:.2em 0 .2em .9em;border-left:3px solid rgba(var(--q-acc-rgb),.7);color:var(--q-ink2)}
 .qai-prose blockquote>:first-child{margin-top:0}.qai-prose blockquote>:last-child{margin-bottom:0}
 .qai-prose hr{border:0;border-top:1px solid var(--q-line)}
-.qai-prose a{color:var(--q-acc);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.qai-prose a{color:var(--q-acc);text-decoration:underline;text-underline-offset:2px;overflow-wrap:break-word}
 .qai-prose del{opacity:.7}
 .qai-prose ul ul,.qai-prose ol ol,.qai-prose ul ol,.qai-prose ol ul{margin:.25em 0}
 .qai-prose li{margin:.18em 0}.qai-prose li>p{margin:0}
@@ -18533,7 +18601,7 @@ document.addEventListener('keydown',function(e){
 .qai-src{margin-top:16px;padding-top:12px;border-top:1px solid var(--q-line)}
 .qai-src-h{font-family:var(--q-mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--q-ink3);margin-bottom:4px}
 .qai-src ol{margin:0;padding-left:1.4em;font-size:.84rem}
-.qai-src li{margin:2px 0;overflow-wrap:anywhere}
+.qai-src li{margin:2px 0;overflow-wrap:break-word}
 .qai-src a{color:var(--q-ink2);text-decoration:none}.qai-src a:hover{color:var(--q-acc);text-decoration:underline}
 .qai-src small{color:var(--q-ink3);font-family:var(--q-mono);font-size:.7rem}
 
@@ -18679,7 +18747,7 @@ document.addEventListener('keydown',function(e){
 
 /* phones: key status on its own line; chat titles may use two lines */
 .qai-key{flex-wrap:wrap;row-gap:2px}
-.qai-key-m{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.qai-key-m{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
 .qai-key-s{order:3;flex:1 0 100%;margin-inline-start:calc(1.1em + 10px);white-space:normal;font-size:.74rem}
 .qai-hopen .qai-rname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;line-height:1.35}
 .qai-hrow .qai-link{flex:0 0 auto}
@@ -25890,7 +25958,7 @@ html:root #toolbar #atom-report .em-seg{margin:0}
 #atom-report .ar-switch[aria-checked="true"]:active .ar-sw::after{transform:translateX(14px)}
 html:root #toolbar #atom-report .em-hint{margin:0 2px}
 #atom-report [role="status"]:empty{display:none}
-#atom-report [role="status"]{padding:8px 12px;border-radius:10px;background:var(--g-well);border:1px solid var(--g-line-soft);color:var(--mid);overflow-wrap:anywhere}
+#atom-report [role="status"]{padding:8px 12px;border-radius:10px;background:var(--g-well);border:1px solid var(--g-line-soft);color:var(--mid);overflow-wrap:break-word}
 
 /* ---------- Export progress card ---------- */
 #atom-report .ar-prog{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--r-card,14px);border:1px solid var(--cx-40);background:linear-gradient(160deg,var(--cx-18),rgba(255,255,255,.03));--ap:var(--cx2)}
@@ -25900,7 +25968,7 @@ html:root #toolbar #atom-report .em-hint{margin:0 2px}
 .ar-p-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px}
 .ar-p-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ar-p-title{font-family:var(--prose,var(--sf,system-ui));font-size:.88rem;font-weight:650;color:var(--hi);line-height:1.25}
-.ar-p-sub{font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;line-height:1.4;color:var(--mid);overflow-wrap:anywhere}
+.ar-p-sub{font-family:var(--prose,var(--sf,system-ui));font-size:.74rem;line-height:1.4;color:var(--mid);overflow-wrap:break-word}
 .ar-p-pct{font-family:var(--mono);font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--hi);min-width:3ch;text-align:right}
 .ar-p-x{display:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--g-line);background:rgba(255,255,255,.06);color:var(--mid);font-size:.8rem;cursor:pointer}
 [data-state="done"]>.ar-p-head .ar-p-x,[data-state="error"]>.ar-p-head .ar-p-x{display:block}
@@ -25919,7 +25987,7 @@ li[data-s="done"] .ar-p-dot::after{content:"";position:absolute;left:5px;top:1.5
 .ar-p-lab{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ar-p-l1{font-family:var(--prose,var(--sf,system-ui));font-size:.8rem;font-weight:600;color:var(--lo)}
 li[data-s="active"] .ar-p-l1,li[data-s="done"] .ar-p-l1{color:var(--hi)}
-.ar-p-l2{font-family:var(--prose,var(--sf,system-ui));font-size:.72rem;line-height:1.4;color:var(--mid);overflow-wrap:anywhere}
+.ar-p-l2{font-family:var(--prose,var(--sf,system-ui));font-size:.72rem;line-height:1.4;color:var(--mid);overflow-wrap:break-word}
 .ar-p-l2:empty{display:none}
 .ar-p-meta{font-family:var(--mono);font-size:.72rem;font-variant-numeric:tabular-nums;color:var(--mid);padding-top:2px}
 [data-state="error"] .ar-p-steps{display:none}
@@ -26277,5 +26345,67 @@ html[data-theme="glass"] .qacp-actions button{font-size:.84rem;font-weight:600}
 })();
 </script>
 
+
+<style id="qa-disabled-and-report-fix">
+/* ===== Unavailable controls: look and behave like a disabled Android switch =====
+   A control that does nothing in the current mode is greyed out, its switch shows the
+   real (off) state, it never reacts to hover or press, and a tap explains why. */
+html body .tbtn.disabled,html body .tbtn[aria-disabled="true"]{opacity:.38!important;filter:grayscale(1)!important;cursor:not-allowed!important;pointer-events:auto!important;
+  transform:none!important;box-shadow:none!important;border-color:var(--g-line-soft,rgba(255,255,255,.08))!important;background:rgba(255,255,255,.02)!important;}
+html body .tbtn.disabled .ti,html body .tbtn[aria-disabled="true"] .ti{background:rgba(255,255,255,.06)!important;border-color:transparent!important;color:var(--lo)!important;box-shadow:none!important;}
+html body .tbtn.disabled .tl,html body .tbtn[aria-disabled="true"] .tl{color:var(--mid)!important;}
+html body .tbtn.disabled .dot,html body .tbtn[aria-disabled="true"] .dot{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.08)!important;box-shadow:none!important;}
+html body .tbtn.disabled .dot::after,html body .tbtn[aria-disabled="true"] .dot::after{transform:none!important;background:#8e8e93!important;box-shadow:none!important;}
+html body .tbtn.act.disabled::after{color:var(--lo)!important;}
+html body :is(.cbtn,.exchip,.btn,.tbtn):is(:disabled,.disabled,[aria-disabled="true"]){opacity:.38!important;filter:grayscale(1)!important;cursor:not-allowed!important;transform:none!important;box-shadow:none!important;}
+html body input[type="range"]:disabled{opacity:.38;filter:grayscale(1);cursor:not-allowed;}
+html body #ctrl.off-density .dens-row{opacity:.38!important;filter:grayscale(1);pointer-events:auto!important;cursor:not-allowed;}
+html body #ctrl.off-density .dens-row *{pointer-events:none!important;}
+@media(hover:hover){html body :is(.tbtn,.cbtn,.exchip,.btn):is(.disabled,[aria-disabled="true"],:disabled):hover{border-color:var(--g-line-soft,rgba(255,255,255,.08))!important;background:rgba(255,255,255,.02)!important;}}
+#qa-why{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);z-index:100000;max-width:min(420px,calc(100vw - 32px));
+  padding:10px 16px;border-radius:14px;background:rgba(20,20,24,.92);border:1px solid var(--g-line,rgba(255,255,255,.12));color:var(--hi,#fff);
+  font:500 .78rem/1.4 var(--prose,var(--sf,system-ui));text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;}
+#qa-why.show{opacity:1;transform:translate(-50%,0);}
+@media(min-width:901px){#qa-why{top:76px;bottom:auto;transform:translate(-50%,-8px);}#qa-why.show{transform:translate(-50%,0);}}
+
+/* ===== Atom report progress card: never squeeze the text into a one-word column ===== */
+#atom-report .ar-prog{container-type:inline-size;container-name:arprog;}
+#atom-report .ar-p-title,#atom-report .ar-p-sub,#atom-report .ar-p-eye,#atom-report .ar-p-l1,#atom-report .ar-p-l2{word-break:normal;overflow-wrap:break-word;hyphens:manual;}
+#atom-report .ar-p-foot{flex-wrap:wrap;}
+#atom-report .ar-p-foot>*{white-space:nowrap;}
+@container arprog (max-width:420px){
+  html:root #atom-report .ar-p-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:10px;align-items:center;}
+  html:root #atom-report .ar-p-head>.ar-p-ico{grid-column:1;grid-row:1;width:44px;height:44px;}
+  html:root #atom-report .ar-p-head>.ar-p-pct{grid-column:3;grid-row:1;}
+  html:root #atom-report .ar-p-head>.ar-p-x{grid-column:3;grid-row:1;}
+  html:root #atom-report .ar-p-head>.ar-p-tt{grid-column:1 / -1;grid-row:2;}
+  html:root #atom-report .ar-p-steps li{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;}
+}
+</style>
+<script id="qa-disabled-guard">
+(function(){
+  var SEL='.tbtn.disabled,.tbtn[aria-disabled="true"],.cbtn.disabled,.cbtn[aria-disabled="true"],.exchip.disabled,.exchip[aria-disabled="true"],.btn.disabled,.btn[aria-disabled="true"],#ctrl.off-density .dens-row';
+  var box=null, timer=0;
+  function reason(el){
+    var t=el.getAttribute('title')||'';
+    if(!t){ var n=el.closest('#ctrl')&&document.getElementById('dens-note'); if(n) t=n.textContent||''; }
+    if(!t){ var td=el.querySelector('.td'); if(td) t=td.textContent||''; }
+    return t.trim();
+  }
+  function show(msg){
+    if(!msg) return;
+    if(!box){ box=document.createElement('div'); box.id='qa-why'; box.setAttribute('role','status'); box.setAttribute('aria-live','polite'); document.body.appendChild(box); }
+    box.textContent=msg; box.classList.add('show'); clearTimeout(timer); timer=setTimeout(function(){ box.classList.remove('show'); },2600);
+  }
+  function block(e){
+    var el=e.target&&e.target.closest&&e.target.closest(SEL); if(!el) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(e.type==='click') show(reason(el));
+  }
+  ['click','pointerdown','pointerup','touchstart','mousedown'].forEach(function(t){ document.addEventListener(t,block,{capture:true,passive:false}); });
+  document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.closest&&e.target.closest(SEL)){ e.preventDefault(); e.stopImmediatePropagation(); show(reason(e.target.closest(SEL))); } },true);
+})();
+</script>
 </body>
 </html>
