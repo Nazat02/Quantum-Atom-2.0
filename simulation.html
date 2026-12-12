@@ -15661,22 +15661,34 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         /* Framing is generous on purpose: the whole cloud (including its faint outer tail and the soft edge of every dot) must sit inside the picture with a clear
            border, for small and for very large orbitals alike. The camera may pull back far past the live fit distance (big n, big atoms), and a final check on the real
            pictures keeps pulling back until nothing reaches the frame edge. */
-        const Rg = cloudRadiusGeom(), ZMAX = fitZ*14, FOVT = Math.tan(camera.fov*Math.PI/360), CLR = 0.76, ZCLR = z=>{ setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); };
-        if(Rg){ const m = white ? 0.68 : 0.72, z = Math.min(ZMAX, Math.max(fitZ*0.12, Rg*1.04*Math.sqrt(1 + 1/((m*FOVT)*(m*FOVT))))); ZCLR(z); }
+        /* Tight framing: the visible cloud fills ~90 % of the half-frame (big and clear on paper) while staying inside the picture (never cut off).
+           CLR = largest allowed reach, CFILL = the fill the camera aims for; the check below moves the camera in OR out until the cloud sits between them. */
+        const Rg = cloudRadiusGeom(), ZMAX = fitZ*14, ZMIN = fitZ*0.05, FOVT = Math.tan(camera.fov*Math.PI/360), CLR = 0.93, CFILL = 0.89, CLO = 0.84, ZCLR = z=>{ setZ(z); scene.fog.density = 0.012*16/Math.max(16, z); };
+        if(Rg){ const m = white ? 0.86 : 0.88, z = Math.min(ZMAX, Math.max(ZMIN, Rg*1.02*Math.sqrt(1 + 1/((m*FOVT)*(m*FOVT))))); ZCLR(z); }
         else {
         let rMax = 0; const probe = [views[0]].concat(views.length > 2 ? [views[1], views[views.length - 1]] : views.slice(1));
         for(const v of probe){ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > rMax) rMax = r; await yieldUI(); }
-        if(rMax > 0.02) ZCLR(Math.min(ZMAX, Math.max(fitZ*0.45, fitZ*rMax/0.66)));
+        if(rMax > 0.02) ZCLR(Math.min(ZMAX, Math.max(ZMIN, camera.position.z*rMax/CFILL)));
         }
-        /* verify on the actual pictures (first, middle and last pose): while the visible cloud reaches past CLR of the half-frame, step back */
+        /* verify on the actual pictures (first, middle and last pose): too far out -> step back, too small -> move closer, until the widest pose fills CLO..CLR */
         try{
           const chk = views.length > 2 ? [views[0], views[1], views[views.length - 1]] : views;
-          for(let it = 0; it < 6; it++){
+          let safeZ = null;   // closest distance already seen to fit (used if the last step overshoots)
+          for(let it = 0; it < 8; it++){
             let worst = 0; for(const v of chk){ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > worst) worst = r; await yieldUI(); }
-            if(worst <= CLR + 0.02 || camera.position.z >= ZMAX*0.999) break;
-            await yieldUI();
-            ZCLR(Math.min(ZMAX, camera.position.z*Math.min(2.2, Math.max(1.08, worst/(CLR - 0.04)))));
+            const z = camera.position.z;
+            if(worst > 0 && worst <= CLR && (safeZ === null || z < safeZ)) safeZ = z;
+            if(!(worst > 0)) break;
+            if(worst > CLR){   // touching the edge: back off (always allowed, up to ZMAX)
+              if(z >= ZMAX*0.999) break;
+              ZCLR(Math.min(ZMAX, z*Math.min(2.2, Math.max(1.04, worst/CFILL)))); continue;
+            }
+            if(worst >= CLO || z <= ZMIN*1.001) break;   // fills the frame nicely
+            ZCLR(Math.max(ZMIN, safeZ !== null ? Math.max(z*0.45, z*worst/CFILL) : z*worst/CFILL));   // too small on paper: come closer
           }
+          /* never finish on a pose that was seen to cut the cloud */
+          { let worst = 0; for(const v of chk){ draw(v[1], v[2]); const r = cloudRadius(renderer.domElement, white); if(r && r > worst) worst = r; await yieldUI(); }
+            if(worst > CLR && safeZ !== null) ZCLR(safeZ); }
         }catch(e){ console.warn('[Atom report] framing check', e); }
       }
       if(white){   // Hyper realistic: the cloud body must come out dark and dense whatever the screen showed
