@@ -1009,6 +1009,12 @@ table.iso tr.cur td:first-child{box-shadow:inset 3px 0 0 #ffd24a}
 .at-card{padding:14px 12px 12px;border-radius:var(--r-card,13px);border:1px solid var(--d-line);background:var(--d-well);box-shadow:inset 0 2px 10px rgba(0,0,0,.25)}
 .at-card .dsect{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cx2)}
 .at-card svg{display:block;width:100%;height:auto;overflow:visible}
+.at-fig{border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--g-line-soft,rgba(255,255,255,.07));padding:8px 6px 4px;margin-top:4px}
+.at-fig svg{overflow:hidden}
+.at-gl{stroke:rgba(255,255,255,.055);stroke-width:.6}.at-base{stroke:rgba(255,255,255,.2);stroke-width:.8}
+.at-at{font:400 9.5px var(--mono);fill:rgba(235,235,245,.7)}
+.at-pill{fill:rgba(10,12,18,.88);stroke:var(--cx2);stroke-width:.8}.at-pt{font:600 9px var(--mono);fill:#fff}
+html[data-theme="ember"] .at-at{letter-spacing:.04em}
 #at-chips{position:relative;flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 4px;padding:0 24px 6px 12px;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
 #at-chips::-webkit-scrollbar{display:none}
@@ -1027,8 +1033,8 @@ table.iso tr.cur td:first-child{box-shadow:inset 3px 0 0 #ffd24a}
 .hm-svg .at-c:hover rect{stroke:#fff;stroke-width:1}
 .hm-svg .at-c.na .at-s{fill:rgba(255,255,255,.42);stroke:none}
 .hm-sel{fill:none;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 0 2.5px rgba(255,255,255,.85));pointer-events:none}
-.hm-lt{font:600 5.6px var(--display);letter-spacing:.06em;fill:var(--d-muted,rgba(255,255,255,.6))}
-.hm-lv{font:500 5.4px var(--mono);fill:rgba(255,255,255,.72)}
+.hm-lt{font:600 7px var(--display);letter-spacing:.04em;fill:var(--d-muted,rgba(255,255,255,.7))}
+.hm-lv{font:500 6.6px var(--mono);fill:rgba(255,255,255,.75)}
 .hm-mk{fill:#fff;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))}
 .hm-read{margin:0 0 2px}.hm-read i{font-style:normal;opacity:.6;font-weight:500;margin-left:4px}.hm-read.peek{border-color:var(--cx-40,rgba(90,169,255,.4))}
 .hm-sym{margin-right:2px}
@@ -13423,16 +13429,26 @@ const cur_m=()=>M.find(m=>m.k===cur);
 const AN=()=>QA2.ANTIMATTER, mn=m=>AN()&&m.na?m.na:m.n, ename=e=>AN()?'anti-'+e.name.toLowerCase():e.name;
 
 function main(el){
- const m=cur_m(),W=300,H=150,L=8,R=8,Tp=10,B=18,a=V[m.k],x=Z=>L+(Z-1)/117*(W-L-R),y=v=>Tp+(1-T(m,v))*(H-Tp-B);
- let d='',pen=false,dots='';
- a.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i+1).toFixed(1)+' '+y(v).toFixed(1);pen=true;
-  dots+=`<circle cx="${x(i+1).toFixed(1)}" cy="${y(v).toFixed(1)}" r="1.8" fill="${CAT_COLOR[KN[i].category]||'#ff9944'}"/>`});
- const ng=[2,10,18,36,54,86,118].map(z=>`<line x1="${x(z)}" x2="${x(z)}" y1="${Tp}" y2="${H-B}" stroke="rgba(255,255,255,.07)"/><text class="at-t" x="${x(z)}" y="${H-5}" text-anchor="middle">${z}</text>`).join('');
- const v=a[el.Z-1],sel=v==null?'':`<line x1="${x(el.Z)}" x2="${x(el.Z)}" y1="${Tp}" y2="${H-B}" stroke="var(--cx2)" stroke-dasharray="2 2"/><circle cx="${x(el.Z)}" cy="${y(v)}" r="5" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+ const m=cur_m(),W=320,H=190,L=36,R=12,Tp=16,B=32,a=V[m.k],x=Z=>L+(Z-1)/117*(W-L-R),rg=ranges[m.k],pad=(rg[1]-rg[0])*.06||1,lo=rg[0]-pad,hi=rg[1]+pad,
+  yv=t=>Tp+(1-(t-lo)/(hi-lo))*(H-Tp-B),y=v=>yv(m.log?Math.log10(v):v);
+ let d='',pen=false,dots='',segs=[],cur=[];
+ a.forEach((v,i)=>{if(v==null){pen=false;if(cur.length)segs.push(cur);cur=[];return}const px=x(i+1).toFixed(1),py=y(v).toFixed(1);d+=(pen?'L':'M')+px+' '+py;pen=true;cur.push([px,py]);
+  dots+=`<circle cx="${px}" cy="${py}" r="1.9" fill="${CAT_COLOR[KN[i].category]||'var(--cx2)'}"/>`});if(cur.length)segs.push(cur);
+ const area=segs.filter(s=>s.length>1).map(s=>`<path d="M${s.map(p=>p.join(' ')).join('L')}L${s[s.length-1][0]} ${H-B}L${s[0][0]} ${H-B}Z" fill="url(#at-g)"/>`).join('');
+ /* y ticks: nice linear steps, or decades on a log axis */
+ let yt='';{const raw=(hi-lo)/4,p=Math.pow(10,Math.floor(Math.log10(raw))),k=raw/p,st=m.log?1:(k<1.5?1:k<3?2:k<7?5:10)*p,last=1e9;let lastY=1e9;
+  for(let t=Math.ceil(lo/st)*st;t<=hi+1e-9;t+=st){const yy=yv(t);if(Math.abs(lastY-yy)<12)continue;lastY=yy;const lab=m.log?(t===0?'1':t===1?'10':'10'+String(Math.round(t)).replace(/-/,'⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])):String(+t.toPrecision(4));
+   yt+=`<line x1="${L}" x2="${W-R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="at-gl"/><text class="at-t" x="${L-5}" y="${(yy+3).toFixed(1)}" text-anchor="end">${lab}</text>`;}}
+ const NG=[2,10,18,36,54,86,118],ng=NG.map(z=>`<line x1="${x(z).toFixed(1)}" x2="${x(z).toFixed(1)}" y1="${Tp}" y2="${H-B}" class="at-gl"/><text class="at-t" x="${x(z).toFixed(1)}" y="${H-B+13}" text-anchor="middle">${z}</text>`).join('');
+ const v=a[el.Z-1];let sel='';
+ if(v!=null){const sx=x(el.Z),sy=y(v),lab=(AN()?'anti-':'')+el.symbol,lw=lab.length*5.6+16,lx=Math.min(W-R-lw,Math.max(L,sx-lw/2)),ly=sy-26<Tp?sy+10:sy-26;
+  sel=`<line x1="${sx}" x2="${sx}" y1="${Tp}" y2="${H-B}" stroke="var(--cx2)" stroke-opacity=".6" stroke-dasharray="3 3"/><circle cx="${sx}" cy="${sy}" r="9" fill="var(--cx2)" opacity=".2"/><circle cx="${sx}" cy="${sy}" r="4.5" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="${lx}" y="${ly}" width="${lw}" height="16" rx="8" class="at-pill"/><text class="at-pt" x="${lx+lw/2}" y="${ly+11}" text-anchor="middle">${lab}</text>`;}
  return `<div class="chips" id="at-chips" style="margin-bottom:2px">${M.map(q=>`<button type="button" class="chip${q.k===cur?' on':''}" data-m="${q.k}">${mn(q)}</button>`).join('')}</div>
  <div class="at-read" id="at-read"><span>${AN()?'<span class="ob">'+el.symbol+'</span>':el.symbol} · ${ename(el)}</span><b>${fmt(v)} ${v==null?'':m.u}</b></div>
- <svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${R}"><defs><linearGradient id="at-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cx)" stop-opacity=".35"/><stop offset="1" stop-color="var(--cx)" stop-opacity="0"/></linearGradient></defs>${ng}<path d="${d}" fill="none" stroke="var(--cx2)" stroke-width="1" opacity=".55"/>${dots}${sel}<g id="at-x"></g></svg>
- <div class="at-sub">${mn(m)}${m.u?' ('+m.u+')':''} across all 118 elements${m.log?' · log scale':''} · drag across to inspect, tap to select. Gaps = not measured. Guides mark the noble gases.</div>
+ <div class="at-fig"><svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${R}" data-tp="${Tp}" data-b="${H-B}"><defs><linearGradient id="at-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cx2);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--cx2);stop-opacity:0"/></linearGradient></defs>
+ ${yt}${ng}${area}<path d="${d}" fill="none" style="stroke:var(--cx2)" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round"/><path d="${d}" fill="none" style="stroke:var(--cx2)" stroke-width="1.3" stroke-linejoin="round" opacity=".85"/>${dots}
+ <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" class="at-base"/><text class="at-at" x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">atomic number Z (grid: noble gases)</text><text class="at-at" x="${L}" y="10">${mn(m)}${m.u?' ('+m.u+')':''}${m.log?' · log scale':''}</text>${sel}<g id="at-x"></g></svg></div>
+ <div class="at-sub">${mn(m)}${m.u?' ('+m.u+')':''} across all 118 elements · drag across to inspect, tap to select. Gaps = not measured.</div>
  <div class="at-kpis">${[['Value',fmt(v)],['Rank',rank(m,el.Z)?'#'+rank(m,el.Z):'—'],['Percentile',pct(m,el.Z)==null?'—':Math.round(pct(m,el.Z)*100)],['Max',fmt(Math.max(...a.filter(q=>q!=null)))]].map(([l,b])=>stat(l,b)).join('')}</div>`;}
 
 /* Periodic heat-map. A real colour ramp (perceptual, dark -> bright, one per theme) instead of one colour at varying opacity,
@@ -13453,12 +13469,12 @@ function heat(el){
   o+=`<g class="at-c${v==null?' na':''}" data-z="${e.Z}"><title>${e.name}: ${v==null?'not measured':fmt(v)+(m.u?' '+m.u:'')}</title><rect x="${x}" y="${y}" width="${c}" height="${c}" rx="3" style="fill:${fill}"/><text class="at-s${dark?' dk':''}" x="${(k*P+c/2).toFixed(1)}" y="${(r*P+c/2+2.6).toFixed(1)}" text-anchor="middle">${e.symbol}</text></g>`;
   if(s) sel=`<rect class="hm-sel" x="${(k*P-1.6).toFixed(1)}" y="${(r*P-1.6).toFixed(1)}" width="${c+3.2}" height="${c+3.2}" rx="4.2"/>`;});
  const Wd=18*P-g,Hd=10*P-g,lo=ranges[m.k][0],hi=ranges[m.k][1],un=x=>m.log?Math.pow(10,x):x,v0=a[el.Z-1],tm=v0==null?null:T(m,v0);
- const stops=HM_RAMP[th].map((h,i,A)=>`<stop offset="${(i/(A.length-1)).toFixed(3)}" stop-color="${h}"/>`).join('');
+ const stops=HM_RAMP[th].map((h,i,A)=>`<stop offset="${(i/(A.length-1)).toFixed(3)}" style="stop-color:${h}"/>`).join('');
  /* legend: inside the empty space above the transition metals (rows 0-1, columns 2-11) */
- const lx=2*P+4,lw=10*P-g-8,ly=4,lh=6;
+ const lx=2*P+4,lw=10*P-g-8,ly=9,lh=6;
  const legend=`<text class="hm-lt" x="${lx}" y="${ly-0.2}" dy="-1">${mn(m)}${m.u?' ('+m.u+')':''}${m.log?' · log':''}</text>
  <rect x="${lx}" y="${ly+2}" width="${lw}" height="${lh}" rx="${lh/2}" fill="url(#hm-g)"/>
- <text class="hm-lv" x="${lx}" y="${ly+lh+9}">${fmt(un(lo))}</text><text class="hm-lv" x="${lx+lw}" y="${ly+lh+9}" text-anchor="end">${fmt(un(hi))}</text>
+ <text class="hm-lv" x="${lx}" y="${ly+lh+10}">${fmt(un(lo))}</text><text class="hm-lv" x="${lx+lw}" y="${ly+lh+10}" text-anchor="end">${fmt(un(hi))}</text>
  ${tm==null?'':`<g class="hm-mk" transform="translate(${(lx+tm*lw).toFixed(1)},${ly+2})"><path d="M0 -0.6 L-2.6 -4 L2.6 -4Z"/><rect x="-1" y="0" width="2" height="${lh}" rx="1"/></g>`}`;
  return `<div class="at-read hm-read" id="hm-read">${hmRead(el,m,v0)}</div>
  <svg class="hm-svg" viewBox="-2 -2 ${Wd+4} ${Hd+4}"><defs><linearGradient id="hm-g">${stops}</linearGradient>
@@ -13512,7 +13528,7 @@ $('data-content').addEventListener('pointermove',e=>{
  const s=e.target.closest&&e.target.closest('#at-main'); if(!s) return; const Z=zAt(s,e),el=ELEMENT_BY_Z[Z],m=cur_m(),v=V[m.k][Z-1];
  $('at-read').innerHTML=`<span>${el.symbol} · ${el.name} · Z ${Z}</span><b>${fmt(v)} ${v==null?'':m.u}</b>`;
  const L=+s.dataset.l,R=+s.dataset.r,W=+s.dataset.w,x=L+(Z-1)/117*(W-L-R);
- $('at-x').innerHTML=`<line x1="${x}" x2="${x}" y1="10" y2="132" stroke="#fff" stroke-opacity=".5"/>`;
+ $('at-x').innerHTML=`<line x1="${x}" x2="${x}" y1="${s.dataset.tp||10}" y2="${s.dataset.b||132}" stroke="#fff" stroke-opacity=".45"/>`;
 });
 })();
 
@@ -17777,7 +17793,10 @@ const sg=t=>{const c=diverge(t);return`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;};
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
 
 /* ---------- layout + drawing helpers ---------- */
-const FONT='11px "Share Tech Mono",monospace',FONTB='700 13px "Rajdhani","Share Tech Mono",sans-serif',BG='#0b0807',M=12;
+let FONT='11px "Share Tech Mono",monospace',FONTB='700 13px "Rajdhani","Share Tech Mono",sans-serif',BG='#0b0807';const M=12;
+const SFS='-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif';
+function themeFonts(){const g=document.documentElement.getAttribute('data-theme')!=='ember';
+  FONT=g?'11.5px '+SFS:'11px "Share Tech Mono",monospace';FONTB=g?'600 13px '+SFS:'700 13px "Rajdhani","Share Tech Mono",sans-serif';BG=g?'#050508':'#0b0807';}
 const TXT='rgba(255,255,255,.82)',TICK='rgba(255,255,255,.58)',GRID='rgba(255,255,255,.08)',FRAME='rgba(255,255,255,.26)';
 const MC=document.createElement('canvas').getContext('2d');
 /* rich math text: <i>var</i> italic serif variable, _{sub}, ^{sup} (adjacent sub+sup stack), plain text otherwise */
@@ -17801,7 +17820,7 @@ const SUP=s=>'^{'+s+'}';
 const hexA=(c,a)=>/^#[0-9a-f]{6}$/i.test(c)?c+a:c;
 let CW=0,raf=0;
 const avail=()=>{const p=cv.parentNode,c=getComputedStyle(p);return Math.max(240,Math.floor(p.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)));};
-function setup(h){const W=avail(),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';
+function setup(h){themeFonts();const W=avail(),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';
   ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,W,h);ctx.font=FONT;ctx.textBaseline='alphabetic';ctx.setLineDash([]);CW=W;return W;}
 function text(s,x,y,al,col,f){f=f||FONT;s=String(s);ctx.fillStyle=col||TXT;
   if(!RT.test(s)){ctx.font=f;ctx.textAlign=al||'left';ctx.fillText(s,x,y);return;}
@@ -27646,5 +27665,66 @@ html body #ctrl.off-density .dens-row *{pointer-events:none!important;}
   document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.closest&&e.target.closest(SEL)){ e.preventDefault(); e.stopImmediatePropagation(); show(reason(e.target.closest(SEL))); } },true);
 })();
 </script>
+<style id="qa-desk-ux">
+/* ===== Desktop / laptop UX layer (shared by the Atom Simulator and the Nucleus Explorer) =====
+   1. every press is visible: hover, press and keyboard-focus feedback on all buttons, chips and tiles
+   2. toggles that carry aria-pressed="true" always look "on"
+   3. sideways-scrolling button rows: mouse-wheel and drag scrolling, edge fades and arrow buttons that show what is hidden */
+@media (hover:hover) and (pointer:fine){
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn,.tbtn,.ptab):not(:disabled){transition:filter .12s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn):not(:disabled):hover{filter:brightness(1.18)}
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn,.tbtn,.ptab):not(:disabled):active{filter:brightness(.82)}
+}
+:is(button,[role=button],a,.etile,select,input,summary):focus-visible{outline:2px solid var(--cx2,#5aa9ff)!important;outline-offset:2px}
+html body .cbtn[aria-pressed="true"]{background:var(--cx-btn,var(--cx))!important;border-color:transparent!important;color:#fff!important}
+/* sideways scrollers */
+.qa-hs{position:relative;scrollbar-width:none;cursor:grab}
+.qa-hs::-webkit-scrollbar{display:none}
+.qa-hs.qa-drag{cursor:grabbing;user-select:none}
+.qa-hs.qa-l:not(.qa-r){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px);mask-image:linear-gradient(90deg,transparent 0,#000 34px)}
+.qa-hs.qa-r:not(.qa-l){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+.qa-hs.qa-l.qa-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent)}
+.qa-hsw{position:relative}
+.qa-hsa{position:absolute;top:50%;z-index:3;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:1px solid var(--glass-border,rgba(255,255,255,.18));background:var(--g-surface-solid,rgba(28,28,30,.96));color:var(--hi,#fff);display:none;align-items:center;justify-content:center;font:600 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);padding:0}
+.qa-hsa.l{left:-4px}.qa-hsa.r{right:-4px}
+@media (hover:hover) and (pointer:fine){ .qa-hsw.qa-l>.qa-hsa.l,.qa-hsw.qa-r>.qa-hsa.r{display:flex} }
+</style>
+<script id="qa-desk-ux-js">
+(function(){
+  /* find every horizontally scrolling row of buttons and make it usable with a mouse */
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
+  const seen = new WeakSet();
+  function upd(el){ const l = el.scrollLeft > 2, r = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
+    el.classList.toggle('qa-l', l); el.classList.toggle('qa-r', r); const w = el.__qaw; if(w){ w.classList.toggle('qa-l', l); w.classList.toggle('qa-r', r); } }
+  function enhance(el){
+    if(seen.has(el)) return; seen.add(el); el.classList.add('qa-hs');
+    /* arrows live in a wrapper that does not scroll; only when the row's parent can host them without changing layout */
+    const par = el.parentElement;
+    if(par && par.children.length === 1 && getComputedStyle(par).position === 'static' && !el.closest('svg')){ par.classList.add('qa-hsw'); el.__qaw = par;
+      ['l', 'r'].forEach(s=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'qa-hsa ' + s; b.setAttribute('aria-label', s === 'l' ? 'Scroll left' : 'Scroll right'); b.textContent = s === 'l' ? '‹' : '›';
+        b.addEventListener('click', e=>{ e.stopPropagation(); el.scrollBy({ left: (s === 'l' ? -1 : 1)*Math.max(120, el.clientWidth*0.7), behavior: 'smooth' }); }); par.appendChild(b); }); }
+    el.addEventListener('wheel', e=>{ if(!fine.matches) return; if(Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth + 2){ const before = el.scrollLeft; el.scrollLeft += e.deltaY; if(el.scrollLeft !== before) e.preventDefault(); } }, { passive: false });
+    let down = null, moved = false;
+    el.addEventListener('pointerdown', e=>{ if(e.pointerType !== 'mouse' || e.button !== 0) return; down = { x: e.clientX, s: el.scrollLeft }; moved = false; });
+    window.addEventListener('pointermove', e=>{ if(!down) return; const dx = e.clientX - down.x; if(Math.abs(dx) > 5){ moved = true; el.classList.add('qa-drag'); } if(moved) el.scrollLeft = down.s - dx; });
+    window.addEventListener('pointerup', ()=>{ if(!down) return; down = null; setTimeout(()=>el.classList.remove('qa-drag'), 0); });
+    el.addEventListener('click', e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // a drag is not a tap
+    el.addEventListener('scroll', ()=>upd(el), { passive: true });
+    new ResizeObserver(()=>upd(el)).observe(el); upd(el);
+  }
+  function scan(){
+    document.querySelectorAll('nav,div,section').forEach(el=>{
+      if(seen.has(el) || !el.offsetParent) return; const cs = getComputedStyle(el);
+      if(!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 2) return;
+      if(!el.querySelector(':scope > button, :scope > a, :scope > [role=tab], :scope > .chip')) return;
+      enhance(el);
+    });
+  }
+  let t = 0; const kick = ()=>{ clearTimeout(t); t = setTimeout(scan, 120); };
+  new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', kick); addEventListener('load', kick); kick();
+})();
+</script>
+
 </body>
 </html>
