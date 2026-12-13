@@ -4379,8 +4379,8 @@ function trend(o){
  return `<div class="at-chips">${M.map(q=>`<button type="button" class="at-chip${q.k===cur?' on':''}" data-m="${q.k}">${q.n}</button>`).join('')}</div>
  <div class="at-read" id="at-read"><span>${o.sym}${sup(o.A)} · ${o.name}</span><b>${f(v)} ${m.u}</b></div>
  <div class="at-fig"><svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${Rr}" data-zmax="${zmax}" data-tp="${Tp}" data-b="${H-B}">
- <defs><linearGradient id="atg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cx2)" stop-opacity=".32"/><stop offset="1" stop-color="var(--cx2)" stop-opacity="0"/></linearGradient></defs>
- ${yt}${xt}${area}<path d="${d}" fill="none" stroke="var(--cx2)" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--cx2)" stroke-width="1.4" stroke-linejoin="round" opacity=".9"/>${dh?`<path d="${dh}" fill="none" stroke="var(--cx2)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".5"/>`:''}${dots}
+ <defs><linearGradient id="atg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--qa-g2);stop-opacity:.34"/><stop offset=".6" style="stop-color:var(--qa-g1);stop-opacity:.12"/><stop offset="1" style="stop-color:var(--qa-g1);stop-opacity:0"/></linearGradient><linearGradient id="atgh" gradientUnits="userSpaceOnUse" x1="${L}" y1="0" x2="${W-Rr}" y2="0"><stop offset="0" style="stop-color:var(--qa-g1)"/><stop offset="1" style="stop-color:var(--qa-g2)"/></linearGradient></defs>
+ ${yt}${xt}${area}<path d="${d}" fill="none" stroke="url(#atgh)" stroke-width="6" stroke-opacity=".14" stroke-linejoin="round"/><path d="${d}" class="qa-neon" fill="none" stroke="url(#atgh)" stroke-width="1.7" stroke-linejoin="round"/>${dh?`<path d="${dh}" fill="none" stroke="var(--cx2)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".5"/>`:''}${dots}
  <line x1="${L}" x2="${W-Rr}" y1="${H-B}" y2="${H-B}" class="at-base"/><text class="at-at" x="${(L+W-Rr)/2}" y="${H-5}" text-anchor="middle">atomic number Z (grid: magic numbers)</text><text class="at-at" x="${L}" y="10">${m.n}${m.u?' ('+m.u+')':''}</text>
  ${sel}<g id="at-x"></g></svg></div>
  <div class="at-leg"><span><i style="background:${COL.Stable}"></i>Stable</span><span><i style="background:${COL['Quasi-stable']}"></i>Quasi-stable</span><span><i style="background:${COL.Radioactive}"></i>Radioactive</span>${zmax>118?'<span><i style="background:transparent;border:1px dashed var(--cx2)"></i>Hypothetical</span>':''}</div>
@@ -4398,7 +4398,7 @@ function valley(o){
  const cx=sx(o.N),cy=sy(o.Z),lab=`${o.sym}${sup(o.A)}`,lw=lab.length*6+12,lx=Math.min(W-Rr-lw,Math.max(L,cx+10)),ly=Math.max(Tp,cy-22);
  return `<div class="at-fig"><svg viewBox="0 0 ${W} ${H}"><defs><radialGradient id="atg2" cx=".3" cy=".8" r="1"><stop offset="0" stop-color="var(--cx2)" stop-opacity=".07"/><stop offset="1" stop-color="var(--cx2)" stop-opacity="0"/></radialGradient></defs>
  <rect x="${L}" y="${Tp}" width="${W-L-Rr}" height="${H-B-Tp}" rx="4" fill="url(#atg2)"/>${gl}
- <path d="${vb}" fill="none" stroke="var(--cx2)" stroke-width="12" stroke-opacity=".10" stroke-linecap="round"/><path d="${vb}" fill="none" stroke="var(--cx2)" stroke-width=".8" stroke-opacity=".55"/>
+ <defs><linearGradient id="atgv" gradientUnits="userSpaceOnUse" x1="${L}" y1="${H-B}" x2="${W-Rr}" y2="${Tp}"><stop offset="0" style="stop-color:var(--qa-g1)"/><stop offset="1" style="stop-color:var(--qa-g2)"/></linearGradient></defs><path d="${vb}" fill="none" stroke="url(#atgv)" stroke-width="12" stroke-opacity=".16" stroke-linecap="round"/><path d="${vb}" class="qa-neon" fill="none" stroke="url(#atgv)" stroke-width="1.1" stroke-opacity=".85"/>
  <line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(nzEnd)}" y2="${sy(nzEnd)}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><text class="at-t hi" x="${sx(nzEnd*.62)-6}" y="${sy(nzEnd*.62)-4}" text-anchor="end">N = Z</text>
  ${dots}<circle cx="${cx}" cy="${cy}" r="10" fill="var(--cx2)" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="5" fill="none" stroke="#fff" stroke-width="1.6"/>
  <rect x="${lx}" y="${ly}" width="${lw}" height="16" rx="8" class="at-pill"/><text class="at-pt" x="${lx+lw/2}" y="${ly+11}" text-anchor="middle">${lab}</text>
@@ -14718,10 +14718,12 @@ function plot(series, opt){   // series: [{pts:[[x,y]], cls, color, name}]; opt:
   const PAL = { bm: 'var(--cx2)', bp: '#ff7a6b', bq: '#5fdc84', br: '#c58bff' }, gid = 'lg' + (++plot.n);
   series.forEach((se, si)=>{ let d = '', pen = false; se.pts.forEach(p=>{ if(!isFinite(p[0]) || !isFinite(p[1]) || (lx && p[0] <= 0) || (ly && p[1] <= 0) || fy(p[1]) < y0 - 0.5 || fx(p[0]) < x0 - 1e-9 || fx(p[0]) > x1 + 1e-9){ pen = false; return; } d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; });
     if(!d) return;
-    const col = se.color || PAL[se.cls] || '#7cc4ff', id = gid + '_' + si;
-    s += '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:' + col + ';stop-opacity:.38"/><stop offset="1" style="stop-color:' + col + ';stop-opacity:0"/></linearGradient></defs>';
+    const grad = !se.color && (se.cls === 'bm' || se.cls === 'bp' || !se.cls), rev = se.cls === 'bp', id = gid + '_' + si;
+    const col = grad ? 'url(#' + id + 'h)' : (se.color || PAL[se.cls] || '#7cc4ff'), g1 = rev ? 'var(--qa-g2)' : 'var(--qa-g1)', g2 = rev ? 'var(--qa-g1)' : 'var(--qa-g2)';
+    s += '<defs>' + (grad ? '<linearGradient id="' + id + 'h" gradientUnits="userSpaceOnUse" x1="' + l + '" y1="0" x2="' + (W - r) + '" y2="0"><stop offset="0" style="stop-color:' + g1 + '"/><stop offset="1" style="stop-color:' + g2 + '"/></linearGradient>' : '') +
+      '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + tp + '" x2="0" y2="' + (H - b) + '"><stop offset="0" style="stop-color:' + (grad ? g2 : col) + ';stop-opacity:.34"/><stop offset=".55" style="stop-color:' + (grad ? g1 : col) + ';stop-opacity:.12"/><stop offset="1" style="stop-color:' + (grad ? g1 : col) + ';stop-opacity:0"/></linearGradient></defs>';
     if(series.length <= 2 && !opt.noFill && d.indexOf('M', 1) < 0){ const a0 = d.match(/^M([\d.\-]+)/), a1 = d.match(/L([\d.\-]+) [\d.\-]+$/); if(a0 && a1) s += '<path d="' + d + 'L' + a1[1] + ' ' + (H - b) + 'L' + a0[1] + ' ' + (H - b) + 'Z" fill="url(#' + id + ')" stroke="none"/>'; }
-    s += '<path d="' + d + '" fill="none" style="stroke:' + col + '" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round" stroke-linecap="round"/><path d="' + d + '" fill="none" style="stroke:' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'; });
+    s += '<path d="' + d + '" fill="none" style="stroke:' + col + '" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round" stroke-linecap="round"/><path d="' + d + '" fill="none" class="' + (grad ? 'qa-neon' : '') + '" style="stroke:' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'; });
   s += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + (H - b) + '" y2="' + (H - b) + '" class="lab-base"/>';
   (opt.marks || []).forEach(m=>{ const px = X(m[0]); s += '<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + tp + '" y2="' + (H - b) + '" class="lab-mark"/><text x="' + (px + 4).toFixed(1) + '" y="' + (tp + 9) + '" class="lab-ax hi">' + m[1] + '</text>'; });
   if(opt.xl) s += '<text x="' + ((l + W - r)/2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="lab-at">' + opt.xl + '</text>';
@@ -14873,9 +14875,9 @@ function detectorInit(){
     ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.fillStyle = 'rgba(235,235,245,.55)'; ctx.font = '400 19px -apple-system,system-ui,sans-serif';
     const step = st.Emax > 2000 ? 500 : 200; for(let e = 0; e <= st.Emax; e += step){ const x = e/st.Emax*W; ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, H - 20); ctx.stroke(); if(x < W - 200) ctx.fillText(String(e), x + 4, H - 4); }
     ctx.textAlign = 'right'; ctx.fillText('energy (keV)', W - 6, H - 4); ctx.textAlign = 'left';
-    ctx.beginPath(); ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--cx2') || '#7cc4ff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); { const cs = getComputedStyle(document.documentElement), q1 = (cs.getPropertyValue('--qa-g1') || '#3d8bff').trim(), q2 = (cs.getPropertyValue('--qa-g2') || '#ff3fb4').trim(), gg = ctx.createLinearGradient(0, 0, W, 0); gg.addColorStop(0, q1); gg.addColorStop(1, q2); ctx.strokeStyle = gg; ctx.shadowColor = (cs.getPropertyValue('--qa-glow') || 'rgba(150,110,255,.5)').trim(); ctx.shadowBlur = 6; } ctx.lineWidth = 1.6;
     for(let i=0;i<1024;i++){ const x = (i + 0.5)/1024*W, y = Y(st.counts[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-    if(st.live > 0){ ctx.lineTo(W, H - 20); ctx.lineTo(0, H - 20); ctx.closePath(); const gr = ctx.createLinearGradient(0, 8, 0, H - 20); const rgb = (getComputedStyle(document.documentElement).getPropertyValue('--cx-rgb') || '124,196,255').trim(); gr.addColorStop(0, 'rgba(' + rgb + ',.35)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = gr; ctx.fill(); }
+    ctx.shadowBlur = 0; if(st.live > 0){ ctx.lineTo(W, H - 20); ctx.lineTo(0, H - 20); ctx.closePath(); const cs = getComputedStyle(document.documentElement), gr = ctx.createLinearGradient(0, 8, 0, H - 20); gr.addColorStop(0, (cs.getPropertyValue('--qa-g2') || '#ff3fb4').trim() + '55'); gr.addColorStop(1, (cs.getPropertyValue('--qa-g1') || '#3d8bff').trim() + '00'); ctx.fillStyle = gr; ctx.fill(); }
     ctx.fillStyle = '#ffc266'; ctx.font = '500 18px -apple-system,system-ui,sans-serif';
     if(st.live > 0) st.r.peaks.forEach(p=>{ const x = p.E/st.Emax*W, i = Math.min(1023, Math.floor(p.E/st.r.dE)); ctx.fillText(p.E.toFixed(1), Math.min(W - 70, x + 4), Math.max(18, Y(st.counts[i]) - 6)); });
     const big = st.r.peaks.slice().sort((a, b)=>b.area - a.area)[0];
@@ -15088,5 +15090,35 @@ html body .cbtn[aria-pressed="true"]{background:var(--cx-btn,var(--cx))!importan
   addEventListener('resize', kick); addEventListener('load', kick); kick();
 })();
 </script>
+
+<style id="qa-polish">
+/* ===== Quantum Atom 2.0 · visual polish layer (shared by the landing page, the Atom Simulator and the Nucleus Explorer) =====
+   Chart palette:  Glass = blue → pink gradient · Antimatter = violet → pink · Ember = neon orange (orange → amber) with glow.
+   Nothing here adds features; it only unifies colour, glow, spacing and rhythm. */
+:root{--qa-g1:#3d8bff;--qa-g2:#ff3fb4;--qa-glow:rgba(150,110,255,.55);--qa-glow2:rgba(255,63,180,.35)}
+html[data-theme="glass"].antimatter{--qa-g1:#b45bff;--qa-g2:#ff2fa8;--qa-glow:rgba(230,80,255,.55);--qa-glow2:rgba(255,47,168,.35)}
+html[data-theme="ember"]{--qa-g1:#ff5a00;--qa-g2:#ffc04d;--qa-glow:rgba(255,110,20,.85);--qa-glow2:rgba(255,160,40,.45)}
+
+/* charts: neon line glow (SVG charts mark their main curve with .qa-neon) */
+.qa-neon{filter:drop-shadow(0 0 2.5px var(--qa-glow))}
+html[data-theme="ember"] .qa-neon{filter:drop-shadow(0 0 3px var(--qa-glow)) drop-shadow(0 0 8px var(--qa-glow2))}
+.lab-fig,.at-fig{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.035),transparent 70%),rgba(0,0,0,.24)!important}
+html[data-theme="ember"] .lab-fig,html[data-theme="ember"] .at-fig{box-shadow:inset 0 0 0 1px rgba(255,110,20,.12),inset 0 0 24px rgba(255,90,0,.05)}
+
+/* Ember: neon orange on the things that are "on" or primary */
+html[data-theme="ember"] :is(.at-chip.on,.chip.on,.qa-c.on,.qa-p.on,.dn-chip.on,.lab-btn.pri,.btn-p,.nav-cta,.cbtn.on,.rc-go){box-shadow:0 0 0 1px rgba(255,140,40,.55),0 0 16px rgba(255,100,10,.45),0 0 34px rgba(255,90,0,.18)!important}
+html[data-theme="ember"] .tbtn.on{box-shadow:inset 0 0 0 1px rgba(255,120,30,.45),0 0 18px rgba(255,90,0,.22)}
+html[data-theme="ember"] :is(.dsect,.lab-phh){text-shadow:0 0 10px rgba(255,110,20,.55)}
+html[data-theme="ember"] .dsect::before{box-shadow:0 0 6px var(--cx),0 0 14px var(--cx)}
+html[data-theme="ember"] :is(.lab-q b,.lab-row>b,.dstat b){text-shadow:0 0 12px rgba(255,120,30,.35)}
+
+/* Glass: the primary accent picks up the chart gradient as a hairline so plots and controls read as one family */
+html[data-theme="glass"] :is(.at-chip.on,.lab-nav .at-chip.on){box-shadow:0 0 0 1px rgba(255,63,180,.18),0 4px 14px rgba(61,139,255,.28)}
+
+/* rhythm: consistent spacing inside data cards */
+#data-content .at-card{padding:16px 14px 14px}
+.at-sub,.lab-sub{line-height:1.6}
+.dgrid{gap:10px}
+</style>
 
 </body></html>

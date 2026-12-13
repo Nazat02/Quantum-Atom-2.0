@@ -13445,8 +13445,8 @@ function main(el){
   sel=`<line x1="${sx}" x2="${sx}" y1="${Tp}" y2="${H-B}" stroke="var(--cx2)" stroke-opacity=".6" stroke-dasharray="3 3"/><circle cx="${sx}" cy="${sy}" r="9" fill="var(--cx2)" opacity=".2"/><circle cx="${sx}" cy="${sy}" r="4.5" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="${lx}" y="${ly}" width="${lw}" height="16" rx="8" class="at-pill"/><text class="at-pt" x="${lx+lw/2}" y="${ly+11}" text-anchor="middle">${lab}</text>`;}
  return `<div class="chips" id="at-chips" style="margin-bottom:2px">${M.map(q=>`<button type="button" class="chip${q.k===cur?' on':''}" data-m="${q.k}">${mn(q)}</button>`).join('')}</div>
  <div class="at-read" id="at-read"><span>${AN()?'<span class="ob">'+el.symbol+'</span>':el.symbol} · ${ename(el)}</span><b>${fmt(v)} ${v==null?'':m.u}</b></div>
- <div class="at-fig"><svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${R}" data-tp="${Tp}" data-b="${H-B}"><defs><linearGradient id="at-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cx2);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--cx2);stop-opacity:0"/></linearGradient></defs>
- ${yt}${ng}${area}<path d="${d}" fill="none" style="stroke:var(--cx2)" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round"/><path d="${d}" fill="none" style="stroke:var(--cx2)" stroke-width="1.3" stroke-linejoin="round" opacity=".85"/>${dots}
+ <div class="at-fig"><svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${R}" data-tp="${Tp}" data-b="${H-B}"><defs><linearGradient id="at-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--qa-g2);stop-opacity:.34"/><stop offset=".6" style="stop-color:var(--qa-g1);stop-opacity:.12"/><stop offset="1" style="stop-color:var(--qa-g1);stop-opacity:0"/></linearGradient><linearGradient id="at-gh" gradientUnits="userSpaceOnUse" x1="${L}" y1="0" x2="${W-R}" y2="0"><stop offset="0" style="stop-color:var(--qa-g1)"/><stop offset="1" style="stop-color:var(--qa-g2)"/></linearGradient></defs>
+ ${yt}${ng}${area}<path d="${d}" fill="none" stroke="url(#at-gh)" stroke-width="6" stroke-opacity=".14" stroke-linejoin="round"/><path d="${d}" class="qa-neon" fill="none" stroke="url(#at-gh)" stroke-width="1.6" stroke-linejoin="round"/>${dots}
  <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" class="at-base"/><text class="at-at" x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">atomic number Z (grid: noble gases)</text><text class="at-at" x="${L}" y="10">${mn(m)}${m.u?' ('+m.u+')':''}${m.log?' · log scale':''}</text>${sel}<g id="at-x"></g></svg></div>
  <div class="at-sub">${mn(m)}${m.u?' ('+m.u+')':''} across all 118 elements · drag across to inspect, tap to select. Gaps = not measured.</div>
  <div class="at-kpis">${[['Value',fmt(v)],['Rank',rank(m,el.Z)?'#'+rank(m,el.Z):'—'],['Percentile',pct(m,el.Z)==null?'—':Math.round(pct(m,el.Z)*100)],['Max',fmt(Math.max(...a.filter(q=>q!=null)))]].map(([l,b])=>stat(l,b)).join('')}</div>`;}
@@ -17832,6 +17832,9 @@ function fit(s,w,f){if(tw(s,f)<=w)return s;while(s.length>1&&tw(s+'…',f)>w)s=s
 function vtext(s,x,y,col){ctx.save();ctx.translate(x,y);ctx.rotate(-PI/2);text(s,0,0,'center',col||TICK);ctx.restore();}
 function rr(x,y,w,h,r){r=Math.min(r,h/2,w/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 /* title band: title left, context right, hairline under; returns y where content may start */
+function NEON(){const h=document.documentElement,cs=getComputedStyle(h),g=n=>(cs.getPropertyValue(n)||'').trim();return{a:g('--qa-g1')||'#3d8bff',b:g('--qa-g2')||'#ff3fb4',glow:g('--qa-glow')||'rgba(150,110,255,.55)',blur:h.getAttribute('data-theme')==='ember'?12:7};}
+function gradH(x0,x1){const n=NEON(),g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,n.a);g.addColorStop(1,n.b);return g;}
+function neonOn(){const n=NEON();ctx.shadowColor=n.glow;ctx.shadowBlur=n.blur;}
 function head(W,title,sub){text(title,M,18,'left',css('--cx2')||'#ff9944',FONTB);
   const room=W-2*M-tw(title,FONTB)-14,s=[].concat(sub||[]).find(o=>tw(o)<=room);if(s)text(s,W-M,18,'right',TICK);
   ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(M,28.5);ctx.lineTo(W-M,28.5);ctx.stroke();return 40;}
@@ -17872,7 +17875,7 @@ V.rad=()=>{const W0=avail(),c1=css('--cx2')||'#ff9944',c2='#4fb8ff',pl=56,pr=46,
   text('<i>R</i>(<i>r</i>)',pl,yA-14,'left',TXT,FONTB);{const rm=pw-tw('<i>R</i>(<i>r</i>)',FONTB)-8,s=['radial wavefunction · <i>a</i>_{0}^{−3/2}','<i>a</i>_{0}^{−3/2}'].find(o=>tw(o)<=rm);if(s)text(s,pl+tw('<i>R</i>(<i>r</i>)',FONTB)+8,yA-14,'left',TICK);}
   yGrid(pl,pw,lo,hi,3,YA);xGrid(pl,pw,xA,yA,yA+hA,yA+hA+14);frame(pl,yA,pw,hA);
   if(lo<0){ctx.strokeStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.moveTo(pl,YA(0)+.5);ctx.lineTo(pl+pw,YA(0)+.5);ctx.stroke();}
-  ctx.save();ctx.beginPath();ctx.rect(pl,yA,pw,hA);ctx.clip();ctx.strokeStyle=c1;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();
+  ctx.save();ctx.beginPath();ctx.rect(pl,yA,pw,hA);ctx.clip();ctx.strokeStyle=gradH(pl,pl+pw);neonOn();ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.beginPath();
   for(let i=0;i<=kmax;i++){const px=X(D.r[i]),py=YA(D.R[i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.restore();
   D.nodes.forEach(r=>{if(r>xd)return;ctx.fillStyle='#fff';ctx.strokeStyle=BG;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(r),YA(0),3.6,0,7);ctx.fill();ctx.stroke();});
   /* --- panel B: P(r) and cumulative --- */
@@ -17881,10 +17884,10 @@ V.rad=()=>{const W0=avail(),c1=css('--cx2')||'#ff9944',c2='#4fb8ff',pl=56,pr=46,
   yGrid(pl,pw,0,ym,3,YB);xGrid(pl,pw,xA,yB,yB+hB,yB+hB+14);frame(pl,yB,pw,hB);
   [0,.25,.5,.75,1].forEach(f=>{const y=Math.round(yB+hB-f*hB)+.5;ctx.strokeStyle=hexA(c2,'99');ctx.beginPath();ctx.moveTo(pl+pw,y);ctx.lineTo(pl+pw+4,y);ctx.stroke();text(Math.round(f*100)+'%',pl+pw+8,y+4,'left',c2);});
   ctx.save();ctx.beginPath();ctx.rect(pl,yB-1,pw,hB+2);ctx.clip();
-  const gr=ctx.createLinearGradient(0,yB,0,yB+hB);gr.addColorStop(0,hexA(c1,'77'));gr.addColorStop(1,hexA(c1,'0a'));ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(pl,yB+hB);
+  const NN=NEON(),gr=ctx.createLinearGradient(0,yB,0,yB+hB);gr.addColorStop(0,hexA(NN.b,'66'));gr.addColorStop(.6,hexA(NN.a,'22'));gr.addColorStop(1,hexA(NN.a,'05'));ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(pl,yB+hB);
   for(let i=0;i<=kmax;i++)ctx.lineTo(X(D.r[i]),YB(D.P[i]/A0));ctx.lineTo(X(D.r[kmax]),yB+hB);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=c1;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=kmax;i++){const px=X(D.r[i]),py=YB(D.P[i]/A0);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
-  ctx.strokeStyle=c2;ctx.lineWidth=1.6;ctx.setLineDash([5,3]);ctx.beginPath();for(let i=0;i<=kmax;i++){const px=X(D.r[i]),py=yB+hB-D.cdf[i]/D.norm*hB;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.restore();
+  ctx.strokeStyle=gradH(pl,pl+pw);neonOn();ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=kmax;i++){const px=X(D.r[i]),py=YB(D.P[i]/A0);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle=c2;ctx.lineWidth=1.6;ctx.setLineDash([5,3]);ctx.beginPath();for(let i=0;i<=kmax;i++){const px=X(D.r[i]),py=yB+hB-D.cdf[i]/D.norm*hB;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.restore();
   const mxp=MK.map(m=>Math.round(X(m[0]))+.5),ord=MK.map((m,i)=>i).sort((a,b)=>mxp[a]-mxp[b]);for(let k=1;k<ord.length;k++){const a=ord[k-1],b=ord[k];if(mxp[b]-mxp[a]<5){const g=(5-(mxp[b]-mxp[a]))/2;mxp[a]-=g;mxp[b]+=g;}}
   MK.forEach(([r,col],mi)=>{if(r>xd)return;const x=mxp[mi];ctx.lineWidth=1.2;ctx.setLineDash([3,3]);ctx.lineDashOffset=mi*2;ctx.strokeStyle=col;ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(x,yB);ctx.lineTo(x,yB+hB);ctx.stroke();ctx.globalAlpha=.3;ctx.beginPath();ctx.moveTo(x,yA);ctx.lineTo(x,yA+hA);ctx.stroke();ctx.globalAlpha=1;});ctx.setLineDash([]);ctx.lineDashOffset=0;
   text('<i>r</i> (Å)',pl+pw/2,yB+hB+31,'center',TICK);legDraw(lg,yL);GEO={t:'rad',pl,pw,xd};return W;};
@@ -27725,6 +27728,36 @@ html body .cbtn[aria-pressed="true"]{background:var(--cx-btn,var(--cx))!importan
   addEventListener('resize', kick); addEventListener('load', kick); kick();
 })();
 </script>
+
+<style id="qa-polish">
+/* ===== Quantum Atom 2.0 · visual polish layer (shared by the landing page, the Atom Simulator and the Nucleus Explorer) =====
+   Chart palette:  Glass = blue → pink gradient · Antimatter = violet → pink · Ember = neon orange (orange → amber) with glow.
+   Nothing here adds features; it only unifies colour, glow, spacing and rhythm. */
+:root{--qa-g1:#3d8bff;--qa-g2:#ff3fb4;--qa-glow:rgba(150,110,255,.55);--qa-glow2:rgba(255,63,180,.35)}
+html[data-theme="glass"].antimatter{--qa-g1:#b45bff;--qa-g2:#ff2fa8;--qa-glow:rgba(230,80,255,.55);--qa-glow2:rgba(255,47,168,.35)}
+html[data-theme="ember"]{--qa-g1:#ff5a00;--qa-g2:#ffc04d;--qa-glow:rgba(255,110,20,.85);--qa-glow2:rgba(255,160,40,.45)}
+
+/* charts: neon line glow (SVG charts mark their main curve with .qa-neon) */
+.qa-neon{filter:drop-shadow(0 0 2.5px var(--qa-glow))}
+html[data-theme="ember"] .qa-neon{filter:drop-shadow(0 0 3px var(--qa-glow)) drop-shadow(0 0 8px var(--qa-glow2))}
+.lab-fig,.at-fig{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.035),transparent 70%),rgba(0,0,0,.24)!important}
+html[data-theme="ember"] .lab-fig,html[data-theme="ember"] .at-fig{box-shadow:inset 0 0 0 1px rgba(255,110,20,.12),inset 0 0 24px rgba(255,90,0,.05)}
+
+/* Ember: neon orange on the things that are "on" or primary */
+html[data-theme="ember"] :is(.at-chip.on,.chip.on,.qa-c.on,.qa-p.on,.dn-chip.on,.lab-btn.pri,.btn-p,.nav-cta,.cbtn.on,.rc-go){box-shadow:0 0 0 1px rgba(255,140,40,.55),0 0 16px rgba(255,100,10,.45),0 0 34px rgba(255,90,0,.18)!important}
+html[data-theme="ember"] .tbtn.on{box-shadow:inset 0 0 0 1px rgba(255,120,30,.45),0 0 18px rgba(255,90,0,.22)}
+html[data-theme="ember"] :is(.dsect,.lab-phh){text-shadow:0 0 10px rgba(255,110,20,.55)}
+html[data-theme="ember"] .dsect::before{box-shadow:0 0 6px var(--cx),0 0 14px var(--cx)}
+html[data-theme="ember"] :is(.lab-q b,.lab-row>b,.dstat b){text-shadow:0 0 12px rgba(255,120,30,.35)}
+
+/* Glass: the primary accent picks up the chart gradient as a hairline so plots and controls read as one family */
+html[data-theme="glass"] :is(.at-chip.on,.lab-nav .at-chip.on){box-shadow:0 0 0 1px rgba(255,63,180,.18),0 4px 14px rgba(61,139,255,.28)}
+
+/* rhythm: consistent spacing inside data cards */
+#data-content .at-card{padding:16px 14px 14px}
+.at-sub,.lab-sub{line-height:1.6}
+.dgrid{gap:10px}
+</style>
 
 </body>
 </html>
