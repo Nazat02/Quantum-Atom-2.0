@@ -13795,7 +13795,7 @@ details.lab-how>.lab-sub{margin:0 0 10px}
 .lab-x{stroke-width:1.8;stroke-linecap:round}.lab-x.m{stroke:#5fdc84}.lab-x.w{stroke:#d29bff}.lab-x.e{stroke:#ffc266}.lab-x.e.ph{stroke-dasharray:4 3}
 .lab-xl{cursor:pointer}.lab-xl:hover .lab-lt{fill:#fff}.lab-xl.sel .lab-x{stroke-width:3.2;filter:drop-shadow(0 0 4px rgba(255,255,255,.55))}.lab-xl.sel .lab-lt{fill:#fff;font-weight:700}
 .lab-gam{stroke:#ffc266;opacity:.4}.lab-gah{fill:#ffc266;opacity:.4}.lab-gam.on,.lab-gah.on{opacity:1;stroke:#fff2c0}.lab-gah.on{fill:#fff2c0}
-#lab-exc,#lab-ms,#lab-shell>svg{border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.05);padding:4px}
+#lab-exc>svg,#lab-ms>svg,#lab-shell>svg{border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.05);padding:6px 4px}
 #lab-xd,#lab-msd{padding:10px 12px;border-radius:12px;background:var(--cx-08,rgba(10,132,255,.1));border:1px solid var(--cx-18,rgba(10,132,255,.22))}
 .lab-key{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .6rem var(--qa-f);color:var(--mid)}
 .lab-key>span::before{content:'';display:inline-block;width:14px;height:2.5px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
@@ -13897,6 +13897,19 @@ html[data-theme="ember"] .lab-sub,html[data-theme="ember"] details.lab-how>summa
 #lab-content .lab-nav button.at-chip{flex:0 0 auto;min-height:32px;margin:0}
 .lab-btn.pri{background:var(--cx-btn,var(--cx))}
 @media (hover:hover) and (pointer:fine){ #lab-content .lab-nav{flex-wrap:wrap;overflow:visible} }
+
+/* Excited section: roomier */
+.lab-ch{font:600 9px var(--qa-f);fill:rgba(235,235,245,.6);letter-spacing:.04em}.lab-ch.m{fill:#5fdc84}.lab-ch.c{fill:#ffc266}.lab-ch.p{fill:#ffc266}
+.lab-le{fill:rgba(235,235,245,.5)}
+#lab-ph{grid-template-columns:1fr}
+#lab-ph>.lab-row{grid-column:1/-1}
+.lab-gr{padding:12px 14px}
+#lab-exc,#lab-ms{display:grid;gap:10px;padding:0;background:none;border:0}
+#lab-exc>.lab-phh{margin-top:6px}
+#lab-exc .lab-gr{margin:0}
+
+.lab-gam{opacity:.22}.lab-gah{opacity:.3}
+#lab-ms .lab-gam.on,#lab-ms .lab-gah.on{opacity:1}
 </style>
 <script id="qa-nubase">
 /* NUBASE2020 (F.G. Kondev, M. Wang, W.J. Huang, S. Naimi, G. Audi, Chinese Physics C 45, 030001 (2021)); masses = AME2020 atomic mass excess (keV).
@@ -14624,24 +14637,34 @@ function excitedBlock(c, sh){
   if(c.A <= 3){ box.innerHTML = '<div class="lab-empty"><b>No excited states</b><span>' + (c.A === 1 ? 'A single proton (or neutron) is one particle: there is nothing inside to rearrange, so it cannot be excited as a nucleus. (The proton does have excited states, the Δ resonances near 300 MeV, but those are particle physics.)' : 'This nucleus is so weakly bound that any extra energy simply breaks it apart, so it has no bound excited states.') + '</span></div>'; return; }
   const L = window.QANucLab, d = L.derived(c.Z, c.N), shape = window.__nucShape ? window.__nucShape(c.Z, c.N) : { beta2: 0, known: false };
   const col = L.collective(c.Z, c.N, shape.known ? shape.beta2 : null), gs = parseJP(d && d.jp) || (col.even ? { J: 0, P: 1 } : null);
-  const lev = [{ E: 0, jp: d && d.jp ? d.jp.replace(/-/g, '−') : '?', src: 'm', mode: null, name: 'ground state' }];
+  const jpClean = s=>String(s || '?').replace(/-/g, '−').replace(/#/g, '') + (/#/.test(s || '') ? ' (est.)' : '');
+  const lev = [{ E: 0, jp: d && d.jp ? jpClean(d.jp) : '?', src: 'm', mode: null, name: 'ground state' }];
   if(d) d.isomers.forEach(s=>lev.push({ E: s.ex, jp: (s.jp || '?').replace(/-/g, '−'), src: 'm', mode: 'ph', amp: 0.4, name: 'isomer · ' + (s.hl || ''), hl: s.hl }));
   col.bands.forEach(b=>lev.push({ E: b.E, jp: b.jp, src: 'e', mode: b.mode, J: b.J, amp: b.mode === 'vib' ? 0.10 : 0, name: b.note, coll: true }));
   (sh ? sh.ph : []).slice(0, 4).forEach(x=>lev.push({ E: x.E*1000, jp: x.J, src: 'e', mode: 'ph', isP: x.type === 'p', amp: 0.5, qp: x.qp, name: (x.type === 'p' ? 'proton ' : 'neutron ') + (x.two ? x.from + ' + ' + x.to + ' (two quasiparticles)' : x.from + ' → ' + x.to) }));
   (L.measuredLevels(c.Z, c.A) || []).slice(1, 9).forEach(l=>{ if(l.E < 6000 && !lev.some(q=>q.src === 'm' && Math.abs(q.E - l.E) < 1)) lev.push({ E: l.E, jp: (l.jp || '?').replace(/-/g, '−'), src: 'm', mode: /^\(?2\+/.test(l.jp) && col.even ? 'vib' : 'ph', amp: /^\(?2\+/.test(l.jp) ? 0.12 : 0.45, J: 2, name: 'measured level (ENSDF)' + (l.T > 0 ? ' · half-life ' + time(l.T) : '') }); });
   (liveLevels.get(c.Z + ',' + c.N) || []).forEach(l=>{ if(l.E > 0 && l.E < 6000) lev.push({ E: l.E, jp: (l.jp || '?'), src: 'w', mode: 'vib', amp: 0.06, name: 'measured (ENSDF)' }); });
-  const Emax = Math.max(1000, Math.min(9000, Math.max(...lev.map(l=>l.E))*1.08)), W = 320, shown = lev.filter(l=>l.E <= Emax).sort((a, b)=>a.E - b.E), H = Math.max(260, shown.length*11 + 40);
-  const y = E=> H - 16 - Math.min(1, E/Emax)*(H - 34);
-  const ly = shown.map(l=>y(l.E)), pos = spread(ly, 11, 10, H - 12);
+  /* level scheme drawn in columns by source, like a real level-scheme figure: each column has its own labels, so nothing piles up */
+  const Emax = Math.max(1000, Math.min(9000, Math.max(...lev.map(l=>l.E))*1.08)), W = 320, shown = lev.filter(l=>l.E <= Emax).sort((a, b)=>a.E - b.E);
+  const colOf = l=> l.E === 0 ? 'g' : l.src === 'm' || l.src === 'w' ? 'm' : l.coll ? 'c' : 'p';
+  const COLS = [['m', 'Measured'], ['c', 'Collective'], ['p', 'One-particle']].filter(k=>shown.some(l=>colOf(l) === k[0]));
+  const per = COLS.map(k=>shown.filter(l=>colOf(l) === k[0]).length), GAP = 12.5, top = 30, H = Math.max(280, Math.max(0, ...per)*GAP + top + 34);
+  const y = E=> H - 20 - Math.min(1, E/Emax)*(H - 20 - top), x0 = 26, cw = (W - x0 - 4)/Math.max(1, COLS.length), lw = Math.min(40, cw*0.27);
   let svg = '';
-  for(let e = 0; e <= Emax; e += Emax > 4000 ? 1000 : Emax > 2000 ? 500 : 200) svg += '<text x="4" y="' + (y(e) + 3).toFixed(1) + '" class="lab-ax">' + (e/1000).toFixed(e % 1000 ? 1 : 0) + '</text>';
-  svg += '<text x="4" y="10" class="lab-ax">MeV</text>';
-  shown.forEach((l, i)=>{ const cls = 'lab-x ' + l.src + (l.coll ? ' c' : '') + (l.mode === 'ph' ? ' ph' : '');
-    svg += '<g class="lab-xl" data-x="' + lev.indexOf(l) + '"><rect x="30" y="' + (ly[i] - 6) + '" width="286" height="12" fill="transparent"/><line x1="40" x2="186" y1="' + ly[i].toFixed(1) + '" y2="' + ly[i].toFixed(1) + '" class="' + cls + '"/>' +
-      (Math.abs(pos[i] - ly[i]) > 1.5 ? '<path d="M186 ' + ly[i].toFixed(1) + 'L192 ' + ly[i].toFixed(1) + 'L200 ' + pos[i].toFixed(1) + '" class="lab-lead"/>' : '') +
-      '<text x="204" y="' + (pos[i] + 3).toFixed(1) + '" class="lab-lt">' + esc(l.jp) + '  ' + (l.E/1000).toFixed(3) + '</text></g>'; });
+  for(let e = 0; e <= Emax; e += Emax > 4000 ? 1000 : Emax > 2000 ? 500 : 200){ const yy = y(e); svg += '<line x1="' + x0 + '" x2="' + (W - 4) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="lab-grid"/><text x="' + (x0 - 4) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" class="lab-ax">' + (e/1000).toFixed(e % 1000 ? 1 : 0) + '</text>'; }
+  svg += '<text x="' + (x0 - 4) + '" y="' + (top - 12) + '" text-anchor="end" class="lab-ax">MeV</text>';
+  const g0 = shown.find(l=>l.E === 0);
+  if(g0) svg += '<g class="lab-xl" data-x="' + lev.indexOf(g0) + '"><rect x="' + x0 + '" y="' + (y(0) - 6) + '" width="' + (W - x0) + '" height="12" fill="transparent"/><line x1="' + (x0 + 4) + '" x2="' + (W - 6) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="lab-x m"/><text x="' + (W - 6) + '" y="' + (y(0) + 12).toFixed(1) + '" text-anchor="end" class="lab-lt">' + esc(g0.jp) + ' ground state</text></g>';
+  COLS.forEach(([k, name], ci)=>{
+    const cx = x0 + ci*cw, L = shown.filter(l=>colOf(l) === k), ly = L.map(l=>y(l.E)), pos = spread(ly, GAP, top, y(0) - GAP*0.9), lx = cx + 6 + lw;
+    svg += '<text x="' + (cx + 6) + '" y="' + (top - 12) + '" class="lab-ch ' + k + '">' + name + '</text>';
+    L.forEach((l, i)=>{ const cls = 'lab-x ' + l.src + (l.coll ? ' c' : '') + (l.mode === 'ph' ? ' ph' : '');
+      svg += '<g class="lab-xl" data-x="' + lev.indexOf(l) + '"><rect x="' + cx + '" y="' + (Math.min(ly[i], pos[i]) - 6) + '" width="' + cw + '" height="' + (Math.abs(pos[i] - ly[i]) + 12) + '" fill="transparent"/><line x1="' + (cx + 6) + '" x2="' + (cx + 6 + lw) + '" y1="' + ly[i].toFixed(1) + '" y2="' + ly[i].toFixed(1) + '" class="' + cls + '"/>' +
+        (Math.abs(pos[i] - ly[i]) > 1.5 ? '<path d="M' + (lx) + ' ' + ly[i].toFixed(1) + 'L' + (lx + 3) + ' ' + ly[i].toFixed(1) + 'L' + (lx + 7) + ' ' + pos[i].toFixed(1) + '" class="lab-lead"/>' : '') +
+        '<text x="' + (lx + 9) + '" y="' + (pos[i] + 3).toFixed(1) + '" class="lab-lt">' + esc(l.jp) + ' <tspan class="lab-le">' + (l.E/1000).toFixed(l.E < 1000 ? 3 : 2) + '</tspan></text></g>'; });
+  });
   box.innerHTML = '<svg class="lab-svg" viewBox="0 0 ' + W + ' ' + H + '">' + svg + '</svg>' +
-    '<div class="lab-key"><span class="k m">measured</span>' + (liveLevels.has(c.Z + ',' + c.N) ? '<span class="k w">measured online</span>' : '') + '<span class="k e">collective estimate</span><span class="k p">particle–hole estimate</span></div>' +
+    '<div class="lab-key">' + COLS.map(k=>({ m: '<span class="k m">measured</span>', c: '<span class="k e">collective estimate</span>', p: '<span class="k p">one-particle estimate</span>' })[k[0]]).join('') + '</div>' +
     (col.giant.length ? '<div class="lab-phh">Giant resonances ' + EST + '</div>' + col.giant.map((g, i)=>'<button type="button" class="lab-gr" data-g="' + i + '"><b>' + g.E.toFixed(1) + ' MeV</b> ' + esc(g.jp) + ' · ' + esc(g.name) + '</button>').join('') : '') +
     '<div id="lab-xd" class="lab-sub">Tap a level (or a giant resonance) to see it on the 3D nucleus.' + (col.even && !shape.known ? ' No deformation data for this isotope, so no collective band is estimated.' : '') + '</div>';
   const show = l=>{
@@ -14924,15 +14947,15 @@ const bwText = (t)=>{ if(!t || t.BW == null) return ''; const b = t.BW, s = t.ty
 function measuredInit(c){
   const box = $('lab-ms'); if(!box) return; const Q = window.QANucLab, L = Q.measuredLevels(c.Z, c.A).filter(l=>l.E < 12000);
   const Emax = Math.max(...L.map(l=>l.E))*1.06 || 1, W = 320; let H = Math.min(420, 150 + L.length*14); const y = E=> H - 14 - E/Emax*(H - 28);
-  H = Math.max(H, L.length*11 + 36); const yy = E=> H - 14 - E/Emax*(H - 28);
-  const ly = L.map(l=>yy(l.E)), pos = spread(ly, 11, 8, H - 10);
-  const ar = []; L.forEach((l, i)=>l.g.forEach(g=>{ if(g.P > 0.004 && g.f < i) ar.push({ i, g }); }));
+  H = Math.max(H, L.length*13 + 40); const yy = E=> H - 14 - E/Emax*(H - 28);
+  const ly = L.map(l=>yy(l.E)), pos = spread(ly, 13, 8, H - 10);
+  const ar = []; L.forEach((l, i)=>{ const gs = l.g.filter(g=>g.f < i && g.P > 0.004).sort((a, b)=>b.P - a.P); gs.forEach((g, k)=>{ if(k === 0 || g.P >= 0.2) ar.push({ i, g }); }); });   // strongest branch of every level (+ any ≥ 20 %); all branches are listed when you tap a level
   const jw = Math.max(...L.map(l=>String(l.jp || '?').length))*5.2, x0 = Math.min(110, Math.max(58, 28 + jw)), x1 = Math.min(212, x0 + 142), dx = Math.min(10, (x1 - x0 - 10)/Math.max(1, ar.length));
   let s = '';
   L.forEach((l, i)=>{ s += '<g class="lab-xl" data-m="' + i + '"><rect x="0" y="' + (ly[i] - 6) + '" width="' + W + '" height="12" fill="transparent"/><line x1="' + (x0 - 6) + '" x2="' + (x1 + 4) + '" y1="' + ly[i].toFixed(1) + '" y2="' + ly[i].toFixed(1) + '" class="lab-x m"/>' +
     (Math.abs(pos[i] - ly[i]) > 1.5 ? '<path d="M' + (x0 - 6) + ' ' + ly[i].toFixed(1) + 'L' + (x0 - 12) + ' ' + ly[i].toFixed(1) + 'L' + (x0 - 18) + ' ' + pos[i].toFixed(1) + '" class="lab-lead"/><path d="M' + (x1 + 4) + ' ' + ly[i].toFixed(1) + 'L' + (x1 + 10) + ' ' + ly[i].toFixed(1) + 'L' + (x1 + 16) + ' ' + pos[i].toFixed(1) + '" class="lab-lead"/>' : '') +
     '<text x="' + (x0 - 20) + '" y="' + (pos[i] + 3).toFixed(1) + '" text-anchor="end" class="lab-lt">' + esc(l.jp || '?') + '</text><text x="' + (x1 + 19) + '" y="' + (pos[i] + 3).toFixed(1) + '" class="lab-lt">' + l.E.toFixed(l.E < 1000 ? 1 : 0) + (l.T > 0 ? ' · ' + time(l.T) : '') + '</text></g>'; });
-  ar.forEach((a, k)=>{ const x = x0 + 4 + k*dx, ya = ly[a.i], yb = ly[a.g.f] - 3, w = Math.max(0.8, Math.min(3, 0.8 + 2.5*a.g.P));
+  ar.forEach((a, k)=>{ const x = x0 + 4 + k*dx, ya = ly[a.i], yb = ly[a.g.f] - 3, w = Math.max(0.7, Math.min(2.2, 0.7 + 1.6*a.g.P));
     s += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + ya.toFixed(1) + '" y2="' + yb.toFixed(1) + '" class="lab-gam" data-li="' + a.i + '" stroke-width="' + w.toFixed(2) + '"/><path d="M' + (x - 2.4).toFixed(1) + ' ' + (yb - 3).toFixed(1) + 'L' + x.toFixed(1) + ' ' + (yb + 1).toFixed(1) + 'L' + (x + 2.4).toFixed(1) + ' ' + (yb - 3).toFixed(1) + 'Z" class="lab-gah" data-li="' + a.i + '"/>'; });
   box.innerHTML = '<svg class="lab-svg" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
   const show = i=>{ const l = L[i]; let h = '<b class="lab-xh">' + esc(l.jp || '?') + ' at ' + l.E.toFixed(2) + ' keV</b> ' + MEAS + (l.T > 0 ? ' · half-life ' + time(l.T) : l.T < 0 ? ' · stable' : ' · half-life not in this data set');
