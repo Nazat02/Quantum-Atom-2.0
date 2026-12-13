@@ -169,6 +169,10 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 
 .tile-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 8px 12px 6px;margin:-6px -8px 0 -6px;scrollbar-width:thin;overscroll-behavior:contain;}
 .tile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.ehypo-head{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin:10px 2px 4px;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.03)}
+.ehypo-head b{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--cx2,#ff9944)}
+.ehypo-head span{font-size:.68rem;opacity:.72;line-height:1.35}
+.etile.hypo{border-style:dashed !important;}
 .etile{aspect-ratio:1;border-radius:7px;border:1px solid var(--glass-border);background:var(--glass-bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .15s;position:relative;overflow:hidden;}
 .etile::before{content:'';position:absolute;inset:0;opacity:.14;background:var(--catcol,var(--cx));}
 .etile:active{transform:scale(.96);}
@@ -766,7 +770,7 @@ window.QAGesture = Object.freeze({
   #scale-hud{bottom:calc(var(--dock-h) + 106px);width:calc(100% - 24px)}
   body:not(.panel-collapsed) #scale-hud,body:not(.toolbar-collapsed) #scale-hud{bottom:calc(var(--dock-h) + var(--sheet-h) + 106px)}
 }
-#true-ruler[hidden]{display:none}
+#true-ruler[hidden]{display:none!important}
 body:not(.panel-collapsed) #true-ruler,body:not(.toolbar-collapsed) #true-ruler{display:none}
 @media(min-width:901px){body:not(.panel-collapsed) #true-ruler,body:not(.toolbar-collapsed) #true-ruler{display:block}}
 #ovl.under-card-open{visibility:hidden}
@@ -1478,6 +1482,470 @@ root.QAVac = api;
 try{ const vr = api.verify(); if(vr.failed && root.console) console.warn('QAVac physics self-check: ' + vr.failed + ' check(s) failed', vr.results.filter(r => !r.pass)); }catch(e){}
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<style id="qa-beyond-css">
+/* Beyond-the-colliders physics card (inside the scale readout while diving) */
+.qb{pointer-events:none;margin:6px auto 0;max-width:560px;text-align:left;padding:9px 11px 9px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(14,14,18,.72),rgba(6,6,9,.78));border:1px solid var(--cx-40,rgba(255,255,255,.14));
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);
+  font-family:var(--display,system-ui);color:var(--hi,#f5f5f7);animation:qbIn .35s ease both}
+.qb[hidden]{display:none}
+@keyframes qbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.qb-row{display:flex;align-items:stretch;gap:8px}
+.qb-s{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qb-s i{font-style:normal;font-size:.56rem;letter-spacing:.04em;color:var(--mid,#9a9aa2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qb-s b{font-family:var(--mono,ui-monospace,monospace);font-weight:700;font-size:.82rem;color:var(--cx3,#fff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qb-x{flex:none;align-self:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--cx-40,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:var(--cx2,#fff);display:grid;place-items:center;cursor:pointer;padding:0}
+.qb-x svg{width:13px;height:13px;transition:transform .25s}
+.qb.open .qb-x svg{transform:rotate(180deg)}
+.qb-x:focus-visible,.qb-ch button:focus-visible{outline:2px solid var(--cx2,#fff);outline-offset:2px}
+.qb-more{display:none}
+.qb.open .qb-more{display:block}
+.qb-r2{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.qb-g b{font-size:.78rem}
+.qb-bar{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}
+.qb-bar span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cx,#58f),var(--cx2,#9cf),#fff)}
+.qb-plot{margin-top:9px;padding:8px 8px 6px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.06)}
+.qb-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.6rem;letter-spacing:.03em;color:var(--mid,#9a9aa2)}
+.qb-ch{display:flex;gap:4px}
+.qb-ch button{font:700 .56rem var(--display,system-ui);letter-spacing:.08em;padding:4px 8px;min-height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--mid,#aaa);cursor:pointer}
+.qb-ch button.on{background:var(--cx-40,rgba(90,169,255,.3));color:#fff;border-color:var(--cx2,#9cf)}
+#qb-svg{display:block;width:100%;height:108px;margin-top:4px;overflow:visible}
+.qb-gr{stroke:rgba(255,255,255,.07)}.qb-tk{stroke:rgba(255,255,255,.4)}
+.qb-tx{font:500 9px var(--mono,monospace);fill:rgba(255,255,255,.5)}.qb-mt{fill:rgba(255,255,255,.55);letter-spacing:.08em;text-transform:uppercase;font-size:8px}.qb-u{fill:rgba(255,255,255,.4)}
+.qb-meas{fill:rgba(255,255,255,.05)}
+.qb-cur{stroke:#fff;stroke-width:1;stroke-dasharray:2 2;opacity:.85}
+.qb-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:.58rem;color:var(--mid,#aaa)}
+.qb-leg em{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.qb-leg .c0{background:var(--qb0)}.qb-leg .c1{background:var(--qb1)}.qb-leg .c2{background:var(--qb2)}
+.qb-leg b{font-family:var(--mono,monospace);color:var(--hi,#fff);font-weight:600;margin-left:3px}
+.qb-lm{margin-top:8px;font-size:.62rem;line-height:1.55;color:var(--mid,#aaa)}
+.qb-lm>b{color:var(--cx2,#fff);letter-spacing:.04em}
+.qb-nx{display:block;margin-top:3px;font-size:.56rem;opacity:.8}
+@media (max-width:700px){.qb{padding:7px 9px;border-radius:12px}.qb-s b{font-size:.74rem}.qb-s i{font-size:.48rem;letter-spacing:.08em}#qb-svg{height:96px}.qb-tx{font-size:8px}.qb-lm{font-size:.58rem}}
+@media (prefers-reduced-motion:reduce){.qb{animation:none}}
+/* the card holds physics symbols (α, ħ, Δx, r_s): never let a theme's capitals change them */
+.qb,.qb *{text-transform:none!important}
+.qb .qb-tx{letter-spacing:0}
+.qb-tag{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;font-size:.52rem;font-weight:700;letter-spacing:.06em;background:var(--cx-40,rgba(255,255,255,.12));color:#fff;vertical-align:1px}
+/* while diving, a soft dark backing keeps the scale readout legible over the bright vacuum */
+#scale-hud.qb-on::before{content:'';position:absolute;left:-6%;right:-6%;top:-18px;height:150px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 60% 55% at 50% 45%,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,transparent 75%)}
+#scale-hud.qb-on{isolation:isolate}
+/* the card must never swallow scroll / pinch / drag meant for the view (it sits over the middle of the screen while diving):
+   only its own buttons take input, everything else passes through to the canvas */
+.qb button{pointer-events:auto}
+</style>
+<script id="qa-beyond">
+/* ===================================================================
+   QUANTUM ATOM 2.0 · BEYOND THE COLLIDERS (deep dive, 10^-18 m down to the Planck length)
+   Everything here is computed from the view width Δx = 10^L m:
+     E      = ħc/Δx                                  probe energy (GeV)
+     T      = E/k_B                                  temperature with that typical energy
+     t_cos  = 0.301 g*^-1/2 ħ M_P / T²               age of a radiation-dominated universe at temperature T (Friedmann)
+     Δt     = ħ/(2E)                                 lifetime of a virtual fluctuation (ΔE·Δt ≥ ħ/2)
+     r_s/Δx = 2 G E/(c⁴ Δx) = 2 (l_P/Δx)²            how close a fluctuation of that size is to being a black hole
+     α_i⁻¹(μ) = α_i⁻¹(M_Z) − b_i/(2π) ln(μ/M_Z)     one-loop running of the three gauge couplings
+                SM b = (41/10, −19/6, −7), MSSM b = (33/5, 1, −3) above 1 TeV; α₁ in GUT normalisation
+   On the canvas: three braided strands are the three forces (thickness ∝ coupling strength, spacing ∝ how far apart
+   the couplings are, so they braid into one strand where the couplings meet), and near the Planck length virtual
+   black holes (dark shadow + photon ring, Hawking flash when they evaporate) appear with weight set by r_s/Δx.
+   Above 10^-19 m these numbers are measured; below it they are extrapolations of known laws, and the card says so.
+   =================================================================== */
+(function(root){
+'use strict';
+const HBARC = 1.973269804e-16, HBAR = 6.582119569e-25, KB_GEV = 1.160451812e13, MP = 1.220890e19, MZ = 91.1876, LP = 1.616255e-35;
+const LOG_LP = Math.log10(LP);
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x)), sstep = (a,b,x)=>{ const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const A0 = [59.01, 29.59, 8.47];                           // α⁻¹ at M_Z: α₁ (GUT-normalised hypercharge), α₂ (weak), α₃ = 1/0.118 (strong)
+const B_SM = [41/10, -19/6, -7], B_SUSY = [33/5, 1, -3], MS = 1000;
+let model = 'sm'; try{ if(localStorage.getItem('qa2.beyond.model') === 'susy') model = 'susy'; }catch(e){}
+function ainv(mu, m){
+  mu = Math.max(MZ, mu); const k = 1/(2*Math.PI);
+  if((m||model) === 'sm' || mu <= MS) return A0.map((a,i)=>a - B_SM[i]*k*Math.log(mu/MZ));
+  return A0.map((a,i)=>a - B_SM[i]*k*Math.log(MS/MZ) - B_SUSY[i]*k*Math.log(mu/MS));
+}
+function gstar(T){ return T > 173 ? 106.75 : T > 80 ? 96.25 : T > 4.2 ? 86.25 : T > 1.3 ? 75.75 : T > 0.2 ? 61.75 : T > 0.1 ? 17.25 : 10.75; }
+function at(L){
+  const dx = Math.pow(10, L), E = HBARC/dx, a = ainv(E);
+  const tc = 0.301/Math.sqrt(gstar(E))*MP/(E*E)*HBAR;
+  const spread = (Math.max(...a) - Math.min(...a))/((a[0]+a[1]+a[2])/3);
+  return { L, dx, E, T: E*KB_GEV, tc, dt: HBAR/(2*E), bh: 2*Math.pow(LP/dx, 2), ainv: a, spread };
+}
+/* [energy GeV, name, note] — measured / observed first, hypotheses marked */
+const MARKS = [
+  [246, 'Electroweak scale', 'W, Z and Higgs bosons (80–125 GeV) live here. Heavy carriers are why the weak force looks weak at lower energies.'],
+  [13600, 'LHC collisions', 'Proton–proton energy of the Large Hadron Collider, 13.6 TeV. The quarks inside share it, so direct tests reach about 10⁻¹⁹–10⁻²⁰ m.'],
+  [7.5e5, 'Cosmic-ray frontier', 'The 1991 “Oh-My-God” cosmic ray (3.2×10²⁰ eV) hit an air nucleus with about 750 TeV in the centre-of-mass frame: the most energetic collision ever recorded.'],
+  [1e10, 'Higgs instability', 'With the measured Higgs (125 GeV) and top (173 GeV) masses, the Higgs self-coupling λ runs negative near 10¹⁰ GeV: our vacuum is probably metastable, but far longer-lived than the universe.'],
+  [3e14, 'Seesaw scale · hypothesis', 'Very heavy partners near 10¹⁴–10¹⁵ GeV would explain the tiny neutrino masses: m_ν ≈ v²/M ≈ 0.05–0.1 eV.'],
+  [2e16, 'Grand unification · hypothesis', 'The three couplings come closest here. Proton-decay searches (τ > 2.4×10³⁴ years, Super-Kamiokande) already rule out the simplest GUTs.'],
+  [MP, 'Planck scale', 'A fluctuation this small carries enough energy to sit inside its own event horizon (r_s ≈ Δx): gravity is as strong as the other forces and needs a quantum theory.']
+].map(m=>({E:m[0], L:Math.log10(HBARC/m[0]), name:m[1], note:m[2]}));
+
+/* ---------- number formatting ---------- */
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sci = (v, d)=>{ if(!isFinite(v) || v <= 0) return '—'; const e = Math.floor(Math.log10(v)); let m = v/Math.pow(10,e); let s = m.toFixed(d==null?1:d);
+  let ee = e; if(+s >= 10){ s = (1).toFixed(d==null?1:d); ee++; } return ee === 0 ? s : s + '×10' + String(ee).split('').map(c=>SUP[c]).join(''); };
+function fmtE(E){
+  if(E < 1e4) return (E >= 1e3 ? (E/1e3).toFixed(E >= 1e4 ? 0 : 1) + ' TeV' : E.toFixed(0) + ' GeV');
+  return sci(E) + ' GeV'; }
+function fmtT(s){ if(s >= 1) return s.toFixed(1) + ' s'; if(s >= 1e-3) return (s*1e3).toFixed(1) + ' ms'; if(s >= 1e-6) return (s*1e6).toFixed(1) + ' µs'; if(s >= 1e-9) return (s*1e9).toFixed(1) + ' ns'; return sci(s) + ' s'; }
+
+/* ---------- self-check (QABeyond.verify() in the console) ---------- */
+function verify(){
+  const R = [], ok = (n,c,i)=>R.push({name:n, pass:!!c, info:i||''}), rel = (a,b)=>Math.abs(a-b)/Math.abs(b);
+  ok('alpha_s(M_Z) = 0.118', rel(1/ainv(MZ,'sm')[2], 0.118) < 0.005);
+  ok('1/alpha_em(M_Z) ≈ 128 from alpha1, alpha2', rel(5/3*ainv(MZ,'sm')[0] + ainv(MZ,'sm')[1], 127.95) < 0.01, (5/3*ainv(MZ,'sm')[0] + ainv(MZ,'sm')[1]).toFixed(2));
+  const a16 = ainv(1e16,'sm'); ok('SM couplings do NOT meet at 1e16 GeV (spread > 15 %)', (Math.max(...a16)-Math.min(...a16))/a16[1] > 0.15, a16.map(v=>v.toFixed(1)).join(' '));
+  const s16 = ainv(2e16,'susy'); ok('MSSM couplings meet within 3 % near 2e16 GeV', (Math.max(...s16)-Math.min(...s16))/s16[1] < 0.03, s16.map(v=>v.toFixed(2)).join(' '));
+  ok('universe age at T = 1 MeV ≈ 0.74 s', rel(0.301/Math.sqrt(10.75)*MP/1e-6*HBAR, 0.74) < 0.03);
+  ok('universe age at the Planck temperature ~ 1e-44 s', at(LOG_LP).tc > 1e-45 && at(LOG_LP).tc < 1e-43, sci(at(LOG_LP).tc));
+  ok('r_s/Δx = 2 at the Planck length', Math.abs(at(LOG_LP).bh - 2) < 1e-9);
+  ok('r_s/Δx negligible at LHC reach', at(-19.8).bh < 1e-29);
+  ok('T at 1e-19 m ≈ 2.3e16 K', rel(at(-19).T, 2.29e16) < 0.01);
+  const f = R.filter(r=>!r.pass); return { passed: R.length - f.length, failed: f.length, results: R };
+}
+
+/* ---------- canvas layers ---------- */
+function rgbOf(s){ return s.split(',').map(Number); }
+function strandCols(dd, anti){
+  if(anti) return ['255,120,220','190,120,255','255,70,140'];
+  if(dd.grid === '10,132,255') return ['120,230,255','80,140,255','190,130,255'];  // glass: EM cyan, weak blue, strong violet
+  return ['255,220,120','255,150,60','255,80,40'];                                 // ember: EM gold, weak orange, strong red
+}
+let BH = null;
+function initBH(){ BH = []; let s = 977; const r = ()=>{ s = (s*16807) % 2147483647; return s/2147483647; };
+  for(let i=0;i<16;i++) BH.push({x:(r()-.5)*1.5, y:(r()-.5)*1.1, z:r(), per:.9+r()*1.8, off:r(), R:.6+r()*.8}); }
+/* Virtual black holes, shared by the canvas and the GPU shader: screen position, Schwarzschild radius in pixels
+   (shadow = 2.6 r_s), weight w (0..1 over its short life) and the evaporation flash. */
+function blackHoles(L, t, o){
+  const a = at(L), wB = sstep(-3, 0, Math.log10(a.bh)), out = []; if(wB <= 0.01) return out;
+  if(!BH) initBH(); const S = o.S || Math.min(o.W, o.H), n = Math.round(4 + 12*wB);
+  for(let i=0;i<n;i++){ const b = BH[i], u = ((t/b.per + b.off) % 1 + 1) % 1, life = Math.sin(Math.PI*Math.min(1, u/0.9)), pop = u > 0.9 ? (u - 0.9)/0.1 : 0;
+    let x, y, k = 1;
+    if(o.mode === '3d' && o.proj){ const z = o.ZN + (((b.z - o.ph) % 1) + 1) % 1 * o.ZSPAN; const p = o.proj(b.x*2.2, b.y*2.2, z); if(!p.k) continue; x = p.x; y = p.y; k = p.k/(S*0.95)*1.6; }
+    else { x = (o.cx != null ? o.cx : o.W/2) + b.x*S; y = (o.cy != null ? o.cy : o.H/2) + b.y*S; }
+    const r = S*(0.010 + 0.040*wB)*b.R*life*k;                   // shadow radius on screen
+    out.push({x, y, rs: r*1.3/2.598, w: pop ? 0 : Math.min(1, 1.25*wB)*Math.min(1, life*3), pop, wB, R:b.R, k}); }
+  return out;
+}
+function paint(ctx, L, t, o){
+  last = performance.now(); lastL = L; lastDd = o.dd; lastAnti = o.anti;
+  const a = at(L), S = o.S, dpr = o.dpr || 1;
+  /* (1) the three forces: braided strands */
+  /* The forces are drawn by the GPU vacuum itself (one colour per force, brightness = coupling strength), so the
+     separate braided strands are only a fallback when WebGL is unavailable. There they are soft, irregular flux lines
+     that fade in over two decades instead of a rigid helix. */
+  const gpuOn = (root.QADeepGL && root.QADeepGL.active()) || document.documentElement.classList.contains('hyper');
+  const wF = gpuOn ? 0 : 0.55*sstep(-17.8, -20.0, L) * (1 - 0.8*sstep(-33.4, -34.6, L));
+  if(wF > 0.01){
+    const ai = a.ainv, alph = ai.map(v=>1/v), sep = clamp(a.spread/1.15, 0, 1), cols = strandCols(o.dd, o.anti);
+    const merge = 1 - sep, mix = 'rgb(255,255,255)';
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const R0 = S*(0.012 + 0.16*Math.pow(sep, 0.8)), w = t*0.55;
+    for(let i=0;i<3;i++){
+      const th = Math.sqrt(alph[i]/0.118), lw = Math.max(1, dpr*(1.1 + 5.5*th)), ph = i*2.0944;
+      const pts = [];
+      if(o.mode === '3d' && o.proj){
+        /* a rope lying across the vacuum at mid depth, so it turns with the view and shows true perspective */
+        const N = 140, ZC = o.ZN + o.ZSPAN*0.42, r = R0/S*2.4; for(let k=0;k<=N;k++){ const u = k/N, x = (u - 0.5)*7.0, an = u*11 + ph + w;
+          const p = o.proj(x, Math.cos(an)*r + 0.35, ZC + Math.sin(an)*r); if(p.k) pts.push([p.x, p.y, (0.5 + 0.5*Math.sin(an)) * Math.sin(Math.PI*u)]); }
+      } else {
+        const N = 120, span = o.W*1.1; for(let k=0;k<=N;k++){ const u = k/N, x = o.cx - span/2 + u*span;
+          const y = o.cy + R0*(Math.sin(u*4.3 + ph + w*.7) + 0.6*Math.sin(u*7.9 - ph*1.7 + w*.45) + 0.35*Math.sin(u*13.1 + ph*2.3 - w*.3))/1.9
+                  + S*0.06*Math.sin(u*2.1 + w*.2 + i*0.7);
+          pts.push([x, y, (0.55 + 0.45*Math.sin(u*5.7 + ph + w*.5)) * Math.pow(Math.sin(Math.PI*u), 1.5)]); }
+      }
+      const c = cols[i];
+      const cc = rgbOf(c), core = cc.map(v=>Math.round(v + (255 - v)*(0.35 + 0.65*merge))).join(',');   // the core whitens as the forces merge
+      for(let q=0;q<3;q++){ const pass = [[lw*3.2, 0.05], [lw*1.4, 0.14], [lw*0.5, 0.55]][q];
+        ctx.lineWidth = pass[0];
+        for(let k=1;k<pts.length;k++){ const A = pts[k-1], B = pts[k], al = wF*pass[1]*(0.25 + 0.75*Math.min(A[2], B[2]));
+          if(al < 0.006) continue; ctx.globalAlpha = al; ctx.strokeStyle = q === 2 ? `rgb(${core})` : `rgb(${c})`;
+          ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
+      }
+      if(merge > 0.55){ ctx.globalAlpha = wF*(merge - 0.55)*1.4; ctx.lineWidth = lw*0.5; ctx.strokeStyle = mix; ctx.beginPath(); pts.forEach((p,k)=>k ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  /* (2) virtual black holes near the Planck length: weight from r_s/Δx. With the GPU vacuum on, the shader draws
+     their shadows, photon rings and the lensing of everything behind them; the canvas adds only the Hawking flash. */
+  const gpu = (root.QADeepGL && root.QADeepGL.active()) || document.documentElement.classList.contains('hyper');   // Hyper realistic draws them in its own shader
+  for(const h of blackHoles(L, t, o)){ const x = h.x, y = h.y, r = h.rs*2.598/1.3, wB = h.wB;
+    if(!gpu && h.w > 0.02 && r >= 0.6){
+      ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, 1.25*wB);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r*1.35); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.72, 'rgba(0,0,0,.98)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r*1.35, 0, 6.2832); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; const fc = rgbOf(o.dd.foam);
+      const ring = ctx.createRadialGradient(x, y, r*0.86, x, y, r*1.32);
+      ring.addColorStop(0, `rgba(${fc},0)`); ring.addColorStop(0.35, `rgba(${fc},${0.85*wB})`); ring.addColorStop(1, `rgba(${fc},0)`);
+      ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(x, y, r*1.32, 0, 6.2832); ctx.arc(x, y, r*0.86, 0, 6.2832, true); ctx.fill();
+      ctx.restore();
+    }
+    if(h.pop > 0 && !document.documentElement.classList.contains('hyper')){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; const R = S*(0.02 + 0.07*wB)*h.R*h.k*(0.4 + h.pop), fc = rgbOf(o.dd.foam);   // Hawking evaporation flash
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(255,255,255,${0.9*(1-h.pop)*wB})`); g.addColorStop(0.3, `rgba(${fc},${0.5*(1-h.pop)*wB})`); g.addColorStop(1, `rgba(${fc},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill(); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  updCard(a);
+}
+
+/* ---------- instrument card (inside #scale-hud) ---------- */
+let card = null, last = 0, lastL = 0, lastDd = null, lastAnti = false, lastCardL = 1e9, plotModel = '', plotTheme = '';
+const NARROW = ()=>matchMedia('(max-width:700px)').matches;
+function build(){
+  const hud = document.getElementById('scale-hud'); if(!hud) return null;
+  const c = document.createElement('div'); c.id = 'qb'; c.className = 'qb'; c.hidden = true;
+  let open = !NARROW() && innerHeight >= 820; try{ const v = localStorage.getItem('qa2.beyond.open'); if(v === '1') open = true; if(v === '0') open = false; }catch(e){}
+  c.classList.toggle('open', open);
+  c.innerHTML = `<div class="qb-row"><div class="qb-s"><i>Energy ħc/Δx</i><b id="qb-e"></b></div><div class="qb-s"><i>Temperature</i><b id="qb-T"></b></div><div class="qb-s"><i>Universe age at that T</i><b id="qb-t"></b></div>
+    <button type="button" class="qb-x" id="qb-x" aria-expanded="${open}" aria-label="More physics"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+   <div class="qb-more">
+    <div class="qb-row qb-r2"><div class="qb-s"><i>Pair lifetime ħ/2E</i><b id="qb-dt"></b></div><div class="qb-s qb-g"><i>Gravity r<sub>s</sub>/Δx</i><b id="qb-bh"></b><span class="qb-bar"><span id="qb-bhf"></span></span></div></div>
+    <div class="qb-plot"><div class="qb-ph"><span>Running couplings α⁻¹ (1-loop)</span><span class="qb-ch"><button type="button" data-qbm="sm">SM</button><button type="button" data-qbm="susy">SUSY</button></span></div>
+     <svg id="qb-svg"></svg>
+     <div class="qb-leg"><span><em class="c0"></em>EM/hyper <b id="qb-a0"></b></span><span><em class="c1"></em>weak <b id="qb-a1"></b></span><span><em class="c2"></em>strong <b id="qb-a2"></b></span></div></div>
+    <div class="qb-lm" id="qb-lm"></div></div>`;
+  hud.appendChild(c);
+  c.querySelector('#qb-x').addEventListener('click', ()=>{ const o = !c.classList.contains('open'); c.classList.toggle('open', o); c.querySelector('#qb-x').setAttribute('aria-expanded', o); try{ localStorage.setItem('qa2.beyond.open', o ? '1' : '0'); }catch(e){} lastCardL = 1e9; });
+  c.querySelectorAll('[data-qbm]').forEach(b=>b.addEventListener('click', ()=>{ model = b.dataset.qbm; try{ localStorage.setItem('qa2.beyond.model', model); }catch(e){} plotModel = ''; lastCardL = 1e9; }));
+  return c;
+}
+/* the chart is drawn in real pixels (viewBox = its own size), so text is never stretched */
+let PW = 300, PH = 104;
+const X0 = 1.96, X1 = 19.2, xOf = lg=>24 + (lg - X0)/(X1 - X0)*(PW - 34), yOf = v=>6 + (1 - clamp(v,0,64)/64)*(PH - 24);
+function plot(svg, cols){
+  PW = Math.max(200, Math.round(svg.clientWidth || 300)); PH = NARROW() ? 96 : 108;
+  svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`); svg.style.height = PH + 'px';
+  const yb = PH - 18, xL = 24, xR = PW - 10, xm = xOf(Math.log10(13600));
+  let s = `<rect x="${xL}" y="6" width="${(xm - xL).toFixed(1)}" height="${yb - 6}" class="qb-meas" rx="3"/><text x="${((xL + xm)/2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" class="qb-tx qb-mt">measured</text>`;
+  [0,20,40,60].forEach(v=>{ s += `<line x1="${xL}" x2="${xR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" class="qb-gr"/><text x="${xL - 4}" y="${(yOf(v) + 3).toFixed(1)}" text-anchor="end" class="qb-tx">${v}</text>`; });
+  MARKS.forEach(m=>{ const x = xOf(Math.log10(m.E)).toFixed(1); s += `<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb + 4}" class="qb-tk"><title>${m.name}</title></line>`; });
+  [3,7,11,15,19].forEach(e=>{ s += `<text x="${xOf(e).toFixed(1)}" y="${PH - 3}" text-anchor="middle" class="qb-tx">10${String(e).split('').map(c=>SUP[c]).join('')}</text>`; });
+  s += `<text x="${xR}" y="14" text-anchor="end" class="qb-tx qb-u">μ in GeV →</text>`;
+  for(let i=0;i<3;i++){ let d = ''; for(let k=0;k<=120;k++){ const lg = X0 + k/120*(X1 - X0); d += (k?'L':'M') + xOf(lg).toFixed(1) + ' ' + yOf(ainv(Math.pow(10,lg))[i]).toFixed(1); }
+    s += `<path d="${d}" fill="none" stroke="rgb(${cols[i]})" stroke-width="1.8" stroke-linecap="round"/>`; }
+  s += `<line id="qb-cur" x1="0" x2="0" y1="6" y2="${yb}" class="qb-cur"/>` + [0,1,2].map(i=>`<circle id="qb-d${i}" r="3.2" fill="rgb(${cols[i]})" stroke="#fff" stroke-width="1"/>`).join('');
+  svg.innerHTML = s;
+}
+function updCard(a){
+  if(!card) card = build(); if(!card) return;
+  if(card.hidden){ card.hidden = false; card.parentNode.classList.add('qb-on'); }
+  if(Math.abs(a.L - lastCardL) < 0.01 && plotModel) return; lastCardL = a.L;
+  const $ = id=>card.querySelector('#'+id), cols = strandCols(lastDd || {grid:''}, lastAnti), th = cols.join('|');
+  $('qb-e').textContent = fmtE(a.E); $('qb-T').textContent = sci(a.T) + ' K'; $('qb-t').textContent = fmtT(a.tc);
+  card.style.setProperty('--qb0', `rgb(${cols[0]})`); card.style.setProperty('--qb1', `rgb(${cols[1]})`); card.style.setProperty('--qb2', `rgb(${cols[2]})`);
+  if(!card.classList.contains('open')) return;
+  $('qb-dt').textContent = fmtT(a.dt);
+  $('qb-bh').textContent = sci(a.bh, 1); $('qb-bhf').style.width = (clamp((Math.log10(a.bh) + 40)/40.3, 0, 1)*100).toFixed(1) + '%';
+  card.querySelectorAll('[data-qbm]').forEach(b=>b.classList.toggle('on', b.dataset.qbm === model));
+  const svg = $('qb-svg'); if(plotModel !== model || plotTheme !== th || Math.abs((svg.clientWidth||PW) - PW) > 2){ plot(svg, cols); plotModel = model; plotTheme = th; }
+  const lg = Math.log10(Math.max(MZ, a.E)), x = xOf(clamp(lg, X0, X1)).toFixed(1);
+  const cur = svg.querySelector('#qb-cur'); cur.setAttribute('x1', x); cur.setAttribute('x2', x);
+  a.ainv.forEach((v,i)=>{ const d = svg.querySelector('#qb-d'+i); d.setAttribute('cx', x); d.setAttribute('cy', yOf(v).toFixed(1)); $('qb-a'+i).textContent = '1/' + v.toFixed(1); });
+  let prev = null; for(const m of MARKS) if(m.L >= a.L) prev = m;
+  const near = MARKS.reduce((b,m)=>Math.abs(m.L - a.L) < Math.abs(b.L - a.L) ? m : b, MARKS[0]);
+  const show = Math.abs(near.L - a.L) < 0.9 ? near : prev, next = MARKS.find(m=>m.L < a.L && m !== show);
+  const meas = a.L > MARKS[1].L ? 'Tested by experiment.' : 'Extrapolation of known laws: nothing has been measured at this scale.';
+  const rel = show ? (Math.abs(show.L - a.L) < 0.45 ? 'Here' : show.L > a.L ? 'Passed' : 'Approaching') : '';
+  $('qb-lm').innerHTML = (show ? `<span class="qb-tag">${rel}</span><b>${show.name}</b> · ${show.note}` : '') + `<span class="qb-nx">${meas}${next ? ' Next: ' + next.name.replace(' · hypothesis','') + ' in ' + (a.L - next.L).toFixed(1) + ' decades.' : ''} Universe age assumes the hot Big Bang reached this temperature.</span>`;
+}
+setInterval(()=>{ if(card && !card.hidden && performance.now() - last > 1200){ card.hidden = true; card.parentNode.classList.remove('qb-on'); } }, 250);
+/* how many of the canvas virtual-pair sprites to show: fewer in the grand desert, so that stretch reads as quieter */
+function pairK(L){ return 1 - 0.35*sstep(-20.6, -22.2, L)*(1 - sstep(-24.6, -25.8, L)); }
+root.QABeyond = { at, ainv, verify, paint, MARKS, blackHoles, pairK, strandColors: strandCols, setModel: m=>{ model = m === 'susy' ? 'susy' : 'sm'; plotModel = ''; lastCardL = 1e9; }, model: ()=>model };
+try{ const v = verify(); if(v.failed && root.console) console.warn('QABeyond physics self-check failed', v.results.filter(r=>!r.pass)); }catch(e){}
+})(window);
+</script>
+<script id="qa-deepgl">
+/* ===================================================================
+   QUANTUM ATOM 2.0 · DEEP VACUUM ON THE GPU (background of the deep dive, 10^-17.5 m → Planck length)
+   One fragment shader draws the vacuum as a sum of fluctuation layers ("octaves"). Octave k shows structure of size
+   Δx_k = Δx/f_k, so it lives at energy E_k = ħc/Δx_k, and everything about it follows from that energy:
+     amplitude of force i   ∝ g_i(E_k) = √(4π α_i(E_k))        one-loop running couplings (SM or SUSY), same as the card
+     flicker rate           ∝ E_k                                a fluctuation lives Δt = ħ/2E, so smaller = faster
+     metric warp            = δg_k = l_P/Δx_k                    Wheeler's spacetime fluctuation: only near the Planck length
+     Higgs condensate       ∝ v(T)/v₀ = √(1 − (T/T_c)²), T_c ≈ 160 GeV (electroweak crossover; melts as you dive past it)
+     virtual black holes    point-mass lensing β = θ − θ_E² θ/|θ|², black shadow of radius 3√3/2 · r_s (≈ 2.6 r_s)
+   The layers are self-similar and slide continuously with the zoom (each decade = 3.32 octaves), so the dive never jumps.
+   Colours: one per force (theme-tinted); where the couplings converge the three colours add up to white.
+   If WebGL is not available the page keeps its 2-D canvas background.
+   =================================================================== */
+(function(root){
+'use strict';
+const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes; uniform float uT, uL, uSusy, uHiggs, uFade, uLight, uGain; uniform vec2 uPan;
+uniform vec3 uC0, uC1, uC2, uBg, uHi, uAcc;
+uniform vec4 uBH[12]; uniform float uNBH;
+const float LOGLP = -34.7915, LGHC = -15.70478, LGMZ = 1.95993, LN10 = 2.302585;
+vec3 ainv(float lgE){
+  float l = max(lgE, LGMZ);
+  float t = (l - LGMZ)*LN10/6.2831853;
+  vec3 a = vec3(59.01, 29.59, 8.47) - vec3(4.1, -3.1666667, -7.0)*t;
+  if(uSusy > 0.5 && l > 3.0){ float t2 = (l - 3.0)*LN10/6.2831853; a = vec3(59.01, 29.59, 8.47) - vec3(4.1, -3.1666667, -7.0)*(3.0 - LGMZ)*LN10/6.2831853 - vec3(6.6, 1.0, -3.0)*t2; }
+  return max(a, vec3(1.0));
+}
+vec3 h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx)*p.zyx)*2.0 - 1.0; }
+vec3 vn(vec3 x){ vec3 i = floor(x), f = fract(x); vec3 u = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+  return mix(mix(mix(h3(i), h3(i+vec3(1,0,0)), u.x), mix(h3(i+vec3(0,1,0)), h3(i+vec3(1,1,0)), u.x), u.y),
+             mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), u.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), u.x), u.y), u.z); }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
+void main(){
+  float S = min(uRes.x, uRes.y);
+  vec2 p = (gl_FragCoord.xy - 0.5*uRes)/S;
+  vec2 q = p;
+  float shadow = 0.0, ring = 0.0;
+  for(int i=0;i<12;i++){ if(float(i) >= uNBH) break; vec4 b = uBH[i]; vec2 d = p - b.xy; float r2 = dot(d,d) + 1e-7, rr = sqrt(r2);
+    float sh = 2.598*b.z, tE = 1.6*sh;                            // shadow radius 3√3/2 r_s; Einstein radius outside it
+    q -= b.w*tE*tE*d/r2;                                           // point-mass lens: β = θ − θ_E² θ/|θ|²
+    shadow = max(shadow, b.w*(1.0 - smoothstep(sh*0.94, sh*1.04, rr)));
+    float x = (rr - sh*1.06)/(0.10*sh + 0.002); ring += b.w*exp(-x*x); }
+  float z = -uL*3.3219281, bz = fract(z), fz = floor(z);
+  /* the vacuum changes character on the way down, each change set by a physical scale:
+     · electroweak symmetry: below ~160 GeV the weak bosons are massive, so the weak field is screened into droplets of
+       range ħ/(m_W c); above it (per layer, by that layer's energy) the symmetry is restored and it forms long filaments like light
+     · grand unification: as the three couplings converge, the three fields share the same filaments (one gauge field)
+     · near l_P: spacetime itself warps (l_P/Δx) and structures stretch into streaks (the spectral dimension falls toward 2
+       in several quantum-gravity approaches: causal dynamical triangulations, asymptotic safety)
+     · everything runs faster the deeper you go: the fluctuation lifetime ħ/2E shrinks with the energy */
+  float dec = clamp(-17.5 - uL, 0.0, 17.5), dimR = smoothstep(-32.8, -34.6, uL);
+  /* the "grand desert": in the Standard Model nothing new appears between the electroweak scale and unification, so
+     past the cosmic-ray frontier the vacuum thins out into a quieter, sparser stretch */
+  float desert = smoothstep(-20.6, -22.2, uL)*(1.0 - smoothstep(-24.6, -25.8, uL));
+  vec3 F = vec3(0.0); vec2 warp = vec2(0.0); float tt = mod(uT, 600.0)*(1.0 + 0.11*dec), esum = 0.0;
+  for(int k=0;k<8;k++){
+    float o = float(k) - bz, freq = 1.4*exp2(o);
+    float lgE = LGHC - uL + log(freq)/LN10;                          // energy of this octave's structures
+    vec3 ai = ainv(lgE), g = sqrt(12.566371/ai);                     // g_i = √(4π α_i)
+    float conv = smoothstep(0.35, 0.95, 1.0 - clamp((max(ai.x, max(ai.y, ai.z)) - min(ai.x, min(ai.y, ai.z)))/((ai.x + ai.y + ai.z)/3.0)/1.15, 0.0, 1.0));
+    float ewK = smoothstep(2.0, 2.45, lgE);                           // this layer is above the electroweak crossover (T_c ≈ 160 GeV)
+    float env = sin(3.14159265*clamp((o + 1.0)/8.0, 0.0, 1.0));
+    float dg = clamp(pow(10.0, LOGLP - (uL - log(freq)/LN10)), 0.0, 1.0);   // l_P / Δx_k
+    float sd = float(k) + fz;
+    float an = sd*2.399963; mat2 R = mat2(cos(an), sin(an), -sin(an), cos(an));   // golden-angle turn per octave: no grid alignment
+    vec2 w = R*((q + warp + uPan*2.0/(1.0 + freq))*freq);              // 3-D: big (near) layers shift more than fine (far) ones = parallax
+    w.y *= mix(1.0, 0.3, dimR); w += vec2(sd*17.13, sd*-9.71);
+    float rate = 0.18*exp2(clamp(o, -1.0, 3.5));                     // Δt = ħ/2E: smaller structures flicker faster
+    vec3 n = vn(vec3(w, tt*rate + sd*3.1));
+    warp += dg*0.55*n.yz/freq;                                        // spacetime itself starts to fluctuate near l_P
+    n = mix(n, n.xxx, conv);                                          // converging couplings: one field, the same filaments
+    vec3 rid = pow(1.0 - abs(n), vec3(10.0 + 6.0*desert));          // thin flux filaments; in the desert fewer and finer, never dimmer
+    rid.y = mix(pow(smoothstep(0.35, 0.95, n.y), 3.0)*1.6, rid.y, ewK);   // broken phase: screened weak field = droplets
+    F += env*g*rid; esum += env;
+  }
+  F = F/max(esum, 1.0)*2.05;                                           // average over octaves, so brightness does not depend on depth
+  vec3 Fp = F*F*(0.6 + F);                                            // keep the dark vacuum dark, let filaments glow
+  vec3 col = uBg + uC0*Fp.x + uC1*Fp.y + uC2*Fp.z + vec3(0.9)*min(Fp.x, min(Fp.y, Fp.z));
+  col = uBg + (col - uBg)*uGain;   // where all three forces overlap: white
+  if(uHiggs > 0.002){ vec3 hn = vn(vec3(q*0.9 + uPan, tt*0.05)); col += uHi*uHiggs*(0.05 + 0.05*hn.x); }
+  /* at collider energies quarks and gluons radiate into collimated jets: back-to-back pairs (momentum balance) of thin
+     tracks bursting from a point, the signature of every TeV collision. Only in the collider range. */
+  float jw = smoothstep(-17.6, -18.2, uL)*(1.0 - smoothstep(-20.6, -21.8, uL));
+  if(jw > 0.01){ vec2 jq = q*1.3, ji = floor(jq), jf = fract(jq); float jet = 0.0;
+    for(int bx=-1;bx<=1;bx++) for(int by=-1;by<=1;by++){ vec2 id = ji + vec2(float(bx), float(by)); vec3 hh = h3(vec3(id, 3.0))*0.5 + 0.5;
+      if(hh.z < 0.62) continue; vec2 v = jf - (vec2(float(bx), float(by)) + hh.xy);
+      float ph = fract(tt*0.22 + hh.z*5.0), env = sin(3.14159265*ph), ax = hh.x*6.2832;
+      for(int r=0;r<12;r++){ float side = r < 6 ? 0.0 : 3.14159265; vec3 hr = h3(vec3(id, float(r) + 11.0))*0.5 + 0.5;
+        float a = ax + side + (hr.x - 0.5)*0.30; vec2 dir = vec2(cos(a), sin(a));
+        float len = (0.10 + 0.55*ph)*(0.45 + 0.55*hr.y)*(r < 6 ? 1.0 : 0.55 + 0.45*hh.y);   // uneven tracks, uneven jets
+        float al = dot(v, dir), pe = length(v - dir*al), u = al/len;
+        float on = step(0.0, al)*(1.0 - smoothstep(0.7, 1.0, u));
+        float pw = pe*S/0.9;                                                   // distance in pixels: hairline, about one pixel wide at any resolution
+        jet += on*(exp(-pw*pw) + 0.06*exp(-pw*pw/16.0))*(1.0 - u*0.8)*(0.35 + 0.65*hr.z)*env; } }
+    col += mix(uC2, vec3(1.0), 0.5)*jet*jw*0.42; }
+  /* toward unification the field glows as one: a silvery lift where the couplings meet */
+  float gutK = smoothstep(-29.5, -31.5, uL)*(1.0 - smoothstep(-33.4, -34.4, uL));
+  col = mix(col, col*1.25 + vec3(0.025), gutK*0.6);
+  /* past the Higgs instability (λ < 0 near 10^10 GeV) the vacuum is metastable: bubbles of the other vacuum nucleate and,
+     being far below the critical size, collapse again. Shown as short-lived golden rings, only in that range */
+  float hb = smoothstep(-25.0, -26.0, uL)*(1.0 - smoothstep(-32.6, -34.0, uL));
+  if(hb > 0.01){ vec2 cq = (q + warp)*2.6, ci = floor(cq), cf = fract(cq) - 0.5; float bub = 0.0;
+    for(int bx=-1;bx<=1;bx++) for(int by=-1;by<=1;by++){ vec2 id = ci + vec2(float(bx), float(by)); vec3 hh = h3(vec3(id, 7.0))*0.5 + 0.5;
+      if(hh.z < 0.45) continue; vec2 c = vec2(float(bx), float(by)) + (hh.xy - 0.5)*0.6 - cf; float ph = fract(tt*0.09 + hh.z*7.0), rr = ph*0.40, d = length(c);
+      bub += exp(-pow((d - rr)/(0.022 + 0.035*ph), 2.0))*(1.0 - ph)*smoothstep(0.0, 0.08, ph) + 0.25*exp(-d*d/0.0016)*(1.0 - smoothstep(0.0, 0.15, ph)); }   // + the flash where it nucleates
+    col += uHi*bub*hb*1.05; }   // in the theme's own Higgs tint: ice-white on Glass, gold on Ember, pink for antimatter
+  float r = length(p);
+  col *= 1.0 - 0.55*smoothstep(0.35, 1.05, r);                       // lens vignette
+  col = aces(col*0.95);
+  col = mix(col, vec3(0.0), shadow);                                  // event-horizon shadows
+  col += uAcc*ring*0.9;                                               // photon rings
+  col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + tt)*43758.5453) - 0.5)*0.018;   // fine grain, hides banding
+  if(uLight > 0.5) col = 1.0 - col*0.85;                             // white-paper themes
+  gl_FragColor = vec4(col*uFade, 1.0);
+}`;
+let cv = null, gl = null, prog = null, U = {}, ok = null, scale = 0, frameMs = [], lastT0 = 0;
+function init(){
+  if(ok !== null) return ok;
+  try{
+    cv = document.createElement('canvas');
+    gl = cv.getContext('webgl', {alpha:false, antialias:false, depth:false, stencil:false, premultipliedAlpha:false, preserveDrawingBuffer:true, powerPreference:'high-performance'});
+    if(!gl) return (ok = false);
+    const sh = (type, src)=>{ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    ['uGain','uRes','uT','uL','uSusy','uHiggs','uFade','uLight','uPan','uC0','uC1','uC2','uBg','uHi','uAcc','uBH','uNBH'].forEach(n=>U[n] = gl.getUniformLocation(prog, n));
+    cv.addEventListener('webglcontextlost', e=>{ e.preventDefault(); ok = false; });
+    scale = matchMedia('(max-width:700px)').matches ? 0.5 : 0.8;
+    ok = true;
+  }catch(e){ if(root.console) console.warn('[QADeepGL] off:', e.message || e); ok = false; }
+  return ok;
+}
+const rgb = s=>s.split(',').map(v=>(+v)/255);
+const sstep = (a,b,x)=>{ const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
+let enabled = true; try{ enabled = localStorage.getItem('qa2.deepgl') !== '0'; }catch(e){}
+/* Draws the GPU vacuum into ctx (the deep-dive 2-D canvas) as its background. Returns false if it can't, so the caller
+   falls back to its flat background. o: {W,H,dd,anti,mode,yaw,pitch} */
+let last = null;
+/* The uniforms of the current frame, kept for the Hyper realistic pipeline, which draws the same physics as ink on paper. */
+function keep(L, t, o){
+  const B = root.QABeyond; if(!B) return;
+  const bh = B.blackHoles(L, t, o), arr = new Float32Array(48), S = Math.min(o.W, o.H);
+  bh.slice(0, 12).forEach((b,i)=>{ arr[i*4] = (b.x - o.W/2)/S; arr[i*4+1] = -(b.y - o.H/2)/S; arr[i*4+2] = b.rs/S; arr[i*4+3] = b.w; });
+  const E = B.at(L).E;
+  last = { L, bh:arr, nbh:Math.min(12, bh.length), susy: B.model() === 'susy' ? 1 : 0, higgs: Math.sqrt(Math.max(0, 1 - Math.pow(E/160, 2))),
+           pan:[o.mode === '3d' ? (o.yaw || 0)*0.35 : 0, o.mode === '3d' ? -(o.pitch || 0)*0.35 : 0], at: performance.now() };
+}
+function paintBg(ctx, L, t, o){
+  keep(L, t, o);
+  if(enabled) init();
+  if(document.documentElement.classList.contains('hyper')) return false;   // Hyper realistic draws its own ink-on-paper version
+  if(!enabled || !root.QABeyond || !init()) return false;
+  const t0 = performance.now();
+  const w = Math.max(64, Math.round(o.W*scale)), h = Math.max(64, Math.round(o.H*scale));
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  const B = root.QABeyond, cols = B.strandColors(o.dd, o.anti), light = /^#f|^#e/i.test(o.dd.bg) ? 1 : 0;
+  const bg = o.anti ? [0.03,0.0,0.03] : (o.dd.grid === '10,132,255' ? [0.0,0.008,0.03] : [0.025,0.008,0.0]);
+  gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uT, t); gl.uniform1f(U.uL, L); gl.uniform1f(U.uSusy, B.model() === 'susy' ? 1 : 0);
+  gl.uniform1f(U.uHiggs, last.higgs);
+  gl.uniform1f(U.uFade, 1); gl.uniform1f(U.uGain, o.anti ? 0.75 : (o.dd.grid === '10,132,255' ? 0.6 : 1.0));   // pastel glass colours are brighter: balance the themes gl.uniform1f(U.uLight, light);
+  gl.uniform2f(U.uPan, o.mode === '3d' ? (o.yaw || 0)*0.35 : 0, o.mode === '3d' ? -(o.pitch || 0)*0.35 : 0);
+  gl.uniform3fv(U.uC0, rgb(cols[0])); gl.uniform3fv(U.uC1, rgb(cols[1])); gl.uniform3fv(U.uC2, rgb(cols[2]));
+  gl.uniform3fv(U.uBg, bg); gl.uniform3fv(U.uHi, o.anti ? [1.0,0.55,0.88] : (o.dd.grid === '10,132,255' ? [0.62,0.86,1.0] : [1.0,0.74,0.30])); gl.uniform3fv(U.uAcc, rgb(o.dd.foam));
+  gl.uniform4fv(U.uBH, last.bh); gl.uniform1f(U.uNBH, last.nbh);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cv, 0, 0, o.W, o.H); ctx.restore();
+  /* keep it smooth: lower the internal resolution on slow devices, raise it again when there is headroom */
+  const dt = performance.now() - t0; frameMs.push(dt); if(frameMs.length > 30){ const m = frameMs.reduce((a,b)=>a+b,0)/frameMs.length; frameMs = [];
+    const phone = matchMedia('(max-width:700px)').matches, lo = phone ? 0.35 : 0.62, hi = phone ? 0.7 : 1.0;   // desktop keeps its quality
+    if(m > 16 && scale > lo) scale = Math.max(lo, scale*0.88); else if(m < 7 && scale < hi) scale = Math.min(hi, scale*1.1); }
+  return true;
+}
+root.QADeepGL = { paintBg, last: ()=>(last && performance.now() - last.at < 1500 ? last : null), active: ()=>enabled && ok === true, setEnabled: v=>{ enabled = !!v; try{ localStorage.setItem('qa2.deepgl', v ? '1' : '0'); }catch(e){} }, scale: ()=>scale };
+})(window);
+</script>
+
+
 <script id="qa-hyper">
 /* ===================================================================
    QUANTUM ATOM 2.0 · HYPER REALISTIC
@@ -1555,13 +2023,23 @@ function create(THREE, renderer, opt){
   /* ---- composite: dark ink on white paper with halos ---------------- */
   const compMat = new THREE.ShaderMaterial({
     uniforms:{ tS:{value:null}, t1:{value:null}, t2:{value:null}, t3:{value:null}, t4:{value:null}, tR:{value:null}, uRk:{value:0},
-      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0}, uV3:{value:0}, uL:{value:-20}, uSp:{value:1}, uQ:{value:0}, uG:{value:0}, uRot:{value:new THREE.Vector2()},
+      uTime:{value:0}, uGain:{value:2.4}, uPhase:{value:0}, uZ:{value:0.5}, uVac:{value:0}, uClean:{value:0}, uAsp:{value:1}, uIR:{value:0}, uV3:{value:0}, uL:{value:-20}, uSp:{value:1}, uQ:{value:0}, uG:{value:0}, uRot:{value:new THREE.Vector2()}, uSusy:{value:0}, uHig:{value:0}, uNBH:{value:0}, uSoft:{value:0}, uBH:{value:new Float32Array(48)},
       uPc:{value:new THREE.Vector3(1.0,0.13,0.0)}, uNc:{value:new THREE.Vector3(0.13,0.33,1.0)} },
     vertexShader:VS, depthTest:false, depthWrite:false,
     fragmentShader:`
       uniform sampler2D tS, t1, t2, t3, t4, tR;
       uniform float uRk;
       uniform float uTime, uGain, uPhase, uZ, uVac, uClean, uAsp, uIR, uV3, uL, uSp, uQ, uG; uniform vec2 uRot; uniform vec3 uPc, uNc; varying vec2 vUv;
+uniform float uSusy, uHig, uNBH, uSoft; uniform vec4 uBH[12];
+/* Physics vacuum (same model as the colour vacuum of the deep dive): one-loop couplings and a vector value noise */
+vec3 qaAinv(float lgE){ float l = max(lgE, 1.95993); vec3 a = vec3(59.01, 29.59, 8.47) - vec3(4.1, -3.1666667, -7.0)*((l - 1.95993)*0.3664678);
+  if(uSusy > 0.5 && l > 3.0) a = vec3(59.01, 29.59, 8.47) - vec3(4.1, -3.1666667, -7.0)*((3.0 - 1.95993)*0.3664678) - vec3(6.6, 1.0, -3.0)*((l - 3.0)*0.3664678);
+  return max(a, vec3(1.0)); }
+vec3 qaH3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx)*p.zyx)*2.0 - 1.0; }
+vec3 qaVn(vec3 x){ vec3 i = floor(x), f = fract(x); vec3 u = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+  return mix(mix(mix(qaH3(i), qaH3(i+vec3(1,0,0)), u.x), mix(qaH3(i+vec3(0,1,0)), qaH3(i+vec3(1,1,0)), u.x), u.y),
+             mix(mix(qaH3(i+vec3(0,0,1)), qaH3(i+vec3(1,0,1)), u.x), mix(qaH3(i+vec3(0,1,1)), qaH3(i+vec3(1,1,1)), u.x), u.y), u.z); }
+
 
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){
@@ -1601,6 +2079,19 @@ function create(THREE, renderer, opt){
       }
 
       /* IR / thermal look: black = nothing, then deep red, red-orange, orange, hot amber at the brightest */
+      /* IR vacuum palette: a hot-metal gradient (maroon → crimson → red-orange → orange → amber → yellow → warm white).
+         h shifts it hotter the deeper you dive, because the energy (and the temperature E/k_B) of the fluctuations rises. */
+      vec3 irVac(float e, float h){
+        e = clamp(pow(clamp(e, 0.0, 1.0), 0.85) + h*0.10, 0.0, 1.0);
+        vec3 c = mix(vec3(0.012, 0.0, 0.0),  vec3(0.22, 0.012, 0.0), smoothstep(0.00, 0.16, e));
+        c = mix(c, vec3(0.62, 0.05, 0.0),   smoothstep(0.12, 0.34, e));
+        c = mix(c, vec3(0.98, 0.24, 0.02),  smoothstep(0.30, 0.52, e));
+        c = mix(c, vec3(1.00, 0.46, 0.05),  smoothstep(0.48, 0.68, e));
+        c = mix(c, vec3(1.00, 0.68, 0.14),  smoothstep(0.64, 0.82, e));
+        c = mix(c, vec3(1.00, 0.86, 0.38),  smoothstep(0.80, 0.93, e));
+        c = mix(c, vec3(1.00, 0.97, 0.80),  smoothstep(0.92, 1.00, e));
+        return c;
+      }
       vec3 irRamp(float e){
         e = clamp(e, 0.0, 1.0);
         vec3 c = mix(vec3(0.0), vec3(0.42, 0.015, 0.0), smoothstep(0.0, 0.28, e));
@@ -1662,6 +2153,15 @@ function create(THREE, renderer, opt){
            live for ever shorter times (dt ~ dx/c), so the blur gets stronger, finer and faster. */
         v = mix(v, 0.975, uClean * 0.9);
         if(uClean > 0.001){
+
+          /* virtual black holes lens everything behind them (point-mass lens, same positions as the colour view):
+             the coordinates of this whole vacuum picture are bent before it is drawn */
+          if(uNBH > 0.5 && uL < -30.0){
+            vec2 pL = q/min(uAsp, 1.0), dq = vec2(0.0);
+            for(int i=0;i<12;i++){ if(float(i) >= uNBH) break; vec4 bb = uBH[i]; vec2 d2 = pL - bb.xy; float tE = 1.6*2.598*bb.z; dq -= bb.w*tE*tE*d2/(dot(d2,d2) + 1e-7); }
+            dq = clamp(dq, vec2(-0.3), vec2(0.3))*min(uAsp, 1.0);
+            q += dq; uv += dq/vec2(uAsp, 1.0);
+          }
           float d = uVac;
           float amp = smoothstep(0.0, 0.8, d);
           float sp = 0.10 + 2.6*d*d;
@@ -1752,6 +2252,76 @@ function create(THREE, renderer, opt){
             lt += sc*0.9;
             v = mix(v, clamp(lt, 0.05, 0.98), pl*0.82);
           }
+
+          /* BEYOND THE COLLIDERS, Hyper realistic: the same physics as the colour vacuum, printed as a bubble-chamber
+             photograph. Layer k shows structure of size Δx/f_k at energy E_k = ħc/Δx_k; its ink follows the couplings
+             g_i = √(4πα_i(E_k)), it flickers faster when smaller (Δt = ħ/2E), space warps by l_P/Δx_k, and virtual black holes
+             lens the tracks around their shadows (point-mass lensing, shadow 2.6 r_s). In 3-D, near layers move more (parallax). */
+          float wPh = smoothstep(-17.0, -18.0, uL);
+          if(wPh > 0.001){
+            vec2 pP = (vUv - 0.5)*vec2(uAsp, 1.0)/min(uAsp, 1.0), qP = pP;
+            float shP = 0.0, rgP = 0.0;
+            for(int i=0;i<12;i++){ if(float(i) >= uNBH) break; vec4 bb = uBH[i]; vec2 d2 = pP - bb.xy; float r2 = dot(d2,d2) + 1e-7, rr = sqrt(r2), shr = 2.598*bb.z, tE = 1.6*shr;
+              qP -= bb.w*tE*tE*d2/r2; shP = max(shP, bb.w*(1.0 - smoothstep(shr*mix(0.94, 0.55, uSoft), shr*mix(1.04, 1.25, uSoft), rr))); float xr = (rr - shr*1.06)/(mix(0.10, 0.30, uSoft)*shr + 0.002); rgP += bb.w*exp(-xr*xr)*mix(1.0, 0.75, uSoft); }
+            vec2 pan = uV3*vec2(uRot.x, -uRot.y)*0.35;
+            /* the same regime changes as the colour vacuum: screened weak droplets below the electroweak crossover, one shared
+               field as the couplings converge, streaks near l_P (spectral dimension → 2), faster fluctuations deeper down */
+            float dec = clamp(-17.5 - uL, 0.0, 17.5), dimR = smoothstep(-32.8, -34.6, uL);
+            float zz = -uL*3.3219281, bz = fract(zz), fz = floor(zz), ink = 0.0, es = 0.0, tP = mod(uTime, 600.0)*(1.0 + 0.11*dec);
+            vec2 wp = vec2(0.0);
+            for(int k=0;k<8;k++){
+              float o = float(k) - bz, fr = 1.4*exp2(o), lf = log(fr)/2.302585, lgE = -15.70478 - uL + lf;
+              vec3 ai = qaAinv(lgE), gk = sqrt(12.566371/ai);
+              float conv = smoothstep(0.35, 0.95, 1.0 - clamp((max(ai.x, max(ai.y, ai.z)) - min(ai.x, min(ai.y, ai.z)))/((ai.x + ai.y + ai.z)/3.0)/1.15, 0.0, 1.0));
+              float ewK = smoothstep(2.0, 2.45, lgE);
+              float env = sin(3.14159265*clamp((o + 1.0)/8.0, 0.0, 1.0));
+              float dg = clamp(pow(10.0, max(-30.0, -34.7915 - (uL - lf))), 0.0, 1.0);
+              float sd = float(k) + fz, an = sd*2.399963;
+              mat2 Rm = mat2(cos(an), sin(an), -sin(an), cos(an));
+              vec2 w2 = Rm*((qP + wp + pan*2.0/(1.0 + fr))*fr); w2.y *= mix(1.0, 0.3, dimR); w2 += vec2(sd*17.13, -sd*9.71);
+              vec3 nk = qaVn(vec3(w2, tP*0.18*exp2(clamp(o, -1.0, 3.5)) + sd*3.1));
+              wp += dg*0.55*nk.yz/fr;
+              nk = mix(nk, nk.xxx, conv);
+              vec3 rid = pow(1.0 - abs(nk), vec3(mix(10.0, 2.6, uSoft)));        // True mode: the same layers, out of focus
+              rid.y = mix(pow(smoothstep(0.35, 0.95, nk.y), 3.0)*1.6, rid.y, ewK);
+              float dof = mix(1.0, exp2(-max(o, 0.0)*0.55), uSoft);              // fine (far) layers dissolve into blur
+              ink += env*dof*dot(gk, rid)/3.0; es += env*mix(1.0, dof, 0.6*uSoft);
+            }
+            /* metastable Higgs vacuum: bubbles of the other vacuum nucleate and collapse (ink rings), only past ~10^10 GeV */
+            float hbI = smoothstep(-25.0, -26.0, uL)*(1.0 - smoothstep(-32.6, -34.0, uL));
+            if(hbI > 0.01){ vec2 cq = (qP + wp)*2.6, ci = floor(cq), cf = fract(cq) - 0.5; float bub = 0.0;
+              for(int bx=-1;bx<=1;bx++) for(int by=-1;by<=1;by++){ vec2 id = ci + vec2(float(bx), float(by)); vec3 hh = qaH3(vec3(id, 7.0))*0.5 + 0.5;
+                if(hh.z < 0.45) continue; vec2 c = vec2(float(bx), float(by)) + (hh.xy - 0.5)*0.6 - cf; float phb = fract(tP*0.09 + hh.z*7.0), rb = phb*0.40, db = length(c);
+                bub += exp(-pow((db - rb)/(0.018 + 0.03*phb), 2.0))*(1.0 - phb)*smoothstep(0.0, 0.08, phb); }
+              ink += bub*hbI*0.35*es/8.0*(1.0 - uSoft); }
+            ink = ink/max(es, 1.0)*2.05;
+            float desI = smoothstep(-20.6, -22.2, uL)*(1.0 - smoothstep(-24.6, -25.8, uL));   // the grand desert: quieter, sparser
+            ink *= 1.0 - 0.3*desI*(1.0 - uSoft);
+            /* collider range: back-to-back jets of tracks from a collision point, as in a real event display */
+            float jwI = smoothstep(-17.6, -18.2, uL)*(1.0 - smoothstep(-20.6, -21.8, uL));
+            if(jwI > 0.01){ vec2 jq = qP*1.3, ji = floor(jq), jf = fract(jq); float jet = 0.0;
+              for(int bx=-1;bx<=1;bx++) for(int by=-1;by<=1;by++){ vec2 id = ji + vec2(float(bx), float(by)); vec3 hh = qaH3(vec3(id, 3.0))*0.5 + 0.5;
+                if(hh.z < 0.62) continue; vec2 vj = jf - (vec2(float(bx), float(by)) + hh.xy);
+                float phj = fract(tP*0.22 + hh.z*5.0), envj = sin(3.14159265*phj), axj = hh.x*6.2832;
+                for(int r=0;r<12;r++){ float side = r < 6 ? 0.0 : 3.14159265; vec3 hr = qaH3(vec3(id, float(r) + 11.0))*0.5 + 0.5;
+                  float aj = axj + side + (hr.x - 0.5)*0.30; vec2 dj = vec2(cos(aj), sin(aj));
+                  float lenj = (0.10 + 0.55*phj)*(0.45 + 0.55*hr.y)*(r < 6 ? 1.0 : 0.55 + 0.45*hh.y);
+                  float alj = dot(vj, dj), pej = length(vj - dj*alj), uj = alj/lenj;
+                  jet += step(0.0, alj)*(1.0 - smoothstep(0.7, 1.0, uj))*exp(-pej*pej/0.0000014)*(1.0 - uj*0.8)*(0.35 + 0.65*hr.z)*envj; } }
+              ink += jet*jwI*0.16*(1.0 - uSoft); }
+            float fPc = 0.975 - clamp(ink*ink*(0.6 + ink)*3.4 + ink*0.10, 0.0, 0.9);   // dark tracks on white paper
+            /* True mode: the blurred photographic vacuum (soft white/black pair blobs, QCD flux network, Planck interference
+               lattice, already weighted by QAVac: QCD sea, open pair species, l_P/Δx) is kept as the picture, and the
+               coupling-driven layers above only shade it where the force fields are strong */
+            float fPs = v - clamp(smoothstep(0.22, 0.95, ink)*0.30, 0.0, 0.30);   // soft-focus: smoky grey clouds, same physics
+            float fP = mix(fPc, fPs, uSoft);
+            fP -= uHig*0.035;                                                   // Higgs condensate: a faint grey wash, gone past ~160 GeV
+            fP += sc*0.45;                                                      // the page's own virtual pairs and foam
+            float irk = step(0.5, uIR);                                         // IR reads ink as light: keep shadows dark there too
+            fP = mix(fP, mix(0.03, 0.99, irk), shP);                            // event-horizon shadows
+            fP = mix(fP, mix(1.0, 0.04, irk), clamp(rgP, 0.0, 1.0)*0.85);       // photon rings
+            v = mix(v, clamp(fP, 0.04, 0.99), wPh);
+          }
         }
 
         /* paper tooth + slight vignette so it reads as a photograph */
@@ -1782,7 +2352,22 @@ function create(THREE, renderer, opt){
           float pt = clamp(dot(ch - uNc, pn) / max(dot(pn, pn), 0.0001), 0.0, 1.0);
           float nuc = smoothstep(0.25, 0.80, max(r0, lum(texture2D(t1, uv).rgb) * 1.5)) * (1.0 - uClean);
           e *= mix(1.0, mix(0.55, 1.15, pt), nuc);
-          gl_FragColor = vec4(irRamp(e), 1.0);
+          vec3 col = irRamp(e);
+          /* VACUUM in IR: hot-metal gradient with bloom on the brightest structures and a warm haze that deepens
+             toward the edges, so the fluctuations read as glowing heat rather than flat orange */
+          if(uClean > 0.001){
+            float hK = clamp((-17.5 - uL)/17.3, 0.0, 1.0);                        // 0 just past the nucleus → 1 at the Planck length
+            float eV = clamp((1.0 - v - 0.04)/0.86, 0.0, 1.0);
+            eV = mix(eV, smoothstep(0.34, 1.05, eV)*0.80, uSoft);                  // True mode's grey photo is mostly mid-tone: keep its gaps dark so only real structure glows
+            vec3 cv = irVac(eV, hK);
+            cv += irVac(1.0, hK)*pow(eV, 3.0)*0.22;                                // bloom: the hottest filaments overexpose a little
+            float rq = length(q);
+            vec3 haze = mix(vec3(0.10, 0.012, 0.0), vec3(0.20, 0.035, 0.0), 1.0 - smoothstep(0.0, 0.9, rq));
+            cv = 1.0 - (1.0 - cv)*(1.0 - haze*(1.0 - eV));                         // warm haze in the dark gaps, not over the glow
+            cv *= 1.0 - 0.35*smoothstep(0.45, 1.1, rq);                            // lens vignette
+            col = mix(col, cv, uClean);
+          }
+          gl_FragColor = vec4(col, 1.0);
         } else {
           gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0);
         }
@@ -1852,7 +2437,8 @@ function create(THREE, renderer, opt){
     /* 3 · ink on paper */
     const u = compMat.uniforms;
     u.tR.value = rtR ? rtR.texture : null; u.uRk.value = ringOn; u.tS.value = rt0.texture; u.t1.value = lv[0].b.texture; u.t2.value = lv[1].b.texture; u.t3.value = lv[2].b.texture; u.t4.value = lv[3].b.texture;
-    u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h; u.uL.value = vL; u.uSp.value = vSp; u.uQ.value = vQ; u.uG.value = vG; u.uV3.value = (opt.getVacuum3D && opt.getVacuum3D()) ? 1 : 0; if(opt.getVacuumView){ const vw = opt.getVacuumView(); u.uRot.value.set(vw.yaw, vw.pitch); }
+    u.uTime.value = (performance.now() - t0) / 1000; u.uPhase.value = z.phase; u.uZ.value = z.t; u.uVac.value = vac; u.uClean.value = clean; u.uAsp.value = w / h; u.uL.value = vL; u.uSp.value = vSp; u.uQ.value = vQ; u.uG.value = vG; u.uV3.value = (opt.getVacuum3D && opt.getVacuum3D()) ? 1 : 0; if(opt.getVacuumView){ const vw = opt.getVacuumView(); u.uRot.value.set(vw.yaw, vw.pitch); } { const bt = document.getElementById('btn-true'); u.uSoft.value += (((bt && bt.classList.contains('on')) ? 1 : 0) - u.uSoft.value)*0.25; }   // True mode: soft-focus photograph
+    if(window.QADeepGL && QADeepGL.last){ const zq = QADeepGL.last(); if(zq){ u.uBH.value = zq.bh; u.uNBH.value = zq.nbh; u.uSusy.value = zq.susy; u.uHig.value = zq.higgs; } else u.uNBH.value = 0; }
     pass(compMat, null);
 
     renderer.setClearColor(prevColor, prevAlpha); renderer.autoClear = prevAuto;
@@ -2217,18 +2803,29 @@ const RAW_ELEMENTS = [
 [115,'Mc','Moscovium',290,290,'posttransition'],[116,'Lv','Livermorium',293,293,'posttransition'],
 [117,'Ts','Tennessine',294,294,'halogen'],[118,'Og','Oganesson',294,294,'noble']
 ];
+/* Hypothetical elements 119-172 (not yet made), identical to the Atom Simulator: IUPAC systematic names, mass number on the beta-stability
+   line of Green's formula N - Z = 0.4 A^2/(A + 200) (an estimate), categories after Pyykko's 2011 extended periodic table. */
+(function(){
+  const ROOT = ['nil','un','bi','tri','quad','pent','hex','sept','oct','enn'];
+  const nameOf = Z=>{ let w = String(Z).split('').map(k=>ROOT[+k]).join('').replace(/nnn/g, 'nn') + 'ium'; w = w.replace(/iium$/, 'ium'); return w.charAt(0).toUpperCase() + w.slice(1); };
+  const symOf = Z=>{ const t = String(Z).split('').map(k=>ROOT[+k][0]).join(''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const massOf = Z=>{ let A = 2.5*Z; for(let i = 0; i < 60; i++){ const z = (A - 0.4*A*A/(A + 200))/2; A += 2*(Z - z); } return Math.round(A); };
+  const catOf = Z=>Z === 119 || Z === 165 ? 'alkali' : Z === 120 || Z === 166 ? 'alkaline' : Z <= 154 ? 'superactinide' : Z <= 164 ? 'transition' : Z <= 170 ? 'posttransition' : Z === 171 ? 'halogen' : 'noble';
+  for(let Z = 119; Z <= 172; Z++){ const A = massOf(Z); RAW_ELEMENTS.push([Z, symOf(Z), nameOf(Z), A, A, catOf(Z)]); }
+})();
 // Z>=85 are radioactive; for those the listed mass is the longest-lived known isotope.
 const CATEGORY_LABEL = {
   nonmetal:'Reactive Nonmetal', noble:'Noble Gas', alkali:'Alkali Metal', alkaline:'Alkaline Earth Metal',
-  metalloid:'Metalloid', halogen:'Halogen', posttransition:'Post-Transition Metal', transition:'Transition Metal', lanthanide:'Lanthanide', actinide:'Actinide'
+  metalloid:'Metalloid', halogen:'Halogen', posttransition:'Post-Transition Metal', transition:'Transition Metal', lanthanide:'Lanthanide', actinide:'Actinide',
+  superactinide:'Superactinide'
 };
 
 const CAT_COLOR_GLASS = { nonmetal:'#5aa9ff', noble:'#b9dbff', alkali:'#0a84ff', alkaline:'#4a63ff', metalloid:'#64d2ff',
-  halogen:'#40c8e0', posttransition:'#6e8bff', transition:'#2a6bff', lanthanide:'#8e9bff', actinide:'#a58bff' };
+  halogen:'#40c8e0', posttransition:'#6e8bff', transition:'#2a6bff', lanthanide:'#8e9bff', actinide:'#a58bff', superactinide:'#c79bff' };
 const catColor = cat => (themeKey()==='glass' ? CAT_COLOR_GLASS[cat] || '#0a84ff' : CAT_COLOR[cat] || '#ff5500');
 const CAT_COLOR = { nonmetal:'#ff9944', noble:'#ffcf9e', alkali:'#ff5500', alkaline:'#ff7a2e',
-  metalloid:'#ffbb55', halogen:'#ffdd66', posttransition:'#ff8844', transition:'#ff6622', lanthanide:'#ffaa33', actinide:'#ff7a66' };
-const ELEMENTS = RAW_ELEMENTS.map(([Z,symbol,name,mass,massNumber,category])=>({Z, symbol, name, mass, massNumber, category, neutrons: Math.max(0, massNumber - Z)}));
+  metalloid:'#ffbb55', halogen:'#ffdd66', posttransition:'#ff8844', transition:'#ff6622', lanthanide:'#ffaa33', actinide:'#ff7a66', superactinide:'#ffd08a' };
+const ELEMENTS = RAW_ELEMENTS.map(([Z,symbol,name,mass,massNumber,category])=>({Z, symbol, name, mass, massNumber, category, neutrons: Math.max(0, massNumber - Z), hypothetical: Z > 118}));
 const ELEMENT_BY_Z = {}; ELEMENTS.forEach(e=>ELEMENT_BY_Z[e.Z]=e);
 
 let ANTIMATTER = false;
@@ -2691,7 +3288,7 @@ function buildNucleusGroup(Z, N, mode, density, real){
   [ {tex:GLOW_TEX_HAZE, opacity:.42, mul:2.3}, {tex:GLOW_TEX_CORE, opacity:1, mul:0.16},
     {tex:GLOW_TEX, opacity:1, mul:0.42}, {tex:GLOW_TEX_SOFT, opacity:.75, mul:1.5} ].forEach((cfg,idx)=>{
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map:cfg.tex, color:haloColors[idx], transparent:true, opacity:cfg.opacity, blending:THREE.AdditiveBlending, depthWrite:false }));
-    spr.scale.set(cfg.mul*scale, cfg.mul*scale, 1);
+    spr.scale.set(cfg.mul*scale, cfg.mul*scale, 1); spr.userData.nucHalo = true;
     g.add(spr);
   });
 
@@ -3063,9 +3660,23 @@ function updatePions(dt){
 const _trLast = {t:'', d:''};
 function updateTrueRuler(){
   const el = $('true-ruler'); if(!el) return;
-  const show = !!(current && current.real) && !deepActive;
+  const show = !!(current && current.real);
   if(el.hidden === show) el.hidden = !show;
   if(!show) return;
+  if(deepActive){
+    /* deep dive in True mode: the same real-scale ruler, now in metres and Planck lengths (view height = 10^L m) */
+    const H = canvas.clientHeight || 600, pxPerM = H/Math.pow(10, deepL), target = 150/pxPerM;
+    const e = Math.floor(Math.log10(target)), m = target/Math.pow(10, e), nm = m>=5?5:m>=2?2:1, nice = nm*Math.pow(10, e);
+    const w = Math.max(24, Math.min(260, nice*pxPerM)), SUPR = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+    const sup = n=>String(n).split('').map(c=>SUPR[c]).join('');
+    const txt = (nm === 1 ? '' : nm + '×') + '10' + sup(e) + ' m';
+    const lp = nice/1.616255e-35, lpt = lp >= 1e4 ? (lp/Math.pow(10, Math.floor(Math.log10(lp)))).toFixed(1) + '×10' + sup(Math.floor(Math.log10(lp))) : lp >= 10 ? lp.toFixed(0) : lp.toFixed(1);
+    const dtx = 'TRUE SCALE · THIS BAR = ' + lpt + ' PLANCK LENGTHS';
+    $('tr-bar').style.width = w.toFixed(0)+'px';
+    if(txt !== _trLast.t){ _trLast.t = txt; $('tr-len').textContent = txt; }
+    if(dtx !== _trLast.d){ _trLast.d = dtx; $('tr-dist').textContent = dtx; }
+    return;
+  }
   const z = Math.max(1e-9, camera.position.z), H = canvas.clientHeight || 600;
   const pxPerFm = current.fmScale/(VIEW_K*z)*H;                      // pixels per fm at the nucleus' depth
   const target = 150/pxPerFm;                                         // fm that would span ~150 px
@@ -3082,7 +3693,7 @@ function updateHud(){
   const el = ELEMENT_BY_Z[state.Z];
   document.getElementById('hud-sym').textContent = ANTIMATTER ? overline(el.symbol) : el.symbol;
   const N = state.A - state.Z;
-  document.getElementById('hud-name').textContent = ANTIMATTER ? 'ANTI-' + el.name.toUpperCase() : el.name.toUpperCase();
+  document.getElementById('hud-name').textContent = (ANTIMATTER ? 'ANTI-' + el.name.toUpperCase() : el.name.toUpperCase()) + (el.hypothetical ? ' · HYPOTHETICAL' : '');
   document.getElementById('hud-counts').textContent = `${state.Z} ${ANTIMATTER?'ANTIPROTON':'PROTON'}${state.Z===1?'':'S'} · ${N} ${ANTIMATTER?'ANTINEUTRON':'NEUTRON'}${N===1?'':'S'}`;
 }
 function overline(s){ return s.split('').map(c=>c+'\u0305').join(''); }
@@ -3173,11 +3784,12 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('sho
 // element grid
 const grid = $('element-grid');
 ELEMENTS.forEach(el=>{
+  if(el.Z === 119){ const hd = document.createElement('div'); hd.className = 'ehypo-head'; hd.innerHTML = '<b>Hypothetical · 119–172</b><span>Not yet made. Mass numbers, nuclei and decays are predictions.</span>'; grid.appendChild(hd); }
   const tile = document.createElement('button');
-  tile.className = 'etile'; tile.type='button';
+  tile.className = 'etile' + (el.hypothetical ? ' hypo' : ''); tile.type='button';
   tile.style.setProperty('--catcol', catColor(el.category));
   tile.innerHTML = `<span class="z">${el.Z}</span><span class="s">${el.symbol}</span>`;
-  tile.setAttribute('aria-label', `${el.name}, atomic number ${el.Z}`); tile.title = `${el.name} · A = ${el.massNumber}`;
+  tile.setAttribute('aria-label', `${el.name}, atomic number ${el.Z}`); tile.title = `${el.name} · A = ${el.massNumber}` + (el.hypothetical ? ' (predicted)' : '');
   tile.addEventListener('click', ()=>selectElement(el.Z));
   tile.dataset.z = el.Z;
   grid.appendChild(tile);
@@ -3605,10 +4217,10 @@ function DeepDive(canvas, opt){
     const foamK = sstep(-33.0, -34.6, L);                              // spacetime foam takes over near the Planck length
     const cx = W/2, cy = H/2, S = Math.min(W,H);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
+    if(!(window.QADeepGL && QADeepGL.paintBg(ctx, L, t, {W,H,dd,anti,mode:'2d'}))){ ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
     const vg = ctx.createRadialGradient(cx,cy,S*.05,cx,cy,Math.max(W,H)*.7);
     vg.addColorStop(0, `rgba(${dd.vg2},${.22+.25*violence})`); vg.addColorStop(1,`rgba(${dd.vg0},0)`);
-    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); }
     ctx.globalCompositeOperation = 'lighter';
 
     // --- Planck lattice: warped grid, more violent the deeper you go
@@ -3637,7 +4249,7 @@ function DeepDive(canvas, opt){
         const flash = u > .93 ? (u-.93)/.07 : 0;
         if(depth < .35){ ctx.globalAlpha = al*.22*(1-depth*2)*life; ctx.strokeStyle = `rgba(${dd.arc},1)`; ctx.beginPath();
           for(let s=0;s<=8;s++){ const f = s/8, w = Math.sin(f*9+t*6+i)*size*.16; const x = bx+dx*(2*f-1)+w*Math.cos(p.dir+1.57), y = by+dy*(2*f-1)+w*Math.sin(p.dir+1.57); s?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); }
-        ctx.globalAlpha = al*(.35+.65*life);
+        ctx.globalAlpha = al*(.35+.65*life)*(window.QABeyond ? QABeyond.pairK(L) : 1);
         const sp1 = p.k? sA : sC, sp2 = sB;
         ctx.drawImage(sp1, bx+dx-size, by+dy-size, size*2, size*2);
         ctx.drawImage(sp2, bx-dx-size, by-dy-size, size*2, size*2);
@@ -3653,6 +4265,7 @@ function DeepDive(canvas, opt){
         const j = foam[(i*7+3)%FN], jx = cx + j.x*S, jy = cy + j.y*S, dj = Math.hypot(jx-x, jy-y);   // was `dd`, which shadowed the palette and crashed the page once foam appeared
         if(dj < S*.2){ ctx.globalAlpha = foamK*.32*(1-dj/(S*.2)); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+jx)/2 + Math.sin(t*3+i)*S*.02, (y+jy)/2 + Math.cos(t*2.6+i)*S*.02, jx, jy); ctx.stroke(); } }
     }
+    if(window.QABeyond) try{ QABeyond.paint(ctx, L, t, {mode:'2d', W, H, cx, cy, S, dpr, dd, anti}); }catch(e){}
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -3687,10 +4300,10 @@ function DeepDive(canvas, opt){
     const cx = W/2, cy = H/2, S = Math.min(W,H), f = S*0.95;
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t; yaw += dt*0.035;
     cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
-    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation = 'source-over'; if(!(window.QADeepGL && QADeepGL.paintBg(ctx, L, t, {W,H,dd,anti,mode:'3d',yaw,pitch}))){ ctx.fillStyle = dd.bg; ctx.fillRect(0,0,W,H);
     const vg = ctx.createRadialGradient(cx,cy,S*.04,cx,cy,Math.max(W,H)*.75);
     vg.addColorStop(0, `rgba(${dd.vg3},${.25+.25*violence})`); vg.addColorStop(1,`rgba(${dd.vg0},0)`);
-    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); }
     ctx.globalCompositeOperation = 'lighter';
     const ph = (L0 - L)*0.3;                            // flight distance (in cycles); shrinking the view = flying deeper in
     const lw = Math.max(1, dpr*.9);
@@ -3730,7 +4343,7 @@ function DeepDive(canvas, opt){
       const fg = fogA(o1.z)*fade, size = p.sz*.055*(.5+.5*life)*(1+.5*violence);
       if(depth < .35 && life > .05){ ctx.globalAlpha = fg*.3*(1-depth*2.4)*life; ctx.strokeStyle = `rgb(${dd.arc})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx+o1.x,cy+o1.y);
         const mx = (o1.x+o2.x)/2 + Math.sin(t*6+i)*size*o1.k*.25, my = (o1.y+o2.y)/2 + Math.cos(t*5+i)*size*o1.k*.25; ctx.quadraticCurveTo(cx+mx,cy+my,cx+o2.x,cy+o2.y); ctx.stroke(); }
-      const r1 = size*o1.k, r2 = size*o2.k; ctx.globalAlpha = fg*(.35+.65*life);
+      const r1 = size*o1.k, r2 = size*o2.k; ctx.globalAlpha = fg*(.35+.65*life)*(window.QABeyond ? QABeyond.pairK(L) : 1);
       ctx.drawImage(p.k? sA : sC, cx+o1.x-r1, cy+o1.y-r1, r1*2, r1*2); ctx.drawImage(sB, cx+o2.x-r2, cy+o2.y-r2, r2*2, r2*2);
       if(flash > 0){ const fs = size*(2.2+3*flash)*o1.k, mx = (o1.x+o2.x)/2, my = (o1.y+o2.y)/2; ctx.globalAlpha = fg*flash*.9; ctx.drawImage(sB, cx+mx-fs, cy+my-fs, fs*2, fs*2); }
     }
@@ -3747,6 +4360,7 @@ function DeepDive(canvas, opt){
       for(let i=0;i<F3.length;i++){ const A = pj[i], B = pj[F3[i].j]; if(!A || !B) continue; const dd = Math.hypot(A.x-B.x, A.y-B.y), lim = S*.22*Math.min(A.r,B.r)/(S*.05);
         if(dd < Math.min(S*.3, lim + A.r + B.r)){ ctx.globalAlpha = foamK*.35*Math.min(A.fg,B.fg)*(1 - dd/Math.min(S*.3, lim + A.r + B.r)); ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.quadraticCurveTo((A.x+B.x)/2 + Math.sin(t*3+i)*S*.02, (A.y+B.y)/2 + Math.cos(t*2.6+i)*S*.02, B.x, B.y); ctx.stroke(); } }
     }
+    if(window.QABeyond) try{ QABeyond.paint(ctx, L, t, {mode:'3d', W, H, cx, cy, S, dpr, dd, anti, ph, ZN, ZSPAN, proj:(x,y,z)=>{ proj(x,y,z,_q,f); return {x:cx+_q.x, y:cy+_q.y, z:_q.z, k:_q.k}; }}); }catch(e){}
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   function draw(L, t){ return mode === '3d' ? draw3D(L, t) : draw2D(L, t); }
@@ -3762,10 +4376,14 @@ const DEEP_STAGES = [
   [-15.6, 'NUCLEON',           'A single proton or neutron, about 1.7 fm across.'],
   [-16.6, 'QUARKS & GLUONS',   'Three valence quarks inside a churning sea of gluons.'],
   [-17.6, 'QCD VACUUM',        'Quark–antiquark pairs flicker in and out of existence.'],
+  [-18.0, 'ELECTROWEAK SCALE', 'Below ~160 GeV the weak force is screened (heavy W and Z): its colour shows only short droplets. Dive past it and the electroweak symmetry is restored: it turns into long filaments, like light.'],
   [-19.3, 'BEYOND THE COLLIDERS', 'No experiment has looked this closely. Shorter times allow bigger energy borrowing (ΔE·Δt ≥ ħ/2).'],
-  [-26.0, 'UNCHARTED',         'Fluctuations grow more violent as the scale shrinks. Everything here is extrapolation.'],
-  [-32.0, 'NEAR THE PLANCK LENGTH', 'Energy fluctuations become so large that spacetime itself should begin to churn.'],
-  [-34.4, 'PLANCK LENGTH',     'Quantum foam. Physics is unknown here; this is an artist’s impression.']
+  [-21.4, 'COSMIC-RAY FRONTIER', 'The most energetic cosmic ray ever recorded probed about this scale. Nothing we have observed goes deeper.'],
+  [-23.0, 'UNCHARTED',         'Fluctuations grow more violent as the scale shrinks. Everything here is extrapolation of known laws.'],
+  [-25.5, 'HIGGS INSTABILITY', 'The measured Higgs and top masses make the Higgs self-coupling turn negative here: our vacuum is probably metastable. The bright rings are bubbles of the other vacuum that form and collapse.'],
+  [-31.6, 'GRAND UNIFICATION', 'The three forces come closest to equal strength: they start sharing the same filaments and blend toward white. Switch SM / SUSY in the card.'],
+  [-33.0, 'NEAR THE PLANCK LENGTH', 'Spacetime itself starts to churn and structures stretch into streaks (in several quantum-gravity models space looks 2-dimensional here). Virtual black holes start to flicker.'],
+  [-34.4, 'PLANCK LENGTH',     'A fluctuation this small sits inside its own horizon (r_s ≈ Δx). Quantum foam and virtual black holes: physics is unknown here, this is an artist’s impression.']
 ];
 function deepStage(L){ let s = DEEP_STAGES[0]; for(const d of DEEP_STAGES) if(L <= d[0]) s = d; return s; }
 const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
@@ -3868,6 +4486,43 @@ renderLoop.push(dt=>{
 /* HYPER REALISTIC — white paper, dark blurry cloud, black/white halos; the Planck vacuum becomes a fluctuating B/W lattice */
 /* HYPER: rings round every nucleon and round the whole nucleus. One instanced billboard per nucleon (plus one for the nucleus) is drawn into
    a side buffer that the Hyper compositor reads; the rings follow each nucleon's vibration and fade with depth like the nucleus itself. */
+/* Jitter phases of each nucleon's own dots (dot(position, k) as in jitterPatch), grouped by the nucleon centre aC.
+   Built once per nucleus and cached on it. */
+let _jitCacheFor = null, _jitCache = null;
+function jitPhases(center){
+  if(_jitCacheFor !== current){
+    _jitCacheFor = current; _jitCache = new Map();
+    if(current && current.group) current.group.traverse(o=>{
+      if(!o.isPoints || !o.geometry) return; const P = o.geometry.attributes.position, C = o.geometry.attributes.aC, Q = o.geometry.attributes.aQ; if(!P || !C) return;
+      for(let i=0;i<P.count;i++){
+        if(Q && (Q.getX(i) !== C.getX(i) || Q.getY(i) !== C.getY(i) || Q.getZ(i) !== C.getZ(i))) continue;   // quark dots move differently: only the nucleon body counts
+        const key = C.getX(i).toFixed(4)+','+C.getY(i).toFixed(4)+','+C.getZ(i).toFixed(4);
+        let a = _jitCache.get(key); if(!a){ a = []; _jitCache.set(key, a); } if(a.length < 48) a.push(P.getX(i)*12.9898 + P.getY(i)*78.233 + P.getZ(i)*37.719);
+      }
+    });
+  }
+  const a = _jitCache.get(center[0].toFixed(4)+','+center[1].toFixed(4)+','+center[2].toFixed(4));
+  return a && a.length ? a : [center[0]*12.9898 + center[1]*78.233 + center[2]*37.719];
+}
+/* The nucleus glow follows the nucleons as they move (vibration + the average dot jitter, the same motion the GPU draws):
+   for hydrogen's lone proton the glow would otherwise stay behind at the centre while the proton drifts away, especially at
+   high Nuclear motion. Centroid of up to 64 nucleons; for big nuclei it is ~0, so nothing visibly changes there. */
+const _hOff = {x:0, y:0, z:0};
+renderLoop.push(()=>{
+  if(!current || !current.group || !current.meta || !current.meta.length) return;
+  const m = current.meta, n = Math.min(m.length, 64), t = JIT.uTime.value, amp = JIT.uAmp.value, dyn = JIT.uDyn.value, jt = JIT.uJit.value;
+  let x = 0, y = 0, z = 0;
+  for(let i=0;i<n;i++){
+    const c = m[i]; nucOffset(c.center, c.h, t, amp, dyn, _hOff);
+    const phs = jitPhases(c.center); let sx = 0, sy = 0, sz = 0;
+    for(let k=0;k<phs.length;k++){ const ph = phs[k]; sx += Math.sin(t*1.7 + ph); sy += Math.sin(t*1.3 + ph*1.7 + 2.1); sz += Math.sin(t*2.1 + ph*0.6 + 4.2); }
+    const kq = phs.length ? jt/phs.length : 0;
+    x += c.center[0] + _hOff.x + sx*kq; y += c.center[1] + _hOff.y + sy*kq; z += c.center[2] + _hOff.z + sz*kq;
+  }
+  x /= n; y /= n; z /= n;
+  if(JIT.uFisOn && JIT.uFisOn.value) { x = y = z = 0; }                 // a splitting nucleus keeps its glow where it was
+  for(const o of current.group.children) if(o.userData && o.userData.nucHalo) o.position.set(x, y, z);
+});
 const RINGS = (function(){
   const MAXI = 320, sc = new THREE.Scene(), root = new THREE.Group(); sc.add(root);
   const base = new THREE.PlaneBufferGeometry(2, 2), geo = new THREE.InstancedBufferGeometry();
@@ -3898,13 +4553,22 @@ const RINGS = (function(){
   return function(){
     if(!current || deepActive || !current.group.visible) return null;   // a fissioned (hidden) nucleus must not leave its ring mask behind
     const m = current.meta, n = Math.min(m.length, MAXI - 2), t = JIT.uTime.value, amp = JIT.uAmp.value, dyn = JIT.uDyn.value;
+    let gx = 0, gy = 0, gz = 0; const jt = JIT.uJit.value;
     for(let i=0;i<n;i++){
       const c = m[i]; nucOffset(c.center, c.h, t, amp, dyn, _off);
-      aC.setXYZ(i, c.center[0] + _off.x, c.center[1] + _off.y, c.center[2] + _off.z);
+      /* the GPU jitter is per dot (its phase comes from each dot's own position), so how far it moves the nucleon as a whole
+         is the AVERAGE over that nucleon's dots: small at normal scale (the dots tremble independently), a full shift at real
+         scale (all dots share one phase). The ring follows exactly that average, so it never drifts off its nucleon. */
+      const phs = jitPhases(c.center); let sx = 0, sy = 0, sz = 0;
+      for(let k=0;k<phs.length;k++){ const ph = phs[k]; sx += Math.sin(t*1.7 + ph); sy += Math.sin(t*1.3 + ph*1.7 + 2.1); sz += Math.sin(t*2.1 + ph*0.6 + 4.2); }
+      const kq = phs.length ? jt/phs.length : 0;
+      const px = c.center[0] + _off.x + sx*kq, py = c.center[1] + _off.y + sy*kq, pz = c.center[2] + _off.z + sz*kq;
+      gx += px; gy += py; gz += pz;
+      aC.setXYZ(i, px, py, pz);
       aD.setXYZ(i, fisGone(c.center) ? 0 : current.nucleonR, (c.h*0.7) % 1, 0);
     }
     const outside = !JIT.uFisOn.value && camera.position.z > current.nucRadius*1.25;       // the whole-nucleus ring only exists seen from outside
-    aC.setXYZ(n, 0, 0, 0); aD.setXYZ(n, outside ? current.nucRadius : 0, 0.5, 1);
+    aC.setXYZ(n, n ? gx/n : 0, n ? gy/n : 0, n ? gz/n : 0); aD.setXYZ(n, outside ? current.nucRadius : 0, 0.5, 1);   // whole-nucleus ring centred on the moving nucleons
     let count = n + 1;
     if(JIT.uFisSplit.value > 0.6 && camera.position.z > current.nucRadius*1.25){
       const a = JIT.uFisAxis.value, B = JIT.uFisBall.value;
@@ -4122,7 +4786,16 @@ const RAD = (function(){
   /* metastable isomers the chains really pass through (the isotope table lists the ground state) */
   const ISOMER={'91-234':'Pa-234m, the 1.17 min isomer that 99.8% of Th-234 decays feed; the 6.7 h ground state is rare','104-261':'the ~68 s state in the No-257 chain; a 2.1 s isomer is listed separately in the isotope table'};
   const MODE_TXT={a:'α','b-':'β<sup>−</sup>','b+':'β<sup>+</sup>',ec:'EC',sf:'SF'};
-  const DT=(z,a)=>{ const e=ELEMENT_BY_Z[z]; return ISO[z+'-'+a]||((e&&e.massNumber===a&&T[z])||null); };
+  /* Z > 118 (hypothetical): no measurement exists. Estimated alpha decay of ANY isotope, so a chain keeps going until it leaves the region:
+     Q_alpha from the Bethe-Weizsaecker mass formula, half-life from the Viola-Seaborg systematics (Sobiczewski et al. 1989 parameters).
+     Marked ~; the card says it is an estimate. */
+  const BWB=(z,n)=>{ const A=z+n; if(A<=0) return 0; let B=15.75*A-17.8*Math.pow(A,2/3)-0.711*z*(z-1)/Math.cbrt(A)-23.7*(n-z)*(n-z)/A; const d=11.18/Math.sqrt(A); if(z%2===0&&n%2===0) B+=d; else if(z%2&&n%2) B-=d; return B; };
+  const fmtHL=t=>{ const U=[['ns',1e-9],['µs',1e-6],['ms',1e-3],['s',1],['min',60],['h',3600],['d',86400],['y',31556952]]; if(!(t>0)||!isFinite(t)) return null;
+    if(t<1e-9||t>1e12*31556952){ const e=Math.floor(Math.log10(t)), m=t/Math.pow(10,e); return '~'+m.toFixed(1)+'×10'+String(e).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])+' s'; }
+    let u=U[0]; for(const x of U) if(t>=x[1]) u=x; const v=t/u[1]; return '~'+(v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2))+' '+u[0]; };
+  const HYPO_DT=(z,a)=>{ if(!(z>118)) return null; const n=a-z, Q=Math.min(18, Math.max(6, BWB(z-2,n-2)+28.296-BWB(z,n)));
+    const lg=(1.66175*z-8.5166)/Math.sqrt(Q)-0.20228*z-33.9069, hl=fmtHL(Math.pow(10,lg)); return hl?[hl,[['a',1,+Q.toFixed(2),0,0]]]:null; };
+  const DT=(z,a)=>{ const e=ELEMENT_BY_Z[z]; return ISO[z+'-'+a]||((e&&e.massNumber===a&&T[z])||HYPO_DT(z,a)||null); };
   const S={on:false,auto:true,exact:true,clk:0,W:null,el:0,Z:0,A:0,rec:null,n:0,wait:1,q:[],parts:[],fx:[],rv:new THREE.Vector3(),fis:false,fisT:0,ended:false,last:null,path:[],open:false};
   const grp=new THREE.Group();
   const O=new THREE.Vector3(), UY=new THREE.Vector3(0,1,0), UX=new THREE.Vector3(1,0,0), tmp=new THREE.Vector3();
@@ -4854,6 +5527,7 @@ const RAD = (function(){
     else note=A_?'Weak interaction: <span class="ob">n</span> → <span class="ob">p</span> + e<sup>+</sup> + ν. The positron energy follows the continuous β spectrum; the neutrino takes the rest. Inside an antimatter body the positron does not annihilate.':'Weak interaction: n → p + e<sup>−</sup> + <span class="ob">ν</span>. The electron energy follows the continuous β spectrum; the antineutrino takes the rest.';
     if(modes.length>1) note+=' Minor branches are sampled with their true probabilities.';
     if(S.Z>=104||S.A>=258) note+=' Q-values and half-lives for the superheavy members of the chain are approximate (marked ~).';
+    if(S.Z>118) note+=' Hypothetical element: nothing here is measured. Q<sub>α</sub> comes from the liquid-drop mass formula and the half-life from the Viola–Seaborg systematics; shell effects (the predicted island of stability near Z ≈ 114–126, N ≈ 184) and spontaneous fission, which may well dominate, are not included.';
     if(A_&&!S.noData) note+=' Antimatter mirror (CPT symmetry): half-lives and Q-values equal the matter nuclide; every particle is its antiparticle, and annihilation is drawn only for the lepton that is the antiparticle of its surroundings (here an antimatter body).';
     if(S.noData) note='Daughter nucleus left by the previous decay. Its own decay chain is not simulated; the atom is drawn as the daughter element using that element\'s standard isotope.';
     $q('rc-note').innerHTML=note; S.hq=hq(); $q('rc-true').hidden=!S.hq; paintData(); paintDocs(); paintLast(false); setOpen(S.open);
@@ -4901,6 +5575,15 @@ const RAD = (function(){
   window.__chain={ status:(z,a)=>{ if(isStable(z,a)) return 'Stable'; const d=DT(z,a); return d?'Radioactive · t½ '+d[0]:null; }, info:chainInfo, modeText:MODE_TXT };
   return {sync,decay,state:S};
 })();
+/* Bridge for the separate Physicist AI scripts: this page lives inside this closure, so the AI's page adapter (registerPage 'nucleus')
+   could not see the nucleus on screen. Read-only views of what the adapter reads; nothing here can change the app. */
+try{
+  if(!Object.getOwnPropertyDescriptor(window, 'state')) Object.defineProperty(window, 'state', { get:()=>state, set:()=>{}, configurable:true });
+  if(!Object.getOwnPropertyDescriptor(window, 'ANTIMATTER')) Object.defineProperty(window, 'ANTIMATTER', { get:()=>ANTIMATTER, set:()=>{}, configurable:true });
+  if(!('ELEMENT_BY_Z' in window)) window.ELEMENT_BY_Z = ELEMENT_BY_Z;
+  if(!('ELEMENTS' in window)) window.ELEMENTS = ELEMENTS;
+  if(!('selectElement' in window)) window.selectElement = (Z, A)=>selectElement(Z, A);
+}catch(e){ console.warn('[AI bridge]', e); }
 })();
 </script>
 <script>
@@ -5916,6 +6599,9 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     'ai.sug.lens_photon': 'What is a photon, really?',
     'ai.sug.lens_ent': 'What does the CHSH number tell me?',
     'ai.sug.true': 'How is True mode different from the other styles?',
+    'ai.sug.hypo': 'Has {n} ever been made, and how sure is this prediction?',
+    'ai.sug.ylm': 'What are spherical harmonics, and why these shapes?',
+    'ai.sug.ylm_sign': 'What do the colours and signs of the lobes mean?',
     'ai.sug.nuc_neutrons': 'Why does this nucleus have {n} neutrons?',
     'ai.sug.nuc_protons': 'What holds {n} protons together?',
     'ai.sug.nuc_quarks': 'What are the quarks inside a proton?',
@@ -8192,6 +8878,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     },
     suggestions: function (s) {
       var n = s.nucleus;
+      if (n && n.protons > 118) return [qaT('ai.sug.hypo', { n: n.name }), qaT('ai.sug.nuc_neutrons', { n: n.neutrons }), qaT('ai.sug.strong')];
       return n ? [qaT('ai.sug.nuc_neutrons', { n: n.neutrons }), qaT('ai.sug.nuc_protons', { n: n.protons }), qaT('ai.sug.nuc_quarks')] : [qaT('ai.sug.strong'), qaT('ai.sug.quarks'), qaT('ai.sug.pion')];
     },
     placeholder: function () { return qaT('ai.ph.nucleus'); },
@@ -8226,13 +8913,16 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     '',
     "ABOUT THE APP",
     "- Quantum Atom 2.0 (by Md. Shaikhul Hadis Nazat) is a free app that runs entirely in the browser: no account, no install. Pages: the landing page, the Atom Simulator (simulation.html), the Nucleus Explorer (nucleus_explorer.html) and one page per element. Two looks: Ember (orange) and Glass (blue), switched with the theme button in the top bar. Everything is English.",
-    "- Atom Simulator: all 118 elements as electron-probability clouds (|ψ|² point clouds, not orbits): s = spheres, p = dumbbells, d = cloverleaves and rings. Left panel: EXPLORE (lens chips, search, element grid) and DATA (atomic data, electron configuration, neighbours). Search matches name, symbol, number or group; / focuses it, the arrow keys step through elements, R picks a random one. Deep links work: simulation.html#el=Fe.",
+    "- Atom Simulator: all 118 known elements plus the hypothetical elements 119–172 as electron-probability clouds (|ψ|² point clouds, not orbits): s = spheres, p = dumbbells, d = cloverleaves and rings. Left panel: EXPLORE (lens chips, search, element grid) and DATA (atomic data, electron configuration, neighbours). Search matches name, symbol, number or group; / focuses it, the arrow keys step through elements, R picks a random one. Deep links work: simulation.html#el=Fe.",
     "- Lens chips under EXPLORE: ATOMS (the 3D atom); 4D (the atom in spacetime: x, y, z plus time, shown as DISCRETE snapshots or as a CONTINUOUS worldtube); N-D (a slider from 3D to 10D; each axis beyond time is labelled; a visualisation exercise, not a claim that space has more dimensions); PHOTON (light in volumetric 3D: waves, wave packets, twisted light, atomic emission and more); ENTANGLE (type-II SPDC rings and Bell pairs); PATHS (quantum paths: one particle and every Feynman path from A to B, with the exact propagator, the sum over histories). A MOLECULES chip exists in the code but is switched off in this build: there are no molecules, so never offer them.",
     "- TOOLS panel, Render style (one look at a time; the app handles conflicts): Real image mode (photo-like glow, with colour types Ember, Page theme, Warm, Red, Classic, Radial, Angular, Shell); Smooth orbitals; Ultra mode (mesh, high fidelity); Surface mode (orbital surfaces); Hard mode (smooth closed heat-map surfaces, with reveal looks such as Solid, Cutaway, Half and Glass, layer chips, a Shells shown slider and colour themes); Volumetric mode (volume-style render); Hyper realistic (photographic look: white background, dark blurry clouds with halos); IR mode (infrared look, only on top of Hyper realistic); True mode.",
     "- True mode: real orbital shapes from Hartree–Fock |ψ|² instead of stylised ones, in every render style. Options include which orbitals to show, the orbital basis (real m_l or jj), how open shells are treated (one Hund determinant or other choices), colour by orbital or by shell, brightness, a cutaway section and a density curve (brightness ∝ (|ψ|²)^γ: lower γ reveals faint outer shells, γ = 1 is the exact linear |ψ|²). An optional compute backend (the person's own server, off by default) can handle the heavy many-body stage. Say what the on-screen status line reports instead of guessing.",
     "- Atom report (bottom of the True mode panel): PDF (dark or white), CSV or JSON of the atom as actually computed. It holds the state on screen in full (summary, four fixed-camera pictures, radial distribution D(r) = r² Σ occ·R², subshells, orbitals with r50/r90/r99, term levels, spin–orbit splitting, notices) and, with Include every excited state on, the ground state and every excited configuration the app offers, each with pictures, its own tables, radial curve and seeded electron positions. Numbers never depend on camera, zoom or render style; only the PDF pictures use the render style that is on. Excited-state ΔE and wavelength there are orbital-energy differences ε(to, excited SCF) − ε(from, ground SCF): estimates, not measured lines. It needs True mode, a single atom in the 3D view and a finished calculation, otherwise it says why.",
     "- Compute backend and excited-state method (True mode, off by default; the person's own server, never ours): it takes over the heavy many-body stage. With an excited state shown, one method can be chosen: MP2, Delta-SCF, Delta-CCSD, CASSCF or TDDFT; the choice is sent with the state and each choice is a separate cached calculation. The backend must say which method it really used, and the app refuses replies that are malformed, physically implausible, or that solved the wrong state (for example the ground state for an excited request); a reply that does not name its state is accepted but marked unconfirmed. If the backend fails or times out the app falls back to its local second-order theory and says so. Each state in the report has a Calculation row (backend, in-browser or local fallback; method asked for versus method reported), total and correlation energy, the spin S and M_S if the backend reported them, selected-CI details (determinants, share captured, converged or not), the share of each subshell drawn from the correlated density, and, when the ground and excited state both came from the backend, an excitation energy from the two total energies (a negative value means the excited calculation collapsed below the ground state: do not trust it). Take the live facts from APP STATE, never guess which method or source was used, and never ask for or repeat the person's key or server address (the report contains neither).",
     "- EM field (Scene toggle) and the report: options are E and/or B, source (total, nucleus, electrons), colour scale (absolute or auto), line brightness (lift weak lines or exact strength), line spacing (equal flux or even), field map (off or a slice x–z, y–z, x–y showing |E| or |B|), electron spin (auto, high, low), spin axis (auto, ±z, +x, +y) and an applied outside field in tesla. The field is drawn from the state on screen only, from the same orbitals as the cloud (backend-correlated when the backend answered). Spin comes from the backend when it reported one, from the occupations when the backend only derived it, or is assumed Hund high spin; nuclear moments and the diamagnetic current are included when they exist. The report lists these options and the description of the state the field was drawn from.",
+    "- Hypothetical elements 119–172 (their own dashed section after oganesson in the element grid; APP STATE element.Z > 118): NONE has been made; ununennium (119) and unbinilium (120) are the current targets of synthesis attempts, nothing beyond. Names and symbols are IUPAC systematic placeholders (119 ununennium Uue, 120 unbinilium Ubn, 126 unbihexium Ubh, 172 unseptbium Usb). Configurations follow Pyykkö's 2011 extended periodic table: the idealised filling order after oganesson is 8s, 8p½, 5g, 6f, 7d, 9s, 9p½, 8p3/2 (172 = [Og] 8s² 8p⁶ 5g¹⁸ 6f¹⁴ 7d¹⁰ 9s² 9p², noble-gas-like); 121–154 are superactinides, 155–164 7d transition metals, 165/166 alkali/alkaline-like, 167–171 p-block, 172 noble-like; period 8 up to 164, period 9 from 165. Single-element Dirac–Fock ground states (Fricke 1971, Nefedov 2006, Pyykkö 2011) differ for several of them because 5g, 6f, 7d and 8p are nearly degenerate: say so when asked about a specific one, and never present the app's configuration as measured. True mode solves them live (scalar-relativistic Hartree–Fock, CI, second order; g orbitals included) and shows real physics of the model, e.g. the 5g orbital collapse: diffuse at Z ≈ 123, pulled inside the atom (⟨r⟩ ≈ 0.8 a₀) by Z ≈ 125. Limits to state plainly: ZORA scalar relativity with a point nucleus overbinds the deepest core above Z ≈ 137 (the Dirac 1s level of a point nucleus breaks down at Z ≈ 137; with a real finite nucleus the 1s dives into the negative continuum near Z ≈ 172–173, the end of the periodic table in QED); the mass number is a β-stability (Green formula) estimate; the island of stability near Z ≈ 114–126, N ≈ 184 is a prediction; no measured data exist (the Atlas shows none). A compute backend usually has no basis sets past Z = 118, so the app falls back to its own solver and says so. In the Nucleus Explorer they are in the same dashed section; the HUD says HYPOTHETICAL; Radioactive mode works for them with ESTIMATED α decay of any isotope (Q_α from the Bethe–Weizsäcker mass formula, half-life from the Viola–Seaborg systematics, marked ~), which ignores shell effects and spontaneous fission, so treat those numbers as order-of-magnitude guesses.",
+    "- True mode View (first row of the True mode panel): Orbitals |ψ|² (the clouds above) or Spherical harmonics Y_lm. Spherical harmonics draws ONE atom: every orbital picked under Show is its exact angular shape Y_lm(θ,φ), as a surface whose distance from the nucleus is proportional to |Y|, all nested at the nucleus. Each orbital is scaled by its real 90 % radius r90 from the same Hartree–Fock orbitals, with the size ratios compressed as (r/r_max)^0.5 when shells differ a lot, so 1s stays visible next to 7p (the status line says when). It is the angular part only: no radial nodes, no fading tail, and 2p, 3p, 4p share one shape (only their size differs); the full orbital is ψ = R_nl(r)·Y_lm. The harmonic z axis points up on screen. Real basis: real (cubic) harmonics p_x, d_xy, f_xyz…; spin-orbit (j, m_j) basis: the spinor density |Ω| (no sign). Colour: Each orbital (own hue, negative lobes a paler tint), Shell, or Phase ±ψ (orange = Y > 0, blue = Y < 0). Harmonic style row: Glass (clear glossy shells), Membrane (iridescent soap-bubble film; the rainbow colours are decoration, not physics), Soft glow (luminous cloud), Solid (dense opaque glossy lobes with a cutaway wedge at the front right showing the inner shells; plain s spheres stay glass), Neon lines (glowing contour rings of equal |Y| and meridians every 15°). Only in 3D: 4D / N-D always draw the orbital clouds. Hyper realistic's photographic filter is not applied to the harmonics, so the sign colours stay visible. The PDF report photographs the real |ψ|² clouds when the orbital view is on; when the harmonics view is on during export, EVERY picture of the report (the state on screen, each orbital alone, each excited state) is drawn in the harmonics view in the style on screen, plus one three-quarter picture of each of the five styles for comparison; no number changes, and the view is put back afterwards. CSV and JSON hold numbers only.",
+    "- Deep dive below 10⁻¹⁸ m (both pages): a BEYOND-THE-COLLIDERS card under the scale readout shows, computed live from the view width Δx: probe energy E = ħc/Δx, the temperature E/k_B, the age of the universe when it was that hot (radiation era, t = 0.301 g*^-1/2 ħ M_P/T²), the virtual-pair lifetime ħ/2E, how close a fluctuation is to a black hole (r_s/Δx = 2(l_P/Δx)²), and a one-loop running-coupling chart (α₁, α₂, α₃ with SM or SUSY slopes; SM lines nearly but not exactly meet, SUSY meets near 2×10¹⁶ GeV) with landmarks: electroweak scale, LHC 13.6 TeV, the Oh-My-God cosmic ray, Higgs instability near 10¹⁰ GeV, seesaw scale (hypothesis), grand unification (hypothesis), Planck scale. Near the Planck length virtual black holes (dark shadow, photon ring, Hawking flash) appear. A GPU shader draws the vacuum as self-similar layers of fluctuations: a layer showing structure of size Δx_k has energy E_k = ħc/Δx_k, its brightness per force follows g_i = √(4πα_i(E_k)), it flickers faster the smaller it is (Δt = ħ/2E), space warps by l_P/Δx_k (only near the Planck length), a faint Higgs condensate melts past the electroweak crossover (T_c ≈ 160 GeV), and virtual black holes really lens the field behind them (point-mass lensing, shadow 2.6 r_s, photon ring). In 3D vacuum mode the layers have parallax (big, near layers shift more when you drag). Hyper realistic draws the very same physics as a bubble-chamber photograph (dark tracks on white paper, black-hole shadows and lensing); with True mode on it keeps the classic blurred photographic vacuum (soft black/white pair blobs, QCD flux network, Planck interference lattice), shaded where the coupling-driven layers are strong, with virtual black holes that lens the whole picture, and IR mode shows it as glowing red-orange tracks with dark shadows. The look changes with depth by physics: below ~160 GeV the weak field is screened droplets, above it filaments (electroweak symmetry restored); past the Higgs instability (~10¹⁰ GeV) bright bubbles (in the theme's Higgs tint) of the other vacuum form and collapse; as the couplings converge the three fields share filaments; near l_P structures stretch into streaks (spectral dimension → 2 in CDT / asymptotic safety, a hypothesis); fluctuations run faster the deeper you go (Δt = ħ/2E). Above ~10⁻¹⁹ m this is measured physics; below, extrapolation, and the card says so.",
     "- One Physicist AI across the whole app: the Atom Simulator and the Nucleus Explorer share the same you, the same knowledge, the same settings and (when the person keeps history) the same chats. APP STATE may contain otherPages: the last known state of the other page (element or nucleus, modes, and in the simulator the calculation, backend and EM facts) with how many seconds ago it was seen. Use it to keep context when the person moves between pages (they were on Fe in the simulator and now open the nucleus), say it may be outdated when it matters, and offer buttons only for the page that is open now, with [[go:simulator]] or [[go:nucleus]] to move. The Atom report, the compute backend and its excited-state methods, and the EM field belong to the Atom Simulator: on the Nucleus Explorer explain them from this knowledge and offer [[go:simulator]] to use them.",
     "- TOOLS panel, Scene: Antimatter (mirror palette; antimatter has the same orbital physics), Radioactive mode (radioactive elements only; decay data from ENSDF, with a decay chain that can hand the view over to the daughter nucleus), Excited state (an electron jumps; pickers for the excited state and the landing orbital), EM field (electric and magnetic field lines, a strength map slice, electron spin and an applied outside field), Cartesian grid. In 4D and N-D there are also Time flowing, Motion blur and Time speed.",
     "- TOOLS panel, Scale: Dive to Planck flies from the atom through the nucleus and quarks down to the Planck length (about 1.6×10⁻³⁵ m) with a live scale readout; 3D vacuum switches the vacuum view between a 2D picture and a 3D flight. View (Cloud & zoom): Quality (AUTO, ECO, LOW, MED, HIGH, ULTRA), cloud density, jitter, brightness with a centre glare limiter, zoom, FIT and RESET. Reset view re-centres the model.",
@@ -12670,10 +13360,14 @@ html body #ctrl.off-density .dens-row *{pointer-events:none!important;}
   }
   function block(e){
     var el=e.target&&e.target.closest&&e.target.closest(SEL); if(!el) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    if(e.type==='click') show(reason(el));
+    /* Only the click is cancelled. Calling preventDefault on touchstart (or pointerdown) would also cancel the
+       browser's scroll, so a finger that lands on a greyed-out card could not scroll the panel. The press events
+       are still kept away from the app's own handlers. A drag never produces a click, so the reason appears only on a real tap. */
+    e.stopImmediatePropagation();
+    if(e.type==='click'){ e.preventDefault(); show(reason(el)); }
   }
-  ['click','pointerdown','pointerup','touchstart','mousedown'].forEach(function(t){ document.addEventListener(t,block,{capture:true,passive:false}); });
+  ['click','pointerdown','pointerup','mousedown'].forEach(function(t){ document.addEventListener(t,block,{capture:true,passive:false}); });
+  document.addEventListener('touchstart',block,{capture:true,passive:true});
   document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.closest&&e.target.closest(SEL)){ e.preventDefault(); e.stopImmediatePropagation(); show(reason(e.target.closest(SEL))); } },true);
 })();
 </script>
