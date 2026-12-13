@@ -1004,6 +1004,28 @@ html[data-theme="glass"] .pai-lockup b{letter-spacing:-.02em;}
     </button>
   </div>
 </nav>
+<style id="qa-nav-fit">
+/* Laptop top bar: links never wrap onto two lines; the ones that do not fit are hidden (they stay in the ☰ jump menu) */
+.nav-links{flex:1 1 auto;min-width:0;justify-content:center;flex-wrap:nowrap;overflow:hidden;margin:0 16px}
+.nav-links a{white-space:nowrap;flex:0 0 auto}
+.nav-links a.qa-nav-hide{display:none!important}
+.brand{flex-shrink:0;white-space:nowrap}
+@media (min-width:1024px){ nav .nav-links{display:flex!important} }
+</style>
+<script id="qa-nav-fit-js">
+(function(){
+  const nav = document.querySelector('nav'), box = nav && nav.querySelector('.nav-links'); if(!box) return;
+  const links = [...box.querySelectorAll('a')];
+  links.forEach(a=>{ if(/physicist ai/i.test(a.textContent)) a.innerHTML = 'Physicist&nbsp;<span style="text-transform:uppercase">AI</span>'; });   // "ai" is an acronym; the lowercase rule would print "ai"
+  function fit(){
+    links.forEach(a=>a.classList.remove('qa-nav-hide'));
+    if(getComputedStyle(box).display === 'none') return;
+    let guard = links.length;
+    while(guard-- > 0 && box.scrollWidth > box.clientWidth + 1){ const vis = links.filter(a=>!a.classList.contains('qa-nav-hide')); if(!vis.length) break; vis[vis.length - 1].classList.add('qa-nav-hide'); }
+  }
+  addEventListener('resize', fit); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); fit(); setTimeout(fit, 300);
+})();
+</script>
 <div id="jump-backdrop" hidden></div>
 <div id="jump-menu" role="navigation" aria-label="Jump to a section" hidden>
   <div class="jm-head"><span>JUMP TO</span><kbd>ESC</kbd></div>
@@ -2674,5 +2696,66 @@ const ART = {
   sync();
 })();
 </script>
+<style id="qa-desk-ux">
+/* ===== Desktop / laptop UX layer (shared by the Atom Simulator and the Nucleus Explorer) =====
+   1. every press is visible: hover, press and keyboard-focus feedback on all buttons, chips and tiles
+   2. toggles that carry aria-pressed="true" always look "on"
+   3. sideways-scrolling button rows: mouse-wheel and drag scrolling, edge fades and arrow buttons that show what is hidden */
+@media (hover:hover) and (pointer:fine){
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn,.tbtn,.ptab):not(:disabled){transition:filter .12s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn):not(:disabled):hover{filter:brightness(1.18)}
+  :is(button,[role=button],.etile,.at-chip,.chip,.qa-c,.qa-p,.dn-chip,.lab-btn,.lab-gr,.cbtn,.tbtn,.ptab):not(:disabled):active{filter:brightness(.82)}
+}
+:is(button,[role=button],a,.etile,select,input,summary):focus-visible{outline:2px solid var(--cx2,#5aa9ff)!important;outline-offset:2px}
+html body .cbtn[aria-pressed="true"]{background:var(--cx-btn,var(--cx))!important;border-color:transparent!important;color:#fff!important}
+/* sideways scrollers */
+.qa-hs{position:relative;scrollbar-width:none;cursor:grab}
+.qa-hs::-webkit-scrollbar{display:none}
+.qa-hs.qa-drag{cursor:grabbing;user-select:none}
+.qa-hs.qa-l:not(.qa-r){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px);mask-image:linear-gradient(90deg,transparent 0,#000 34px)}
+.qa-hs.qa-r:not(.qa-l){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+.qa-hs.qa-l.qa-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent)}
+.qa-hsw{position:relative}
+.qa-hsa{position:absolute;top:50%;z-index:3;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:1px solid var(--glass-border,rgba(255,255,255,.18));background:var(--g-surface-solid,rgba(28,28,30,.96));color:var(--hi,#fff);display:none;align-items:center;justify-content:center;font:600 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);padding:0}
+.qa-hsa.l{left:-4px}.qa-hsa.r{right:-4px}
+@media (hover:hover) and (pointer:fine){ .qa-hsw.qa-l>.qa-hsa.l,.qa-hsw.qa-r>.qa-hsa.r{display:flex} }
+</style>
+<script id="qa-desk-ux-js">
+(function(){
+  /* find every horizontally scrolling row of buttons and make it usable with a mouse */
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
+  const seen = new WeakSet();
+  function upd(el){ const l = el.scrollLeft > 2, r = el.scrollLeft < el.scrollWidth - el.clientWidth - 2;
+    el.classList.toggle('qa-l', l); el.classList.toggle('qa-r', r); const w = el.__qaw; if(w){ w.classList.toggle('qa-l', l); w.classList.toggle('qa-r', r); } }
+  function enhance(el){
+    if(seen.has(el)) return; seen.add(el); el.classList.add('qa-hs');
+    /* arrows live in a wrapper that does not scroll; only when the row's parent can host them without changing layout */
+    const par = el.parentElement;
+    if(par && par.children.length === 1 && getComputedStyle(par).position === 'static' && !el.closest('svg')){ par.classList.add('qa-hsw'); el.__qaw = par;
+      ['l', 'r'].forEach(s=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'qa-hsa ' + s; b.setAttribute('aria-label', s === 'l' ? 'Scroll left' : 'Scroll right'); b.textContent = s === 'l' ? '‹' : '›';
+        b.addEventListener('click', e=>{ e.stopPropagation(); el.scrollBy({ left: (s === 'l' ? -1 : 1)*Math.max(120, el.clientWidth*0.7), behavior: 'smooth' }); }); par.appendChild(b); }); }
+    el.addEventListener('wheel', e=>{ if(!fine.matches) return; if(Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth + 2){ const before = el.scrollLeft; el.scrollLeft += e.deltaY; if(el.scrollLeft !== before) e.preventDefault(); } }, { passive: false });
+    let down = null, moved = false;
+    el.addEventListener('pointerdown', e=>{ if(e.pointerType !== 'mouse' || e.button !== 0) return; down = { x: e.clientX, s: el.scrollLeft }; moved = false; });
+    window.addEventListener('pointermove', e=>{ if(!down) return; const dx = e.clientX - down.x; if(Math.abs(dx) > 5){ moved = true; el.classList.add('qa-drag'); } if(moved) el.scrollLeft = down.s - dx; });
+    window.addEventListener('pointerup', ()=>{ if(!down) return; down = null; setTimeout(()=>el.classList.remove('qa-drag'), 0); });
+    el.addEventListener('click', e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // a drag is not a tap
+    el.addEventListener('scroll', ()=>upd(el), { passive: true });
+    new ResizeObserver(()=>upd(el)).observe(el); upd(el);
+  }
+  function scan(){
+    document.querySelectorAll('nav,div,section').forEach(el=>{
+      if(seen.has(el) || !el.offsetParent) return; const cs = getComputedStyle(el);
+      if(!/(auto|scroll)/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 2) return;
+      if(!el.querySelector(':scope > button, :scope > a, :scope > [role=tab], :scope > .chip')) return;
+      enhance(el);
+    });
+  }
+  let t = 0; const kick = ()=>{ clearTimeout(t); t = setTimeout(scan, 120); };
+  new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', kick); addEventListener('load', kick); kick();
+})();
+</script>
+
 </body>
 </html>
