@@ -3075,6 +3075,20 @@ html.hyper:not(.ir){background:#f4f4f4!important}
 html.hyper.ir{background:#000!important}
 /* the 3D view runs on under the top bar (like it does under the bottom dock), so the bar is real frosted glass over the scene at all times */
 html body #app > :is(#stage,#deep){top:calc(-1*(env(safe-area-inset-top,0px) + 56px))!important;height:calc(100% + env(safe-area-inset-top,0px) + 56px)!important;bottom:auto!important}
+#exc-hud .xh-row{display:flex;align-items:center;gap:10px;min-height:28px}
+#exc-hud .xh-row .xh-t{flex:1 1 auto;min-width:0;padding-right:0!important;margin:0!important}
+#exc-hud .xh-row .xh-x{flex:none;margin:0 -2px 0 0;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1}
+#exc-hud .xh-row + .xh-w{margin-top:4px}
+html:not([data-theme="glass"]) #exc-hud :is(.xh-w,.xh-l,.xh-g,.xh-go,.xh-emf,.xh-t small,.xh-tag){font-family:"Inter",system-ui,sans-serif!important;letter-spacing:0}
+html:not([data-theme="glass"]) #exc-hud .xh-t{font-family:"Space Grotesk","Inter",system-ui,sans-serif!important;letter-spacing:-.005em}
+
+/* Ember and Ember-antimatter had no --cx-rgb, so every rgba(var(--cx-rgb)) glow fell back to Glass blue */
+html:not([data-theme="glass"]){--cx-rgb:255,115,0}
+html:not([data-theme="glass"]).antimatter{--cx-rgb:255,47,168}
+
+/* Hyper realistic (white page): side panels stay dark frosted glass — enough body that cards, plots and text keep full contrast, a little of the white glow still breathing through */
+html.hyper:not(.ir) body :is(#left-panel,#toolbar,#quark-legend,#data-panel,.side-panel){background-color:rgba(18,18,20,.9)!important;-webkit-backdrop-filter:blur(26px) saturate(.8)!important;backdrop-filter:blur(26px) saturate(.8)!important;box-shadow:0 18px 50px -12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)!important}
+html.hyper:not(.ir)[data-theme="glass"] body :is(#left-panel,#toolbar,#quark-legend,#data-panel,.side-panel){background-color:rgba(28,28,32,.9)!important}
 </style>
 </style>
 
