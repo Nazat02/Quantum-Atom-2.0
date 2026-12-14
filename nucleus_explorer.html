@@ -3832,6 +3832,403 @@ xh.querySelector('.xh-go').addEventListener('click', ()=>{ const s = XS.spec; if
   const nx = s.decay.next; setTimeout(()=>{ window.__nucExcite(nx || null); if(!nx){ xh.hidden = false; xh.querySelector('.xh-t').innerHTML = 'Ground state'; xh.querySelector('.xh-w').textContent = 'All the excitation energy has left as γ rays. The nucleus is back at rest.'; xh.querySelector('.xh-l').textContent = ''; const b = xh.querySelector('.xh-go'); b.disabled = true; b.textContent = 'Tap a level to excite again'; document.body.classList.add('exc-on'); setTimeout(()=>{ if(!XS.spec){ xh.hidden = true; document.body.classList.remove('exc-on'); } }, 3500); } else xh.querySelector('.xh-g').textContent = g.textContent; }, 700); });
 window.__xhShow = spec=>{ const g = xh.querySelector('.xh-g'); if(spec && !spec.fromCascade) g.textContent = ''; xhShow(spec); };
 /*QA-EXC3D-END*/
+/*QA-EMF-START*/
+/* =====================================================================
+   EM FIELD of the nucleus, in its ground state and in every excited state.
+
+   E  Electrostatic field of the charge that is drawn: charge Ze spread uniformly inside the nuclear surface
+      (its measured β₂/β₃ shape; for A ≤ 4 each proton is a smeared charge of rms radius 0.84 fm), moved by the
+      coherent motion of the selected excited state (rotation, vibration, breathing, octupole, protons against
+      neutrons, one promoted proton). A fixed quadrature of ~500 points samples that charge.
+      Outside the charge the field is the exact multipole series up to ℓ = 3 (Cartesian monopole, dipole,
+      quadrupole, octupole, recomputed every update); near and inside the surface the quadrature is summed directly.
+      Field lines are traced inward from a far sphere where the field is Coulomb-like and the flux uniform, so the
+      density of lines near the nucleus is the true flux density (lines crowd at the tips of a prolate nucleus).
+   Φ  Equipotentials in the plane through the symmetry axis: squashed/stretched close in, circles far out.
+   B  Magnetic dipole field of the state's moment μ: measured where known (Stone's compilation, or the IAEA
+      LiveChart service when online), otherwise the Schmidt single-particle value (odd A) or the collective
+      g_R = Z/A estimate (even-even bands). A J = 0 state has no magnetic dipole: it has no axis to point along.
+   Motion is slowed by ~10²¹ like the excitations themselves; the field is quasi-static (R/c ≪ the period).
+   ===================================================================== */
+const EMF_DEF = { e:1, p:1, b:1, lines:72, reach:2.6, eq:5, bd:5, width:1, glow:1, flow:1, fine:1 };
+const EMF_OPT = (()=>{ try{ return Object.assign({}, EMF_DEF, JSON.parse(localStorage.getItem('qa2.emf') || '{}')); }catch(e){ return Object.assign({}, EMF_DEF); } })();
+function emfSave(){ try{ localStorage.setItem('qa2.emf', JSON.stringify(EMF_OPT)); }catch(e){} }
+const EMF = { on:false, grp:null, lines:{}, key:'', quad:null, acc:1, accP:1, t:0, info:null, live:new Map(), liveBusy:new Set() };
+const EMF_MEAS = {   /* ground-state moments: μ in nuclear magnetons, Q in fm² (N.J. Stone, IAEA INDC(NDS)-0658/0794) */
+  '1-1':[2.792847,null], '1-2':[0.857438,0.286], '1-3':[2.978962,null], '2-3':[-2.127625,null], '3-6':[0.822047,-0.0806], '3-7':[3.256427,-4.0],
+  '4-9':[-1.17749,5.29], '5-10':[1.80064,8.46], '5-11':[2.688649,4.06], '6-13':[0.702412,null], '7-14':[0.403761,2.04], '7-15':[-0.283189,null],
+  '8-17':[-1.89379,-2.56], '9-19':[2.628868,null], '10-21':[-0.661797,10.2], '11-23':[2.217522,10.4], '12-25':[-0.85545,19.9], '13-27':[3.641507,14.7],
+  '14-29':[-0.55529,null], '15-31':[1.1316,null], '17-35':[0.821874,-8.17], '19-39':[0.39147,5.85], '23-51':[5.1487,-5.2], '25-55':[3.4532,33],
+  '27-59':[4.627,42], '29-63':[2.2273,-22], '29-65':[2.3817,-20.4], '41-93':[6.1705,-32], '47-107':[-0.11357,null], '49-115':[5.5408,77],
+  '53-127':[2.8133,-69.6], '55-133':[2.5778,-0.343], '71-175':[2.2327,349], '72-177':[0.7935,337], '73-181':[2.3705,317], '78-195':[0.6095,null],
+  '79-197':[0.145746,54.7], '80-199':[0.5058855,null], '82-207':[0.592583,null], '83-209':[4.1106,-51.6], '92-235':[-0.38,493.6]
+};
+const emfJP = s=>{ const m = String(s || '').replace(/[()#]/g, '').replace(/⁺/g, '+').replace(/⁻/g, '-').match(/(\d+)(?:\/(\d))?\s*([+\-−])/); return m ? { J: m[2] ? (+m[1])/(+m[2]) : +m[1], P: m[3] === '+' ? 1 : -1 } : null; };
+/* Moments of a state: { J, P, mu, muSrc, Qs, QsSrc, Q0 } — mu in μN, Q in fm². src: 'm' measured, 'w' online, 'model', 'est', 'exact' */
+function emfMoments(Z, N, jp, opt){
+  opt = opt || {}; const A = Z + N, j = emfJP(jp), sh = nuclearShape(Z, N), b2 = sh.beta2 || 0;
+  const R0 = 1.2*Math.cbrt(A), Q0 = 3/Math.sqrt(5*Math.PI)*Z*R0*R0*b2*(1 + 0.36*b2);           // intrinsic quadrupole moment (fm²), to 2nd order in β₂
+  const out = { J: j ? j.J : null, P: j ? j.P : null, Q0, b2, known: !!sh.known };
+  const meas = !opt.E ? EMF_MEAS[Z + '-' + A] : null, live = EMF.live.get(Z + '-' + A), lv = live && live.find(l=>Math.abs(l.E - (opt.E || 0)) < 0.6);
+  if(!j || opt.mode === 'gdr'){ out.mu = null; out.Qs = null; out.reso = opt.mode === 'gdr'; return out; }   // a giant resonance lives ~10⁻²² s: no static moments
+  const J = j.J, oddZ = Z % 2 === 1, oddN = N % 2 === 1;
+  /* magnetic dipole */
+  if(J === 0){ out.mu = 0; out.muSrc = 'exact'; }
+  else if(lv && lv.mu != null){ out.mu = lv.mu; out.muSrc = 'w'; }
+  else if(meas && meas[0] != null){ out.mu = meas[0]; out.muSrc = 'm'; }
+  else if(oddZ !== oddN && !(opt.mode && opt.mode !== 'ph')){                                     // odd A: Schmidt value of the odd nucleon
+    const p = oddZ, gl = p ? 1 : 0, gs = p ? 5.5857 : -3.8261, lLow = J - 0.5;
+    const l = ((lLow % 2 === 0) ? 1 : -1) === j.P ? lLow : J + 0.5;                              // parity (−1)^l picks j = l ± 1/2
+    out.mu = l < J ? (J - 0.5)*gl + gs/2 : J/(J + 1)*((J + 1.5)*gl - gs/2); out.muSrc = 'model'; out.schmidt = { p, l, j: J };
+  } else { out.mu = Z/A*J; out.muSrc = 'est'; }                                                    // collective: μ = g_R·J, g_R ≈ Z/A
+  /* spectroscopic (lab-frame) quadrupole */
+  if(J < 1){ out.Qs = 0; out.QsSrc = 'exact'; }
+  else if(lv && lv.Q != null){ out.Qs = lv.Q; out.QsSrc = 'w'; }
+  else if(meas && meas[1] != null){ out.Qs = meas[1]; out.QsSrc = 'm'; }
+  else { const K = (oddZ !== oddN && !opt.mode) ? J : 0; out.Qs = Q0*(3*K*K - J*(J + 1))/((J + 1)*(2*J + 3)); out.QsSrc = sh.known ? 'model' : 'est'; out.K = K; }
+  return out;
+}
+/* surface numbers, in SI */
+function emfSurface(Z, N, mu){
+  let R = 1.2*Math.cbrt(Z + N); try{ const rr = nuclearRadiusFm(Z, N); if(rr && rr.measured && rr.rmsCharge) R = Math.sqrt(5/3)*rr.rmsCharge; }catch(e){}
+  return { R, E: 1.43996e21*Z/(R*R), V: 1.43996*Z/R, B: mu ? 1.0102e12*Math.abs(mu)/(R*R*R) : 0 };   // V/m, MV, tesla (pole of a point dipole at R)
+}
+async function emfFetchLive(Z, A){
+  const k = Z + '-' + A; if(EMF.live.has(k) || EMF.liveBusy.has(k) || !navigator.onLine) return; EMF.liveBusy.add(k);
+  try{
+    const id = (A + (window.ELEMENT_BY_Z && ELEMENT_BY_Z[Z] ? ELEMENT_BY_Z[Z].symbol : '')).toLowerCase();
+    const r = await fetch('https://www-nds.iaea.org/relnsd/v1/data?fields=levels&nuclides=' + encodeURIComponent(id), { mode: 'cors' });
+    if(!r.ok) throw 0;
+    const lines = (await r.text()).trim().split(/\r?\n/), hd = lines[0].split(',').map(s=>s.trim().toLowerCase());
+    const ie = hd.indexOf('energy'), im = hd.findIndex(h=>/magnetic/.test(h) && !/unc/.test(h)), iq = hd.findIndex(h=>/quadrupole/.test(h) && !/unc/.test(h));
+    const out = [];
+    if(ie >= 0 && (im >= 0 || iq >= 0)) for(let q = 1; q < lines.length && q < 400; q++){
+      const f = lines[q].split(','), mu = im >= 0 ? parseFloat(f[im]) : NaN, Qb = iq >= 0 ? parseFloat(f[iq]) : NaN;
+      if(isFinite(mu) || isFinite(Qb)) out.push({ E: +f[ie], mu: isFinite(mu) ? mu : null, Q: isFinite(Qb) ? Qb*100 : null });   // LiveChart quotes Q in barns
+    }
+    EMF.live.set(k, out); EMF.key = ''; emfLegend(); try{ window.dispatchEvent(new Event('qa-emf-live')); }catch(e){}
+  }catch(e){ EMF.live.set(k, []); }
+  finally{ EMF.liveBusy.delete(k); }
+}
+window.QAEMF = { moments: emfMoments, surface: emfSurface, isOn: ()=>EMF.on,
+  snapshot: ()=>{ if(!EMF.on || !current) return null; try{
+    const m = emfState(), sf = emfSurface(m.Z, m.N, m.mu), r3 = v=>v == null ? null : +(+v).toPrecision(3), src = k=>EMF_SRC[k] || null;
+    return { state: m.name + (m.jp ? ' ' + m.jp : '') + (m.E ? ' at ' + (m.E/1000).toFixed(3) + ' MeV' : ''), excitationMotion: m.mode || 'none (ground state)',
+      chargeE: (m.anti ? -m.Z : m.Z), radiusFm: r3(sf.R), surfaceFieldVperM: r3(sf.E), surfacePotentialMV: r3((m.anti ? -1 : 1)*sf.V),
+      magneticMomentMuN: m.reso ? 'none (giant resonance)' : r3(m.mu), muSource: src(m.muSrc), poleFieldT: m.mu ? r3(sf.B) : 0,
+      labQuadrupoleBarn: m.Qs == null ? null : r3(m.Qs/100), labQSource: src(m.QsSrc), intrinsicQ0Barn: m.known && m.b2 ? r3(m.Q0/100) : null, beta2: m.b2,
+      shown: ['e', 'p', 'b'].filter(k=>EMF_OPT[k]).map(k=>({ e: 'E field lines', p: 'equipotentials', b: 'B dipole lines' })[k]),
+      settings: { fieldLines: EMF_OPT.lines, reachR: EMF_OPT.reach, equipotentials: EMF_OPT.eq, bDensity: EMF_OPT.bd, quality: EMF_OPT.fine ? 'Fine' : 'Fast' } };
+  }catch(e){ return null; } }, toggle: on=>{ const b = document.getElementById('btn-emf'); if(b && b.classList.contains('on') !== !!on) b.click(); } };
+
+/* ---------- charge quadrature (rebuilt when the nucleus changes) ---------- */
+function emfHalton(i, b){ let f = 1, r = 0; while(i > 0){ f /= b; r += f*(i % b); i = Math.floor(i/b); } return r; }
+function emfBuildQuad(){
+  const Z = state.Z, N = state.A - state.Z, sc = current.lenScale, K = 520, pts = [], w = [];
+  const L = nucleonLayout(Z, N, undefined, !!current.real);
+  if(L.A <= 4){
+    const prot = []; for(let i = 0; i < L.A; i++) if(L.isProton[i]) prot.push([L.pos[i*3], L.pos[i*3 + 1], L.pos[i*3 + 2]]);
+    const per = Math.max(1, Math.floor(K/Math.max(1, prot.length))), sg = 0.84/Math.sqrt(3);   // Gaussian charge, rms radius 0.84 fm
+    prot.forEach((c, pi)=>{ for(let k = 1; k <= per; k++){
+      const u1 = Math.max(1e-9, emfHalton(k + pi*977, 2)), u2 = emfHalton(k, 3), u3 = Math.max(1e-9, emfHalton(k, 5)), u4 = emfHalton(k, 7);
+      const r1 = Math.sqrt(-2*Math.log(u1)), r2 = Math.sqrt(-2*Math.log(u3));
+      pts.push([(c[0] + sg*r1*Math.cos(6.2832*u2))*sc, (c[1] + sg*r1*Math.sin(6.2832*u2))*sc, (c[2] + sg*r2*Math.cos(6.2832*u4))*sc]); w.push(1); } });
+  } else {
+    const rs = surfaceRadius(L.R, L.shape || nuclearShape(Z, N));
+    for(let i = 1; i <= K; i++){
+      const r = Math.cbrt(emfHalton(i, 2)), ct = 2*emfHalton(i, 3) - 1, ph = 6.2832*emfHalton(i, 5), st = Math.sqrt(Math.max(0, 1 - ct*ct));
+      const Rd = rs(ct);                                       // symmetry axis of the drawn shape: z
+      pts.push([r*Rd*st*Math.cos(ph)*sc, r*Rd*st*Math.sin(ph)*sc, r*Rd*ct*sc]); w.push(Rd*Rd*Rd);   // radial map ⇒ weight R(θ)³ keeps the density uniform
+    }
+  }
+  const sw = w.reduce((a, b)=>a + b, 0); for(let i = 0; i < w.length; i++) w[i] *= Z/sw;
+  let rmax = 0; pts.forEach(p=>{ rmax = Math.max(rmax, Math.hypot(p[0], p[1], p[2])); });
+  const vol = L.A <= 4 ? Math.pow(0.84*sc, 3)*4 : 4.18879*Math.pow(rmax, 3);
+  return { base: pts, w, n: pts.length, cur: pts.map(p=>p.slice()), eps: 0.9*Math.cbrt(vol/pts.length), Z, rmax };
+}
+/* move the quadrature with the excited state (same displacement field as the nucleons) and take its multipoles */
+const _eo = { x:0, y:0, z:0 };
+function emfUpdateCharge(){
+  const q = EMF.quad, D = JIT.uExD.value; let pc = null, scale = 1;
+  if(EXC.mode === 'ph' && EXC.idx >= 0 && current.meta[EXC.idx] && current.meta[EXC.idx].isProton && q.Z > 1){
+    const c = current.meta[EXC.idx].center, P = JIT.uExP.value; pc = [c[0] + P.x, c[1] + P.y, c[2] + P.z]; scale = (q.Z - 1)/q.Z; }
+  let Q = 0, px = 0, py = 0, pz = 0; const M2 = new Float64Array(9), M3 = new Float64Array(27), sgn = ANTIMATTER ? -1 : 1;
+  q.qw = new Float64Array(q.n + (pc ? 1 : 0)); q.pos = q.cur; let rmax = 0;
+  const add = (x, y, z, wq)=>{
+    Q += wq; px += wq*x; py += wq*y; pz += wq*z; const v = [x, y, z], r2 = x*x + y*y + z*z;
+    for(let i = 0; i < 3; i++) for(let k = 0; k < 3; k++){ M2[i*3 + k] += wq*(3*v[i]*v[k] - (i === k ? r2 : 0));
+      for(let l = 0; l < 3; l++) M3[i*9 + k*3 + l] += wq*(15*v[i]*v[k]*v[l] - 3*r2*((i === k ? v[l] : 0) + (i === l ? v[k] : 0) + (k === l ? v[i] : 0))); }
+  };
+  for(let i = 0; i < q.n; i++){
+    const b = q.base[i]; _eo.x = _eo.y = _eo.z = 0; excAdd(b, _eo);
+    const c = q.cur[i]; c[0] = b[0] + _eo.x + D.x; c[1] = b[1] + _eo.y + D.y; c[2] = b[2] + _eo.z + D.z;   // protons carry the charge: they take +D in the dipole mode
+    const wq = sgn*q.w[i]*scale; q.qw[i] = wq; add(c[0], c[1], c[2], wq); rmax = Math.max(rmax, Math.hypot(c[0], c[1], c[2]));
+  }
+  q.pc = pc; if(pc){ q.qw[q.n] = sgn; add(pc[0], pc[1], pc[2], sgn); }
+  q.Q = Q; q.p = [px, py, pz]; q.M2 = M2; q.M3 = M3; q.renc = rmax + q.eps;
+}
+/* potential (charge units e, length = scene units) */
+function emfPhiMP(x, y, z){
+  const q = EMF.quad, r2 = x*x + y*y + z*z, r = Math.sqrt(r2), v = [x, y, z], r3 = r2*r, r5 = r3*r2, r7 = r5*r2;
+  let s2 = 0, s3 = 0; for(let i = 0; i < 3; i++) for(let k = 0; k < 3; k++){ s2 += q.M2[i*3 + k]*v[i]*v[k]; for(let l = 0; l < 3; l++) s3 += q.M3[i*9 + k*3 + l]*v[i]*v[k]*v[l]; }
+  return q.Q/r + (q.p[0]*x + q.p[1]*y + q.p[2]*z)/r3 + 0.5*s2/r5 + s3/(6*r7);
+}
+const _E = [0, 0, 0];
+function emfField(x, y, z){   // returns E in _E; value: min distance to a charge sample (Infinity if far)
+  const q = EMF.quad, r = Math.hypot(x, y, z);
+  if(r > 1.3*q.renc){ const h = 1e-3*r;
+    _E[0] = -(emfPhiMP(x + h, y, z) - emfPhiMP(x - h, y, z))/(2*h); _E[1] = -(emfPhiMP(x, y + h, z) - emfPhiMP(x, y - h, z))/(2*h); _E[2] = -(emfPhiMP(x, y, z + h) - emfPhiMP(x, y, z - h))/(2*h); return Infinity; }
+  const e2 = q.eps*q.eps; let ex = 0, ey = 0, ez = 0, md = Infinity; const n = q.qw.length;
+  for(let i = 0; i < n; i++){ const p = i < q.n ? q.pos[i] : q.pc, dx = x - p[0], dy = y - p[1], dz = z - p[2], d2 = dx*dx + dy*dy + dz*dz;
+    if(d2 < md) md = d2; const s = d2 + e2, k = q.qw[i]/(s*Math.sqrt(s)); ex += k*dx; ey += k*dy; ez += k*dz; }
+  _E[0] = ex; _E[1] = ey; _E[2] = ez; return Math.sqrt(md);
+}
+function emfPhi(x, y, z){   // the potential is smooth: every 2nd sample (double weight) is plenty
+  const q = EMF.quad, r = Math.hypot(x, y, z); if(r > 1.3*q.renc) return emfPhiMP(x, y, z);
+  const e2 = 4*q.eps*q.eps; let s = 0;
+  for(let i = 0; i < q.n; i += 2){ const p = q.pos[i], dx = x - p[0], dy = y - p[1], dz = z - p[2]; s += (q.qw[i] + (q.qw[i + 1] || 0))/Math.sqrt(dx*dx + dy*dy + dz*dz + e2); }
+  if(q.pc){ const p = q.pc, dx = x - p[0], dy = y - p[1], dz = z - p[2]; s += q.qw[q.n]/Math.sqrt(dx*dx + dy*dy + dz*dz + e2/4); }
+  return s;
+}
+
+/* ---------- line rendering: glowing ribbons (constant width on screen), flowing dashes along the field ---------- */
+function emfMat(){
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Color(0xffffff) }, uA: { value: 1 }, uT: { value: 0 }, uDir: { value: 1 }, uDash: { value: 1.6 }, uFlow: { value: 1 },
+      uRes: { value: new THREE.Vector2(1, 1) }, uW: { value: 3 } },
+    vertexShader:
+      'attribute vec3 aB; attribute float aSide; attribute float aEnd; attribute float aL; attribute float aF; attribute float aI; uniform vec2 uRes; uniform float uW; varying float vL; varying float vF; varying float vS; varying float vI;' +
+      'void main(){ vec4 a = projectionMatrix*modelViewMatrix*vec4(position, 1.0), b = projectionMatrix*modelViewMatrix*vec4(aB, 1.0);' +
+      ' vec2 sa = a.xy/max(a.w, 1e-6)*uRes, sb = b.xy/max(b.w, 1e-6)*uRes; vec2 d = sb - sa; float l = length(d); d = l > 1e-4 ? d/l : vec2(1.0, 0.0);' +
+      ' vec2 n = vec2(-d.y, d.x); vec4 p = mix(a, b, aEnd); p.xy += n*aSide*uW/uRes*p.w; gl_Position = p; vL = aL; vF = aF; vS = aSide; vI = aI; }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uA; uniform float uT; uniform float uDir; uniform float uDash; uniform float uFlow; varying float vL; varying float vF; varying float vS; varying float vI;' +
+      'void main(){ float ph = fract(vL*uDash - uT*uDir*uFlow); float d = smoothstep(0.0, 0.16, ph)*(1.0 - smoothstep(0.38, 0.62, ph));' +
+      ' float fade = smoothstep(0.0, 0.05, vF)*(1.0 - smoothstep(0.6, 1.0, vF)); float x = abs(vS);' +
+      ' float core = 1.0 - smoothstep(0.18, 0.42, x), glow = exp(-x*x*5.0);' +                      // crisp core + soft halo across the ribbon
+      ' float s = 0.4 + 0.85*sqrt(clamp(vI, 0.0, 1.0)); float a = uA*fade*(0.5 + 0.5*d)*(0.55*glow + 0.75*core)*s; if(a < 0.003) discard; vec3 c = mix(uCol, vec3(1.0), core*(0.2 + 0.5*d)*clamp(vI*1.2, 0.0, 1.0)); gl_FragColor = vec4(c*a, a); }' });
+}
+function emfLines(name, cap){
+  const g = new THREE.BufferGeometry(), V = cap*4;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V*3), 3));
+  g.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(V*3), 3));
+  const side = new Float32Array(V), end = new Float32Array(V), idx = new (V < 65536 ? Uint16Array : Uint32Array)(cap*6);
+  for(let i = 0; i < cap; i++){ side.set([-1, 1, -1, 1], i*4); end.set([0, 0, 1, 1], i*4); idx.set([i*4, i*4 + 1, i*4 + 2, i*4 + 2, i*4 + 1, i*4 + 3], i*6); }
+  g.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
+  g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(V), 1)); g.setAttribute('aF', new THREE.BufferAttribute(new Float32Array(V), 1)); g.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(V), 1));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const m = new THREE.Mesh(g, emfMat()); m.frustumCulled = false; m.renderOrder = 6; m.userData.cap = cap; EMF.lines[name] = m; EMF.grp.add(m); return m;
+}
+function emfWrite(m, polys){   // polys: [{pts:[[x,y,z]...], L:[...], F:[...]}] → one screen-space ribbon quad per segment
+  const G = m.geometry.attributes, P = G.position.array, B = G.aB.array, AL = G.aL.array, AF = G.aF.array, AI = G.aI.array; let s = 0;
+  for(const pl of polys){ for(let i = 0; i + 1 < pl.pts.length && s < m.userData.cap; i++, s++){
+    const a = pl.pts[i], b = pl.pts[i + 1];
+    for(let k = 0; k < 4; k++){ const v = s*4 + k, e = k >= 2; P.set(a, v*3); B.set(b, v*3); AL[v] = e ? pl.L[i + 1] : pl.L[i]; AF[v] = e ? pl.F[i + 1] : pl.F[i]; AI[v] = pl.I ? (e ? pl.I[i + 1] : pl.I[i]) : 0.6; } } }
+  m.geometry.setDrawRange(0, s*6); ['position', 'aB', 'aL', 'aF', 'aI'].forEach(k=>{ G[k].needsUpdate = true; });
+}
+function emfColors(){
+  const de = document.documentElement, hyper = de.classList.contains('hyper'), glass = de.getAttribute('data-theme') === 'glass', anti = !!ANTIMATTER;
+  if(hyper) return { E: 0xffe2b0, B: 0xa8dcff, P: 0xffe2b0, blend: THREE.AdditiveBlending, a: 2.4 };   // Hyper realistic re-inks the bright scene: bright lines come out as dark ink
+  if(anti) return { E: 0xff86d8, B: 0x9c8cff, P: 0xff86d8, blend: THREE.AdditiveBlending, a: 1 };
+  if(glass) return { E: 0x9fd2ff, B: 0xff8fd2, P: 0x9fd2ff, blend: THREE.AdditiveBlending, a: 1 };
+  return { E: 0xffb44d, B: 0x58d4ff, P: 0xffb44d, blend: THREE.AdditiveBlending, a: 1 };
+}
+
+/* ---------- geometry of the three fields ---------- */
+const _seeds = new Map();
+function emfSeeds(n){ if(_seeds.has(n)) return _seeds.get(n); const g = Math.PI*(3 - Math.sqrt(5)), out = [];   // Fibonacci sphere: equal solid angle per line = equal flux per line far out
+  for(let i = 0; i < n; i++){ const y = 1 - 2*(i + 0.5)/n, r = Math.sqrt(1 - y*y); out.push([r*Math.cos(g*i), y, r*Math.sin(g*i)]); } _seeds.set(n, out); return out; }
+function emfRv(){ return Math.max(current.nucRadius*1.08, 0.75*EMF.quad.renc); }   // drawing scale: the visible nucleus
+function emfTraceE(){
+  const q = EMF.quad, R0 = q.renc, Rv = emfRv(), rFar = EMF_OPT.reach*Rv, inward = q.Q >= 0 ? -1 : 1, polys = [], fine = EMF_OPT.fine ? 0.55 : 1;
+  for(const s of emfSeeds(EMF_OPT.lines)){
+    let x = s[0]*rFar, y = s[1]*rFar, z = s[2]*rFar; const pts = [[x, y, z]];
+    for(let k = 0; k < 240; k++){
+      const r = Math.hypot(x, y, z), h = fine*Math.min(0.2*R0, Math.max(0.028*R0, 0.07*r));
+      emfField(x, y, z); let n = Math.hypot(_E[0], _E[1], _E[2]) || 1;
+      const mx = x + inward*_E[0]/n*h*0.5, my = y + inward*_E[1]/n*h*0.5, mz = z + inward*_E[2]/n*h*0.5;
+      const md = emfField(mx, my, mz); n = Math.hypot(_E[0], _E[1], _E[2]) || 1;
+      x += inward*_E[0]/n*h; y += inward*_E[1]/n*h; z += inward*_E[2]/n*h; pts.push([x, y, z]);
+      if(md < 0.55*q.eps || Math.hypot(x, y, z) < 0.12*R0) break;          // reached the charge
+    }
+    pts.reverse();                                                          // surface → far
+    const L = [0]; for(let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2])/R0);
+    const tot = L[L.length - 1] || 1; polys.push({ pts, L, F: L.map(v=>v/tot), I: pts.map(p=>Math.min(1, Math.pow(Rv/Math.max(1e-9, Math.hypot(p[0], p[1], p[2])), 2))) });   // brightness ∝ |E| ∝ 1/r²
+  }
+  return polys;
+}
+function emfEquip(){
+  const q = EMF.quad, R0 = emfRv(), polys = [], sg = q.Q >= 0 ? 1 : -1, nA = EMF_OPT.fine ? 140 : 96;
+  /* the plane through the symmetry axis (z) that faces the camera, in the nucleus' own frame */
+  const cam = current.group.worldToLocal(camera.position.clone()); let cl = cam.length() || 1; const c = [cam.x/cl, cam.y/cl, cam.z/cl];
+  let e1 = [-c[2]*c[0], -c[2]*c[1], 1 - c[2]*c[2]], n1 = Math.hypot(...e1); if(n1 < 0.2){ e1 = [0, 1, 0]; n1 = 1; } e1 = e1.map(v=>v/n1);
+  const e2 = [c[1]*e1[2] - c[2]*e1[1], c[2]*e1[0] - c[0]*e1[2], c[0]*e1[1] - c[1]*e1[0]];
+  const nEq = EMF_OPT.eq, fTop = Math.max(1.3, EMF_OPT.reach*0.95), FL = [];
+  for(let k = 0; k < nEq; k++) FL.push(nEq === 1 ? 1.3 : 1.12*Math.pow(fTop/1.12, k/(nEq - 1)));   // geometric spacing: denser close in, where Φ changes fastest
+  FL.forEach((f, li)=>{
+    const lev = sg*q.Q/(f*R0), pts = []; let prev = 0;
+    for(let a = 0; a <= nA; a++){
+      const th = a/nA*6.2832, u1 = Math.cos(th), u2 = Math.sin(th), d = [u1*e1[0] + u2*e2[0], u1*e1[1] + u2*e2[1], u1*e1[2] + u2*e2[2]];
+      const g = prev ? prev : f*R0; let lo = g*0.6, hi = g*1.6;                        // warm start from the neighbouring angle
+      if(sg*emfPhi(d[0]*lo, d[1]*lo, d[2]*lo) < lev) lo = 0.15*R0; if(sg*emfPhi(d[0]*hi, d[1]*hi, d[2]*hi) > lev) hi = 4.5*R0;
+      for(let it = 0; it < 9; it++){ const mid = 0.5*(lo + hi); if(sg*emfPhi(d[0]*mid, d[1]*mid, d[2]*mid) > lev) lo = mid; else hi = mid; }
+      const r = 0.5*(lo + hi); prev = r; pts.push([d[0]*r, d[1]*r, d[2]*r]);
+    }
+    const L = pts.map((p, i)=>i/nA*6.2832*f*1.2), F = pts.map(()=>0.5); polys.push({ pts, L, F, I: pts.map(()=>Math.min(1, 1.15/f)) });
+  });
+  return polys;
+}
+function emfDipole(axis){
+  const q = EMF.quad, R0 = emfRv(), polys = [], a = axis, u = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const b = [a[1]*u[2] - a[2]*u[1], a[2]*u[0] - a[0]*u[2], a[0]*u[1] - a[1]*u[0]]; let nb = Math.hypot(...b); b[0] /= nb; b[1] /= nb; b[2] /= nb;
+  const c = [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]], rIn = 1.06*R0;
+  const d = Math.max(1, Math.min(10, EMF_OPT.bd|0)), nSh = [1, 1, 2, 2, 3, 3, 3, 4, 4, 5][d - 1], nAz = [4, 6, 6, 8, 8, 10, 12, 12, 16, 16][d - 1], top = Math.max(1.5, EMF_OPT.reach*0.95), SH = [];
+  for(let k = 0; k < nSh; k++) SH.push(nSh === 1 ? 1.8 : 1.3*Math.pow(top/1.3, k/(nSh - 1)));
+  SH.forEach(Lm=>{ for(let k = 0; k < nAz; k++){
+    const ph = k/nAz*6.2832 + Lm, e = [Math.cos(ph)*b[0] + Math.sin(ph)*c[0], Math.cos(ph)*b[1] + Math.sin(ph)*c[1], Math.cos(ph)*b[2] + Math.sin(ph)*c[2]];
+    const L = Lm*R0, a0 = Math.asin(Math.sqrt(Math.min(1, rIn/L))), pts = [], n = EMF_OPT.fine ? 64 : 44;
+    for(let i = 0; i <= n; i++){ const al = a0 + (Math.PI - 2*a0)*i/n, r = L*Math.sin(al)*Math.sin(al);   // dipole field line r = L sin²α
+      pts.push([r*(Math.cos(al)*a[0] + Math.sin(al)*e[0]), r*(Math.cos(al)*a[1] + Math.sin(al)*e[1]), r*(Math.cos(al)*a[2] + Math.sin(al)*e[2])]); }
+    const Ls = [0]; for(let i = 1; i < pts.length; i++) Ls.push(Ls[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2])/R0);
+    const tot = Ls[Ls.length - 1]; polys.push({ pts, L: Ls, F: Ls.map(v=>0.12 + 0.5*v/tot), I: pts.map(p=>Math.min(1, Math.pow(1.06*R0/Math.max(1e-9, Math.hypot(p[0], p[1], p[2])), 3)*1.4)) });   // |B| ∝ 1/r³   // keep both ends visible
+  } });
+  const ax = [], La = [], Fa = []; const ex = Math.max(1.6, EMF_OPT.reach*0.95); for(let i = 0; i <= 40; i++){ const t = -ex*R0 + 2*ex*R0*i/40; ax.push([a[0]*t, a[1]*t, a[2]*t]); La.push((t + ex*R0)/R0); Fa.push(0.1 + 0.55*Math.min(i, 40 - i)/20); }
+  polys.push({ pts: ax, L: La, F: Fa, I: ax.map(p=>Math.min(1, Math.pow(1.06*R0/Math.max(1.06*R0, Math.hypot(p[0], p[1], p[2])), 3)*1.4)) });                                     // the axis line runs through the nucleus (uniform B inside)
+  return polys;
+}
+
+/* ---------- the state shown, its moments, the legend ---------- */
+function emfState(){
+  const Z = state.Z, N = state.A - state.Z, sp = (typeof XS !== 'undefined' && XS.spec && EXC.mode) ? XS.spec : null;
+  let jp = null, E = 0, name = 'ground state';
+  if(sp){ const t = String(sp.short || sp.title || '').replace(/<[^>]*>/g, ' '); const m = t.replace(/⁺/g, '+').replace(/⁻/g, '−').match(/\(?\d+(?:\/\d)?\)?\s*[+\-−]/); jp = m ? m[0] : null; E = sp.E || 0; name = 'excited state'; }
+  if(!jp){ try{ const d = window.QANucLab && QANucLab.derived(Z, N); if(!sp && d && d.jp) jp = d.jp; }catch(e){} }
+  if(!jp && sp && sp.J != null) jp = sp.J + '+';
+  if(!jp && Z + N === 1) jp = '1/2+';
+  const mo = emfMoments(Z, N, jp, { E, mode: sp ? EXC.mode : null });
+  if(ANTIMATTER){ if(mo.mu) mo.mu = -mo.mu; if(mo.Qs) mo.Qs = -mo.Qs; if(mo.Q0) mo.Q0 = -mo.Q0; mo.anti = true; }   // CPT: an antinucleus has the opposite charge, so μ and Q flip sign
+  return Object.assign(mo, { Z, N, jp, E, name, mode: sp ? EXC.mode : null });
+}
+const EMF_SRC = { m: 'measured', w: 'measured, IAEA', model: 'model', est: 'estimate', exact: 'exact' };
+const emfSci = v=>{ if(!v) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), m = v/Math.pow(10, e); return m.toFixed(1) + '×10' + String(e).replace(/-/g, '⁻').replace(/\d/g, d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]); };
+function emfWhat(mode){
+  return mode === 'rot' ? 'The deformed charge turns with the nucleus, so its quadrupole field turns too. A rotating quadrupole is exactly what radiates the E2 γ rays of the band.'
+    : mode === 'vib' ? 'The quadrupole part of the field swells and shrinks with the surface vibration: an oscillating E2 source.'
+    : mode === 'gmr' ? 'Breathing changes the field only inside. Outside a spherical charge the field cannot change (Gauss), so a 0⁺→0⁺ decay cannot send out one γ ray: it goes by a conversion electron or an e⁺e⁻ pair (E0).'
+    : mode === 'oct' ? 'The pear-shaped sloshing adds an octupole (ℓ = 3) field: an E3 source.'
+    : mode === 'gdr' ? 'Protons swing against neutrons, so the centre of charge moves: an oscillating electric dipole (E1), the strongest way a nucleus absorbs γ rays.'
+    : mode === 'ph' ? 'The promoted nucleon changes the moments: a proton carries its charge and current with it, a neutron (no charge) changes only μ.'
+    : '';
+}
+function emfLegend(){
+  let box = document.getElementById('lg-emf'); const leg = document.getElementById('quark-legend');
+  if(!box && leg){ box = document.createElement('div'); box.id = 'lg-emf'; leg.appendChild(box); }
+  if(leg) leg.classList.toggle('emf', EMF.on);
+  const xh = document.getElementById('exc-hud'); let xe = xh && xh.querySelector('.xh-emf');
+  if(xh && !xe){ xe = document.createElement('div'); xe.className = 'xh-emf'; const l = xh.querySelector('.xh-l'); (l || xh).insertAdjacentElement(l ? 'afterend' : 'beforeend', xe);
+    const st = document.createElement('style'); st.textContent = '#exc-hud .xh-emf{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:.74rem;line-height:1.45;opacity:.92}#exc-hud .xh-emf b{font-weight:600}#exc-hud .xh-emf[hidden]{display:none}'; document.head.appendChild(st); }
+  if(!box) return; box.hidden = !EMF.on;
+  if(xe){ const sp = EMF.on && typeof XS !== 'undefined' && XS.spec && EXC.mode; xe.hidden = !sp;
+    if(sp){ const m = emfState(), Qb = m.Qs == null ? null : m.Qs/100;
+      xe.innerHTML = '<b>EM field:</b> ' + emfWhat(m.mode) + (m.reso ? ' A giant resonance lives only ~10⁻²² s, so it has no static μ or Q.' : ' μ = ' + (m.mu == null ? '?' : (m.mu > 0 ? '+' : '') + m.mu.toFixed(2)) + ' μN (' + (EMF_SRC[m.muSrc] || '—') + ')') +
+        (Qb != null ? ', lab Q = ' + Qb.toFixed(2) + ' b (' + (EMF_SRC[m.QsSrc] || '—') + ')' : '') + (m.reso ? '' : '.'); } }
+  if(!EMF.on) return;
+  const s = EMF.info = emfState(), col = emfColors(), hex = n=>'#' + n.toString(16).padStart(6, '0'), sf = emfSurface(s.Z, s.N, s.mu);
+  const dot = c=>'<span class="dotc" style="color:' + hex(c) + ';background:' + hex(c) + '"></span>';
+  box.innerHTML = '<div class="dsect">EM field · ' + (s.jp ? s.jp.replace('-', '−') + ' ' : '') + s.name + (s.anti ? ' · charge −' + s.Z + 'e' : '') + '</div>' +
+    '<div class="qrow">' + dot(col.E) + '<span>E ' + emfSci(sf.E) + ' V/m<span class="em-x"> at the surface</span></span></div>' +
+    '<div class="qrow">' + dot(col.P) + '<span>Φ ' + (s.anti ? '−' : '') + sf.V.toFixed(sf.V < 10 ? 2 : 1) + ' MV<span class="em-x"> at the surface · equipotentials</span></span></div>' +
+    '<div class="qrow">' + dot(col.B) + '<span>' + (s.mu ? 'B μ = ' + (s.mu > 0 ? '+' : '') + s.mu.toFixed(Math.abs(s.mu) < 1 ? 3 : 2) + ' μN<span class="em-x"> · ' + emfSci(sf.B) + ' T</span> (' + EMF_SRC[s.muSrc] + ')' : (s.J === 0 ? 'B none<span class="em-x">: J = 0 has no magnetic dipole</span>' : s.reso ? 'B: no static moment (resonance)' : 'B: moment unknown')) + '</span></div>';
+}
+
+/* ---------- toggle + update loop ---------- */
+setTimeout(function(){
+  const sec = document.getElementById('btn-radio'); if(!sec || document.getElementById('btn-emf')) return;
+  const b = document.createElement('button'); b.className = 'tbtn tg'; b.id = 'btn-emf'; b.type = 'button';
+  b.title = 'Electric field lines, equipotentials and the magnetic dipole field of the nucleus, for the ground state and every excited state';
+  b.innerHTML = '<svg class="ti" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v4.2M12 17.3v4.2M2.5 12h4.2M17.3 12h4.2"/><path d="M5.3 5.3c2.4 1.4 3.6 3.6 3.9 5.2M18.7 18.7c-2.4-1.4-3.6-3.6-3.9-5.2M18.7 5.3c-1.4 2.4-3.6 3.6-5.2 3.9M5.3 18.7c1.4-2.4 3.6-3.6 5.2-3.9"/></svg><span class="tl">EM field</span><small class="td">E, B and equipotentials · every state</small><span class="dot"></span>';
+  sec.insertAdjacentElement('afterend', b);
+  /* controls: shown under the toggle while the field is on — same drawer, rows, sliders and − / + buttons as "Cloud & zoom" */
+  const ctl = document.createElement('div'); ctl.id = 'emf-ctl'; ctl.hidden = true; ctl.setAttribute('role', 'group'); ctl.setAttribute('aria-label', 'EM field settings');
+  const ROWS = [['lines', 'Field-line density', 24, 200, 4, v=>v + ' lines', 'Each line carries the same flux: where they crowd, the field is strong.'],
+    ['reach', 'Reach', 1.6, 4, 0.1, v=>(+v).toFixed(1) + '× R', ''], ['eq', 'Equipotentials', 0, 8, 1, v=>(+v ? v + ' rings' : 'off'), ''],
+    ['bd', 'B-line density', 1, 10, 1, v=>v + '/10', ''], ['width', 'Line thickness', 0.5, 2.5, 0.1, v=>(+v).toFixed(1) + '×', ''],
+    ['glow', 'Brightness', 0.3, 2, 0.05, v=>Math.round(v*100) + '%', ''], ['flow', 'Flow speed', 0, 3, 0.1, v=>(+v === 0 ? 'Still' : (+v).toFixed(1) + '×'), '']];
+  ctl.innerHTML = '<div class="emf-body">' +
+    '<div><div class="clabel"><span>Show</span></div><div class="emf-chips">' + [['e', 'E lines'], ['p', 'Φ levels'], ['b', 'B lines']].map(([k, t])=>'<button type="button" class="cbtn wide emf-tg" data-k="' + k + '" aria-pressed="false">' + t + '</button>').join('') + '</div></div>' +
+    ROWS.map(([k, t, mn, mx, st, , note])=>'<div><div class="clabel"><span>' + t + '</span><button type="button" class="cval" data-o="' + k + '" title="Click to reset"></button></div>' +
+      '<div class="cline"><button class="cbtn" type="button" data-step="-1" data-for="' + k + '" aria-label="Less ' + t.toLowerCase() + '">−</button><input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + st + '" aria-label="' + t + '"><button class="cbtn" type="button" data-step="1" data-for="' + k + '" aria-label="More ' + t.toLowerCase() + '">+</button></div>' +
+      (note ? '<div class="cnote">' + note + '</div>' : '') + '</div>').join('') +
+    '<div class="cbtns"><button class="cbtn wide" type="button" data-q="0" title="Faster: larger tracing steps">FAST</button><button class="cbtn wide" type="button" data-q="1" title="Smoother: smaller tracing steps">FINE</button><button class="cbtn wide emf-reset" type="button">RESET</button></div></div>';
+  b.insertAdjacentElement('afterend', ctl);
+  const paint = r=>{ const lo = +r.min, hi = +r.max; r.style.setProperty('--p', Math.max(0, Math.min(100, (+r.value - lo)/(hi - lo)*100)) + '%'); };
+  const sync = ()=>{
+    ctl.querySelectorAll('.emf-tg').forEach(c=>{ const on = !!EMF_OPT[c.dataset.k]; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
+    ROWS.forEach(([k, , , , , f])=>{ const r = ctl.querySelector('input[data-k="' + k + '"]'); r.value = EMF_OPT[k]; paint(r); ctl.querySelector('[data-o="' + k + '"]').textContent = f(EMF_OPT[k]); });
+    ctl.querySelectorAll('[data-q]').forEach(q=>{ const on = +q.dataset.q === +EMF_OPT.fine; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)); });
+  };
+  const setK = (k, v)=>{ const r = ctl.querySelector('input[data-k="' + k + '"]'), st = +r.step, lo = +r.min, hi = +r.max; EMF_OPT[k] = +Math.max(lo, Math.min(hi, Math.round(v/st)*st)).toFixed(3); sync(); emfSave(); };
+  ctl.addEventListener('input', e=>{ const r = e.target.closest('input[data-k]'); if(r) setK(r.dataset.k, +r.value); });
+  ctl.addEventListener('click', e=>{
+    const c = e.target.closest('.emf-tg'); if(c){ EMF_OPT[c.dataset.k] = EMF_OPT[c.dataset.k] ? 0 : 1; sync(); emfSave(); return; }
+    const s1 = e.target.closest('[data-step]'); if(s1){ const k = s1.dataset.for, r = ctl.querySelector('input[data-k="' + k + '"]'); setK(k, EMF_OPT[k] + (+s1.dataset.step)*(+r.step)*(k === 'lines' ? 2 : 1)); return; }
+    const o = e.target.closest('[data-o]'); if(o){ setK(o.dataset.o, EMF_DEF[o.dataset.o]); return; }
+    const q = e.target.closest('[data-q]'); if(q){ EMF_OPT.fine = +q.dataset.q; sync(); emfSave(); return; }
+    if(e.target.closest('.emf-reset')){ Object.assign(EMF_OPT, EMF_DEF); sync(); emfSave(); }
+  });
+  sync();
+  window.addEventListener('qa-emf', ()=>{ ctl.hidden = !EMF.on; });
+  toggleBtn('btn-emf', on=>{ EMF.on = on; EMF.key = ''; if(!on && EMF.grp && EMF.grp.parent) EMF.grp.parent.remove(EMF.grp); if(on){ emfFetchLive(state.Z, state.A); }
+    emfLegend(); try{ window.dispatchEvent(new Event('qa-emf')); }catch(e){} });
+  const cs = document.createElement('style'); cs.textContent =   /* mirrors #ctrl-body (Cloud & zoom), so both drawers look the same in every theme */
+    '#emf-ctl{grid-column:1/-1;width:100%;margin:-2px 0 6px}#emf-ctl[hidden]{display:none}' +
+    '#emf-ctl .emf-body{display:flex;flex-direction:column;gap:0;padding:14px;border-radius:var(--r-card,14px);background:var(--g-well,rgba(0,0,0,.28));border:1px solid var(--g-line-soft,rgba(255,255,255,.08));box-shadow:inset 0 2px 10px rgba(0,0,0,.28)}' +
+    'html[data-theme="glass"] #emf-ctl .emf-body{background:rgba(0,0,0,.38);border-color:var(--glass-border);border-radius:16px}' +
+    '#emf-ctl .emf-body>div:not(.cbtns){padding:14px 0;border-top:1px solid var(--g-line-soft,rgba(255,255,255,.08))}#emf-ctl .emf-body>div:first-child{padding-top:0;border-top:none}' +
+    '#emf-ctl .emf-body>.cbtns{padding-top:14px;border-top:1px solid var(--g-line-soft,rgba(255,255,255,.08))}#emf-ctl .emf-body>.cbtns .cbtn.wide{height:38px}' +
+    '#emf-ctl .emf-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}#emf-ctl .emf-chips .cbtn.wide{height:36px;width:auto;min-width:0;padding:0 6px;white-space:nowrap;text-transform:none;letter-spacing:0}';
+  document.head.appendChild(cs);
+  const st = document.createElement('style'); st.textContent = '#ovl #quark-legend.emf,#quark-legend.emf{opacity:1!important;visibility:visible!important;position:relative!important;pointer-events:auto}#lg-emf{display:flex;flex-direction:column;gap:6px;margin-top:4px}#lg-emf[hidden]{display:none}#lg-emf .qrow span:last-child{line-height:1.35}' +
+    '#quark-legend.emf{max-width:250px}@media(max-width:600px){#quark-legend.emf{max-width:200px}#quark-legend.emf #lg-pion,#quark-legend.emf #lg-quark{display:none!important}#lg-emf{margin-top:0}#lg-emf .dsect{display:block!important;font-size:.56rem}#lg-emf .em-x{display:none}}';
+  document.head.appendChild(st);
+}, 0);
+renderLoop.push(dt=>{
+  if(!EMF.on || !current) return;
+  EMF.t += dt; EMF.tf = (EMF.tf || 0) + dt*EMF_OPT.flow;
+  if(!EMF.grp){ EMF.grp = new THREE.Group(); emfLines('E', 200*241); emfLines('P', 8*141); emfLines('B', 5*16*65 + 41); }
+  if(EMF.grp.parent !== current.group){ if(EMF.grp.parent) EMF.grp.parent.remove(EMF.grp); current.group.add(EMF.grp); EMF.key = ''; }
+  const key = state.Z + '/' + state.A + '/' + (current.real ? 1 : 0) + '/' + current.lenScale;
+  if(key !== EMF.quad?.key){ EMF.quad = emfBuildQuad(); EMF.quad.key = key; EMF.key = ''; emfFetchLive(state.Z, state.A); }
+  const moving = !!EXC.mode && EXC.mode !== 'rot', sk = (EXC.mode || '') + '/' + (XS && XS.spec ? XS.spec.E : '') + '/' + (ANTIMATTER ? 1 : 0) + '/' + EMF_OPT.lines + '/' + EMF_OPT.reach + '/' + EMF_OPT.eq + '/' + EMF_OPT.bd + '/' + EMF_OPT.fine;
+  EMF.acc += dt; EMF.accP += dt; EMF.accP2 = (EMF.accP2 || 0) + dt;
+  if(EMF.key !== sk || (moving && EMF.acc > (EMF_OPT.lines > 110 || EMF_OPT.fine ? 0.14 : 0.09))){
+    const fresh = EMF.key !== sk; EMF.key = sk; EMF.acc = 0; const _t0 = performance.now();
+    emfUpdateCharge(); const _t1 = performance.now();
+    emfWrite(EMF.lines.E, emfTraceE()); const _t2 = performance.now();
+    if(fresh || moving){ EMF.accP = 0; EMF.camDir = null; if(fresh || EMF.accP2 > 0.25){ EMF.accP2 = 0; emfWrite(EMF.lines.P, emfEquip()); } } const _t3 = performance.now();
+    const s = emfState(); EMF.info = s; EMF.prof = [_t1 - _t0, _t2 - _t1, _t3 - _t2];
+    const axis = EXC.mode === 'rot' ? [1, 0, 0] : [0, 0, 1];                // spin: the rotation axis of a band, else the symmetry axis (K = J)
+    if(s.mu) emfWrite(EMF.lines.B, emfDipole(axis)); else EMF.lines.B.geometry.setDrawRange(0, 0);
+    if(fresh) emfLegend();
+    EMF.ms = performance.now() - _t0;
+  }
+  if(EMF.accP > 0.3 && EMF.quad.qw){ EMF.accP = 0;                         // keep the equipotential plane facing the viewer (only when it has turned)
+    const c = current.group.worldToLocal(camera.position.clone()).normalize(), o = EMF.camDir;
+    if(!o || c.dot(o) < 0.9975){ EMF.camDir = c; emfWrite(EMF.lines.P, emfEquip()); } }
+  const col = emfColors(), s = EMF.info || {};
+  const db = renderer.getDrawingBufferSize(new THREE.Vector2()), dpr = renderer.getPixelRatio(), ph = innerWidth < 700;
+  EMF.lines.E.visible = !!EMF_OPT.e; EMF.lines.P.visible = !!EMF_OPT.p; EMF.lines.B.visible = !!EMF_OPT.b;
+  [['E', col.E, 0.95, 1.2, 1, ph ? 1.7 : 1.9], ['P', col.P, 0.6, 7.0, 0, ph ? 1.2 : 1.3], ['B', col.B, 0.9, 1.1, 1, ph ? 1.6 : 1.8]].forEach(([k, c, a, dash, flow, w])=>{
+    const m = EMF.lines[k].material, u = m.uniforms; u.uCol.value.setHex(c); u.uA.value = a*col.a*EMF_OPT.glow*(k === 'E' ? Math.min(1.15, Math.sqrt(72/EMF_OPT.lines)*1.05) : 1); u.uT.value = EMF.tf; u.uDash.value = dash; u.uFlow.value = flow*0.55;
+    u.uRes.value.set(db.x/2, db.y/2); u.uW.value = w*dpr*EMF_OPT.width;                                              // half-width in device pixels: ~4 px wide ribbons with a soft halo
+    if(m.blending !== col.blend){ m.blending = col.blend; m.needsUpdate = true; } });
+  EMF.lines.E.material.uniforms.uDir.value = (EMF.quad.Q >= 0 ? 1 : -1);          // E points away from positive charge (towards an antinucleus)
+  EMF.lines.B.material.uniforms.uDir.value = (s.mu || 0) >= 0 ? 1 : -1;           // B leaves the pole μ points to
+  if(EMF.lines.B.material.uniforms.uA.value) EMF.lines.B.material.uniforms.uA.value *= Math.min(1, 0.45 + 0.25*Math.abs(s.mu || 0));
+});
+window.__emfDebug = ()=>EMF.quad ? { dbg: EMF.lines.E ? { vis: EMF.lines.E.visible, par: !!EMF.grp.parent, inScene: (()=>{ let o = EMF.grp; while(o.parent) o = o.parent; return o.type; })(), dr: EMF.lines.E.geometry.drawRange, res: EMF.lines.E.material.uniforms.uRes.value.toArray(), w: EMF.lines.E.material.uniforms.uW.value, a: EMF.lines.E.material.uniforms.uA.value, p0: Array.from(EMF.lines.E.geometry.attributes.position.array.slice(0, 6)), b0: Array.from(EMF.lines.E.geometry.attributes.aB.array.slice(0, 6)), F: Array.from(EMF.lines.E.geometry.attributes.aF.array.slice(0, 8)) } : null, ms: EMF.ms, prof: EMF.prof, Q: EMF.quad.Q, p: EMF.quad.p, Qzz: EMF.quad.M2 ? EMF.quad.M2[8] : null, Qyy: EMF.quad.M2 ? EMF.quad.M2[4] : null, renc: EMF.quad.renc, info: EMF.info,
+  nE: EMF.lines.E ? EMF.lines.E.geometry.drawRange.count/6 : 0, nB: EMF.lines.B ? EMF.lines.B.geometry.drawRange.count/6 : 0, nP: EMF.lines.P ? EMF.lines.P.geometry.drawRange.count/6 : 0 } : null;
+/*QA-EMF-END*/
+
 (function(){ const hud = document.getElementById('hud'), sc = document.getElementById('scale-hud'); if(!hud || !sc) return;
   let t = 0; renderLoop.push(dt=>{ t += dt; if(t < 0.25) return; t = 0; const a = hud.getBoundingClientRect(), b = sc.getBoundingClientRect();
     const hit = a.height && b.height && a.top < b.bottom - 2 && b.top < a.bottom - 2 && a.left < b.right && b.left < a.right; hud.classList.toggle('hud-clash', !!hit); const ql = document.getElementById('quark-legend'); if(ql){ const qr = ql.getBoundingClientRect(); let qhit = false; if(qr.height) for(const ch of sc.children){ if(ch.id === 'qb' || ch.hidden) continue; const r = ch.getBoundingClientRect(); if(r.height && qr.top < r.bottom - 2 && r.top < qr.bottom - 2 && qr.left < r.right - 2 && r.left < qr.right - 2){ qhit = true; break; } } ql.classList.toggle('ql-clash', qhit); }
@@ -9233,7 +9630,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     }
   });
 
-  var NUC_TOGGLES = { holo: 'btn-holo', volumetric: 'btn-volumetric', hyper: 'btn-hyper', ir: 'btn-ir', true: 'btn-true', antimatter: 'btn-antimatter', radio: 'btn-radio', vac3d: 'btn-vac3d' };
+  var NUC_TOGGLES = { holo: 'btn-holo', volumetric: 'btn-volumetric', hyper: 'btn-hyper', ir: 'btn-ir', true: 'btn-true', antimatter: 'btn-antimatter', radio: 'btn-radio', emfield: 'btn-emf', vac3d: 'btn-vac3d' };
   QAI.registerPage({
     id: 'nucleus',
     label: 'Nucleus Explorer',
@@ -9244,7 +9641,9 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
         var e = ELEMENT_BY_Z[state.Z], A = state.A || (e && e.massNumber) || 0;
         s.nucleus = { protons: state.Z, neutrons: A - state.Z, massNumber: A, symbol: e && e.symbol, name: e && e.name, isStandardIsotope: !!e && A === e.massNumber };
         s.renderStylesOn = onNames({ holo: 'btn-holo', volumetric: 'btn-volumetric', hyper: 'btn-hyper', ir: 'btn-ir', true: 'btn-true' });
-        s.sceneOn = onNames({ antimatter: 'btn-antimatter', radio: 'btn-radio', vac3d: 'btn-vac3d' });
+        s.sceneOn = onNames({ antimatter: 'btn-antimatter', radio: 'btn-radio', emfield: 'btn-emf', vac3d: 'btn-vac3d' });
+        if (window.QAEMF && QAEMF.snapshot) { var em = QAEMF.snapshot(); if (em) s.emField = em; }
+        try { var xs = window.__nucExcState && window.__nucExcState(); var xt = txt('exc-hud') ; if (xs && xs.mode && xt) s.excitedStateShown = xt.replace(/\s+/g, ' ').slice(0, 260); } catch (e2) {}
         if (typeof ANTIMATTER !== 'undefined' && ANTIMATTER && s.sceneOn.indexOf('antimatter') < 0) s.sceneOn.push('antimatter');
         var sc = scaleLine(); if (sc) s.scaleReadout = sc;
         var zc = txt('zoom-val'); if (zc) s.zoom = zc;
@@ -9322,7 +9721,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "- TOOLS panel, Scene: Antimatter (mirror palette; antimatter has the same orbital physics), Radioactive mode (radioactive elements only; decay data from ENSDF, with a decay chain that can hand the view over to the daughter nucleus), Excited state (an electron jumps; pickers for the excited state and the landing orbital), EM field (electric and magnetic field lines, a strength map slice, electron spin and an applied outside field), Cartesian grid. In 4D and N-D there are also Time flowing, Motion blur and Time speed.",
     "- TOOLS panel, Scale: Dive to Planck flies from the atom through the nucleus and quarks down to the Planck length (about 1.6×10⁻³⁵ m) with a live scale readout; 3D vacuum switches the vacuum view between a 2D picture and a 3D flight. View (Cloud & zoom): Quality (AUTO, ECO, LOW, MED, HIGH, ULTRA), cloud density, jitter, brightness with a centre glare limiter, zoom, FIT and RESET. Reset view re-centres the model.",
     "- Nucleus Explorer: the selected element's real nucleus as a live 3D cluster of its actual protons and neutrons. Radius: measured rms charge radii where they exist (many hundreds of nuclei), otherwise r₀·A^(1/3) with r₀ = 1.2 fm. Shape: spherical for closed-shell nuclei, prolate for mid-shell rare earths and actinides, pear-shaped near ²²⁴Ra, from β₂ and β₃ values; isotopes without data are drawn round, which means no data, not a claim. Binding energy: measured values for the lightest nuclei, the Bethe–Weizsäcker formula otherwise (unreliable below A ≈ 20). Magic numbers 2, 8, 20, 28, 50, 82, 126. Zoom in through nucleons to up and down quarks (u +⅔e, d −⅓e) with gluon flux, and on down to the Planck length.",
-    "- Nucleus Explorer toolbar: Holo mode, Volumetric mode, Hyper realistic, IR mode, Antimatter, True mode (one physical scale for every nucleus, 1 fm fixed), Radioactive mode, Dive to Planck, 3D vacuum, Cloud & zoom (density, jitter, a dynamics slider, zoom, FIT, RESET). Tapping a nucleon opens a focus panel; Esc clears it.",
+    "- Nucleus Explorer toolbar: Holo mode, Volumetric mode, Hyper realistic, IR mode, Antimatter, True mode (one physical scale for every nucleus, 1 fm fixed), Radioactive mode, EM field, Dive to Planck, 3D vacuum, Cloud & zoom (density, jitter, a dynamics slider, zoom, FIT, RESET). Tapping a nucleon opens a focus panel; Esc clears it.",
     "- Honest limits: clouds are |ψ|² samples of a model; N-D, the Planck-scale views, quark and gluon motion and the artistic render styles are illustrations, not measurements. Ground-state configurations follow the Madelung rule with the known exceptions; the heaviest elements are predictions. Say so when it matters.",
     "- The app runs fully in the browser; settings stay in this browser's storage. Performance adapts to the device (the Quality control).",
     "",
@@ -9364,6 +9763,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "GUIDE: HELPING PEOPLE GET AROUND",
     '- When someone asks how to do or find something, or seems lost, give short numbered steps using the exact on-screen names below, and add the matching action button so they can jump straight there. Offer one next thing worth exploring when it would help, phrased as an invitation.',
     "- Simulator map. Top bar: the Quantum Atom 2.0 logo, the Glass/Ember theme switch, HOME, NUCLEUS EXPLORER and CLASSIC EDITION. Left panel: EXPLORE and DATA tabs; the ‹ tab collapses it. Tools panel (TOOLS): Render style, Scene, 4D time (4D and N-D only), Scale, View. On phones a bottom dock holds ELEMENTS, TOOLS and RESET VIEW and the panels open as sheets. Drag to rotate; scroll or pinch to zoom.",
+    "- Nucleus Explorer EM field (Tools → EM field, or LAB → Overview → 'Electromagnetic field' card; APP STATE emField when on): E is the electrostatic field of the charge actually drawn — Ze uniform inside the measured β₂/β₃ surface (A ≤ 4: each proton a Gaussian of rms 0.84 fm), moved by the selected excited state's motion; outside the charge it is the exact Cartesian multipole series to ℓ = 3 recomputed live, near the surface a direct quadrature sum. Field lines are traced inward from a far sphere where the flux is uniform, so their density is the true |E| (they crowd at the tips of a prolate nucleus); brightness falls as 1/r² (E) and 1/r³ (B). Φ: equipotential rings in the plane through the symmetry axis facing the viewer. B: the magnetic dipole of the state, along the spin; J = 0 states (every even–even ground state, e.g. ¹²C, ¹⁶O, ²⁰⁸Pb, ²³⁸U) have NO magnetic dipole and zero lab quadrupole, even when deformed (their intrinsic Q₀ is real but averages out). μ sources: measured (Stone's compilation, ~40 ground states, or IAEA LiveChart when online), else Schmidt single-particle (odd A), else collective g_R ≈ Z/A (even–even bands), resonances have none; lab Q = Q₀(3K² − J(J+1))/((J+1)(2J+3)) with Q₀ from β₂ when not measured. Excited states change it live: a rotating band turns the quadrupole (E2 source), a vibration pulses it, octupole adds ℓ = 3 (E3), the giant dipole resonance swings an E1 dipole, a breathing 0⁺ leaves the outside field unchanged (Gauss; 0⁺→0⁺ is E0, no single γ). Antimatter flips the charge, so μ, Q and Φ flip sign. Panel settings: show E/Φ/B, field-line density 24–200, reach 1.6–4 R, equipotentials 0–8, B-line density 1–10, thickness, brightness, flow speed, quality Fast/Fine (Fine = smaller tracing steps, same physics). Motion is slowed ~10²¹ like the excitations; the field is quasi-static.",
     "- Nucleus Explorer map. Top bar: the theme switch and ATOM SIMULATOR (back to the atom of the same element). Left panel: elements and data. Tools panel: the toolbar listed in ABOUT THE APP. Same bottom dock on phones. Drag to orbit; scroll or pinch to zoom in through the whole nucleus, nucleons and quarks.",
     '- The round AI button that opens this chat can be dragged anywhere; dropping it back on its home resets it.',
     '',
@@ -14023,6 +14423,8 @@ html[data-theme="ember"] .lab-sub,html[data-theme="ember"] details.lab-how>summa
 
 .lab-gam{opacity:.22}.lab-gah{opacity:.3}
 #lab-ms .lab-gam.on,#lab-ms .lab-gah.on{opacity:1}
+
+.lab-tag.x{background:rgba(255,255,255,.1);color:#e9e9ee}
 </style>
 <script id="qa-nubase">
 /* NUBASE2020 (F.G. Kondev, M. Wang, W.J. Huang, S. Naimi, G. Audi, Chinese Physics C 45, 030001 (2021)); masses = AME2020 atomic mass excess (keV).
@@ -14654,6 +15056,31 @@ function gammaCalc(A){
   const E = Math.max(0.001, +e.value || 1), lam = window.QANucLab.weisskopf(t.value, +l.value, E, A);
   o.innerHTML = row(t.value + l.value + ' rate λ', sci(lam) + ' s⁻¹') + row('half-life ln2/λ', time(Math.LN2/lam));
 }
+/* ---------- electromagnetic field of the ground state (3D view: Tools → EM field) ---------- */
+function emBlock(c, d){
+  if(!window.QAEMF) return '';
+  const m = QAEMF.moments(c.Z, c.N, d && d.jp ? d.jp : (c.A === 1 ? '1/2+' : null)), sf = QAEMF.surface(c.Z, c.N, m.mu);
+  const T = k=>k === 'm' ? MEAS : k === 'w' ? ONLINE : k === 'model' ? MODEL : k === 'est' ? EST : '<span class="lab-tag x">EXACT</span>';
+  const b = v=>(Math.abs(v) < 0.01 ? (v*100).toFixed(2) + ' fm²' : (v/100).toFixed(Math.abs(v) < 100 ? 3 : 2) + ' b');
+  const mu = m.mu == null ? '—' : m.mu === 0 ? '0 ' + T(m.muSrc) : (m.mu > 0 ? '+' : '') + m.mu.toFixed(Math.abs(m.mu) < 1 ? 4 : 3) + ' μ<sub>N</sub> ' + T(m.muSrc);
+  const muNote = m.mu == null ? 'spin–parity not known' : m.J === 0 ? 'J = 0: a magnetic dipole needs a direction, and this state has none' :
+    m.muSrc === 'model' && m.schmidt ? 'Schmidt value of the odd ' + (m.schmidt.p ? 'proton' : 'neutron') + ' (ℓ = ' + m.schmidt.l + ', j = ' + (m.J*2) + '/2); real moments lie between the Schmidt lines' :
+    m.muSrc === 'est' ? 'collective estimate μ = g<sub>R</sub>J with g<sub>R</sub> ≈ Z/A' : '';
+  const on = QAEMF.isOn();
+  return '<div class="at-card"><div class="dsect">Electromagnetic field</div>' +
+    row('Charge · radius', c.Z + ' e · ' + sf.R.toFixed(2) + ' fm', 'equivalent uniform radius √(5/3)·r<sub>rms</sub>') +
+    row('E at the surface', sci(sf.E) + ' V/m', 'kZe/R²: about 10¹⁰× the field that tears atoms apart') +
+    row('Potential at the surface', sf.V.toFixed(sf.V < 10 ? 2 : 1) + ' MV', 'kZe/R, the Coulomb barrier a proton must climb') +
+    row('Magnetic moment μ', mu, muNote) +
+    (m.mu ? row('B at the poles', sci(sf.B) + ' T', 'dipole field μ₀·2μ/(4πR³); a hospital MRI is ~3 T') : '') +
+    (m.Qs != null ? row('Quadrupole Q (lab)', b(m.Qs) + ' ' + T(m.QsSrc), m.J < 1 ? 'J ≤ ½: no orientation in the lab, so Q is exactly 0 even for a deformed nucleus' : 'Q > 0 elongated along the spin, Q < 0 flattened') : '') +
+    (m.known && m.b2 ? row('Intrinsic Q₀ (body frame)', b(m.Q0) + ' ' + MODEL, 'from β₂ = ' + m.b2 + ': the shape drawn in 3D. Lab Q = Q₀(3K² − J(J+1))/((J+1)(2J+3))') : '') +
+    '<div class="lab-sub">In 3D: field lines of E (their density is the field strength; they crowd where the charge bulges), equipotentials Φ, and the magnetic dipole B along the spin. Tap any excited state to see how its field moves: a rotating band turns its quadrupole (E2), a vibration makes it pulse, protons sloshing against neutrons swing a dipole (E1), and a breathing 0⁺ state leaves the field outside unchanged (E0).</div>' +
+    '<button type="button" class="btn lab-emgo" style="margin-top:10px">' + (on ? 'Hide the EM field' : 'Show the EM field in 3D') + '</button></div>';
+}
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.lab-emgo'); if(!b || !window.QAEMF) return; QAEMF.toggle(!QAEMF.isOn()); });
+window.addEventListener('qa-emf', ()=>{ document.querySelectorAll('.lab-emgo').forEach(b=>{ b.textContent = window.QAEMF && QAEMF.isOn() ? 'Hide the EM field' : 'Show the EM field in 3D'; }); });
+
 function render(force){
   const box = $('lab-content'), c = cur(); if(!box || !c || !window.QANucLab) return;
   const key = c.Z + ',' + c.N; if(!force && key === shown) return; shown = key;
@@ -14671,6 +15098,7 @@ function render(force){
     if(d.isomers.length) h += '<div class="at-card"><div class="dsect">Isomers (long-lived excited states) ' + MEAS + '</div>' +
       d.isomers.map(s=>row(kev(s.ex, 2), esc(s.jp || '?') + ' · ' + esc(s.hl === 'stbl' ? 'stable' : (s.hl || '?')), decayText(s.dec))).join('') + '</div>';
   } else h += '<div class="at-card"><div class="dsect">Ground state</div><div class="lab-sub">No evaluated data for this nucleus' + (c.Z > 118 ? ' (hypothetical element: never made)' : '') + '. The model sections below still apply.</div></div>';
+  h += emBlock(c, d);
   h += '<div class="at-card"><div class="dsect">Shell model ' + MODEL + '</div><div id="lab-shell" class="lab-sub">Solving the Schrödinger equation for the protons and neutrons…</div></div>';
   h += '<div class="at-card"><div class="dsect">Excited states</div><div id="lab-exc"></div><div id="lab-ph" class="lab-sub"></div>' +
     '<div id="lab-livebox"></div></div>' + measuredBlock(c);
@@ -14692,7 +15120,7 @@ function render(force){
   setTimeout(()=>shellBlock(c), 30);     // the solver takes ~10–60 ms: let the panel paint first
 }
 /* ---------- layout: hero, section switcher, collapsible explanations ---------- */
-const SECS = [['ov', 'Overview', /Ground state|Isomers/], ['st', 'Structure', /Shell model/], ['ex', 'Excited', /Excited states|Measured level/], ['de', 'Decay', /Decay lab|γ-ray calculator/], ['fi', 'Fission', /Fission/], ['re', 'Reactions', /Reactions|activation/], ['ra', 'Radiation', /Stopping|spectrometer/]];
+const SECS = [['ov', 'Overview', /Ground state|Isomers|Electromagnetic/], ['st', 'Structure', /Shell model/], ['ex', 'Excited', /Excited states|Measured level/], ['de', 'Decay', /Decay lab|γ-ray calculator/], ['fi', 'Fission', /Fission/], ['re', 'Reactions', /Reactions|activation/], ['ra', 'Radiation', /Stopping|spectrometer/]];
 let labSec = 'ov';
 function hero(c, d){
   const el = window.ELEMENT_BY_Z && window.ELEMENT_BY_Z[c.Z], nm = el ? el.name : 'Element ' + c.Z, stable = d && d.halfLife === 'stbl';
@@ -15487,6 +15915,41 @@ html[data-theme="glass"]{--qa-field-font:-apple-system,BlinkMacSystemFont,"SF Pr
 html :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),textarea,select):not(.qa-mono):not([data-mono]){font-family:var(--qa-field-font) !important;letter-spacing:0 !important;font-weight:500;font-variant-numeric:tabular-nums;text-transform:none}
 html :is(input,textarea)::placeholder{font-family:var(--qa-field-font);letter-spacing:0;font-weight:400;opacity:1;color:rgba(235,235,240,.42)}
 html[data-theme="light"] :is(input,textarea)::placeholder{color:rgba(0,0,0,.4)}
+/* ── Headers everywhere: frosted glass (translucent fill + backdrop blur + hairline + top sheen) ──
+   One compositing layer each (translateZ + isolation), which keeps Android Chrome from smearing the blur over the rows below. */
+html body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  background:linear-gradient(180deg,rgba(32,32,35,.9),rgba(20,20,23,.8))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.6)!important;backdrop-filter:blur(22px) saturate(1.6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.06),0 8px 18px -12px rgba(0,0,0,.55)!important;
+  transform:translateZ(0);isolation:isolate;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+html[data-theme="glass"] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  background:linear-gradient(180deg,rgba(46,46,52,.88),rgba(30,30,34,.78))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.9)!important;backdrop-filter:blur(26px) saturate(1.9)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 rgba(255,255,255,.07),0 8px 18px -12px rgba(0,0,0,.5)!important}
+html.antimatter[data-theme] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  box-shadow:inset 0 1px 0 rgba(255,140,220,.1),0 1px 0 rgba(255,80,190,.12),0 8px 18px -12px rgba(0,0,0,.55)!important}
+html body .qai-root[data-theme="light"] .qai-head{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(246,246,248,.6))!important;box-shadow:inset 0 1px 0 #fff,0 1px 0 rgba(0,0,0,.06)!important}
+/* top bar: a touch more body so the frost reads over the dark scene */
+html body > nav,html body nav.qa-nav,html body #app > nav{background:linear-gradient(180deg,rgba(26,26,28,.55),rgba(14,14,16,.38))!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.6)!important;backdrop-filter:blur(24px) saturate(1.6)!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.07),0 10px 24px -18px rgba(0,0,0,.7)!important}
+html[data-theme="glass"] body > nav,html[data-theme="glass"] body #app > nav{background:linear-gradient(180deg,rgba(40,40,46,.6),rgba(26,26,30,.48))!important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.9)!important;backdrop-filter:blur(30px) saturate(1.9)!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.09),0 10px 24px -18px rgba(0,0,0,.6)!important}
+@media (max-width:900px){   /* phones: the header sits inside an already-frosted sheet, where mobile GPUs barely blur a second time — keep the text above it crisp */
+  html body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav){background:linear-gradient(180deg,rgba(32,32,35,.97),rgba(22,22,25,.93))!important}
+  html[data-theme="glass"] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav){background:linear-gradient(180deg,rgba(46,46,52,.97),rgba(32,32,36,.93))!important}}
+/* ── Hyper realistic (white paper): top bar and dock stay dark, but as see-through frosted glass so the white page glows through ── */
+html.hyper:not(.ir) body > nav{background:linear-gradient(180deg,rgba(28,28,32,.66),rgba(28,28,32,.5))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.6)!important;backdrop-filter:blur(26px) saturate(1.6)!important;
+  border-bottom:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 30px -18px rgba(0,0,0,.45)!important}
+html.hyper:not(.ir) #dock{background:linear-gradient(180deg,rgba(28,28,32,.5),rgba(28,28,32,.66))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.6)!important;backdrop-filter:blur(26px) saturate(1.6)!important;
+  border-top:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -12px 30px -18px rgba(0,0,0,.4)!important}
+html.hyper:not(.ir) body > nav .theme-toggle[aria-checked="false"] .sw{background:rgba(0,0,0,.28)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
+/* the page root (not only <body>) is paper-white in Hyper realistic: mobile Chrome blurs the root background behind fixed bars, so the glass shows light from the first frame, not only after a panel opens */
+html.hyper:not(.ir){background:#f4f4f4!important}
+html.hyper.ir{background:#000!important}
+/* the 3D view runs on under the top bar (like it does under the bottom dock), so the bar is real frosted glass over the scene at all times */
+html body #app > :is(#stage,#deep){top:calc(-1*(env(safe-area-inset-top,0px) + 56px))!important;height:calc(100% + env(safe-area-inset-top,0px) + 56px)!important;bottom:auto!important}
 </style>
 </style>
 
@@ -15708,6 +16171,14 @@ html[data-theme="light"] :is(input,textarea)::placeholder{color:rgba(0,0,0,.4)}
   d.addEventListener('keydown', function(e){ var s = e.target; if(!eligible(s) || open) return;
     if(e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))){ e.preventDefault(); show(s); } }, true);
   window.QASelect = { open:show, close:close };
+})();
+</script>
+<script id="qa-stage-under-nav">
+/* the 3D canvas now also runs under the top bar: tell the renderers when its CSS size differs from their buffer */
+(function(){ var c = document.getElementById('stage'); if(!c) return; var last = '';
+  function fire(){ var k = c.clientWidth + 'x' + c.clientHeight; if(k === last) return; last = k; try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  if(window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(fire); }).observe(c);
+  window.addEventListener('load', function(){ setTimeout(fire, 60); setTimeout(function(){ last = ''; fire(); }, 900); });
 })();
 </script>
 </body></html>

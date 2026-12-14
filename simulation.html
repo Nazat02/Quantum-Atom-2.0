@@ -28106,6 +28106,41 @@ html[data-theme="glass"]{--qa-field-font:-apple-system,BlinkMacSystemFont,"SF Pr
 html :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),textarea,select):not(.qa-mono):not([data-mono]){font-family:var(--qa-field-font) !important;letter-spacing:0 !important;font-weight:500;font-variant-numeric:tabular-nums;text-transform:none}
 html :is(input,textarea)::placeholder{font-family:var(--qa-field-font);letter-spacing:0;font-weight:400;opacity:1;color:rgba(235,235,240,.42)}
 html[data-theme="light"] :is(input,textarea)::placeholder{color:rgba(0,0,0,.4)}
+/* ── Headers everywhere: frosted glass (translucent fill + backdrop blur + hairline + top sheen) ──
+   One compositing layer each (translateZ + isolation), which keeps Android Chrome from smearing the blur over the rows below. */
+html body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  background:linear-gradient(180deg,rgba(32,32,35,.9),rgba(20,20,23,.8))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.6)!important;backdrop-filter:blur(22px) saturate(1.6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.06),0 8px 18px -12px rgba(0,0,0,.55)!important;
+  transform:translateZ(0);isolation:isolate;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+html[data-theme="glass"] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  background:linear-gradient(180deg,rgba(46,46,52,.88),rgba(30,30,34,.78))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.9)!important;backdrop-filter:blur(26px) saturate(1.9)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 rgba(255,255,255,.07),0 8px 18px -12px rgba(0,0,0,.5)!important}
+html.antimatter[data-theme] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav,.qai-root .qai-head,#left-panel .ptabs){
+  box-shadow:inset 0 1px 0 rgba(255,140,220,.1),0 1px 0 rgba(255,80,190,.12),0 8px 18px -12px rgba(0,0,0,.55)!important}
+html body .qai-root[data-theme="light"] .qai-head{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(246,246,248,.6))!important;box-shadow:inset 0 1px 0 #fff,0 1px 0 rgba(0,0,0,.06)!important}
+/* top bar: a touch more body so the frost reads over the dark scene */
+html body > nav,html body nav.qa-nav,html body #app > nav{background:linear-gradient(180deg,rgba(26,26,28,.55),rgba(14,14,16,.38))!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.6)!important;backdrop-filter:blur(24px) saturate(1.6)!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.07),0 10px 24px -18px rgba(0,0,0,.7)!important}
+html[data-theme="glass"] body > nav,html[data-theme="glass"] body #app > nav{background:linear-gradient(180deg,rgba(40,40,46,.6),rgba(26,26,30,.48))!important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.9)!important;backdrop-filter:blur(30px) saturate(1.9)!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.09),0 10px 24px -18px rgba(0,0,0,.6)!important}
+@media (max-width:900px){   /* phones: the header sits inside an already-frosted sheet, where mobile GPUs barely blur a second time — keep the text above it crisp */
+  html body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav){background:linear-gradient(180deg,rgba(32,32,35,.97),rgba(22,22,25,.93))!important}
+  html[data-theme="glass"] body :is(#toolbar .toolbar-toggle,.toolbar-toggle,#data-nav,.lab-nav){background:linear-gradient(180deg,rgba(46,46,52,.97),rgba(32,32,36,.93))!important}}
+/* ── Hyper realistic (white paper): top bar and dock stay dark, but as see-through frosted glass so the white page glows through ── */
+html.hyper:not(.ir) body > nav{background:linear-gradient(180deg,rgba(28,28,32,.66),rgba(28,28,32,.5))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.6)!important;backdrop-filter:blur(26px) saturate(1.6)!important;
+  border-bottom:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 30px -18px rgba(0,0,0,.45)!important}
+html.hyper:not(.ir) #dock{background:linear-gradient(180deg,rgba(28,28,32,.5),rgba(28,28,32,.66))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.6)!important;backdrop-filter:blur(26px) saturate(1.6)!important;
+  border-top:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -12px 30px -18px rgba(0,0,0,.4)!important}
+html.hyper:not(.ir) body > nav .theme-toggle[aria-checked="false"] .sw{background:rgba(0,0,0,.28)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
+/* the page root (not only <body>) is paper-white in Hyper realistic: mobile Chrome blurs the root background behind fixed bars, so the glass shows light from the first frame, not only after a panel opens */
+html.hyper:not(.ir){background:#f4f4f4!important}
+html.hyper.ir{background:#000!important}
+/* the 3D view runs on under the top bar (like it does under the bottom dock), so the bar is real frosted glass over the scene at all times */
+html body #app > :is(#stage,#deep){top:calc(-1*(env(safe-area-inset-top,0px) + 56px))!important;height:calc(100% + env(safe-area-inset-top,0px) + 56px)!important;bottom:auto!important}
 </style>
 </style>
 
@@ -28350,6 +28385,14 @@ if(document.readyState==='complete')setTimeout(go,1500);else addEventListener('l
   d.addEventListener('keydown', function(e){ var s = e.target; if(!eligible(s) || open) return;
     if(e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))){ e.preventDefault(); show(s); } }, true);
   window.QASelect = { open:show, close:close };
+})();
+</script>
+<script id="qa-stage-under-nav">
+/* the 3D canvas now also runs under the top bar: tell the renderers when its CSS size differs from their buffer */
+(function(){ var c = document.getElementById('stage'); if(!c) return; var last = '';
+  function fire(){ var k = c.clientWidth + 'x' + c.clientHeight; if(k === last) return; last = k; try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  if(window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(fire); }).observe(c);
+  window.addEventListener('load', function(){ setTimeout(fire, 60); setTimeout(function(){ last = ''; fire(); }, 900); });
 })();
 </script>
 </body>
