@@ -42,18 +42,18 @@
 
 
 
-<meta name="theme-color" content="#050302">
+<meta name="theme-color" content="#050505">
 <script id="qa-theme-init">
 /* Applies the saved theme before first paint, so the page never flashes the wrong one. */
 (function(){var t='glass';try{var s=localStorage.getItem('qa-theme');if(s==='glass'||s==='ember')t=s;}catch(e){}
 document.documentElement.setAttribute('data-theme',t);
-var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='glass'?'#000000':'#050302');})();
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='glass'?'#000000':'#050505');})();
 </script>
 <meta name="color-scheme" content="dark">
 <style id="qa-boot">
 /* First-paint guard: the canvas behind the page is the theme's own black from the very first frame,
    so there is no white or brown flash while the rest loads, and page-to-page navigation cross-fades. */
-html{background:#050302;color-scheme:dark;}
+html{background:#050505;color-scheme:dark;}
 html[data-theme="glass"]{background:#000;}
 @view-transition{navigation:auto;}
 ::view-transition-group(root){animation-duration:.2s;}
@@ -63,7 +63,7 @@ html[data-theme="glass"]{background:#000;}
 <script id="qa-favicon">
 /* Theme-aware favicon: the Quantum Atom mark, recoloured to the active theme (glass = blue, ember = orange). */
 (function(){
-  var P={ember:['#ffcf9e','#ff9944','#ff5500'],glass:['#b9dbff','#5aa9ff','#0a84ff']};
+  var P={ember:['#ffcf9e','#ff9944','#ff7300'],glass:['#b9dbff','#5aa9ff','#0a84ff']};
   function svg(c){
     var o='<ellipse cx="100" cy="100" rx="88" ry="32"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><g fill="none" stroke="'+c[1]+'" stroke-width="14" stroke-linecap="round">'+o+
@@ -79,20 +79,20 @@ html[data-theme="glass"]{background:#000;}
   window.addEventListener('qa-themechange',function(e){ set(e.detail&&e.detail.theme); });
 })();
 </script>
-<style id="qa-logo-css">.brand-mark{width:30px;height:30px;flex-shrink:0;display:block;overflow:visible;filter:drop-shadow(0 0 7px var(--cx-40,rgba(255,85,0,.4)));transition:filter .3s;}a.brand:hover .brand-mark{filter:drop-shadow(0 0 11px var(--cx,#ff5500));}</style>
+<style id="qa-logo-css">.brand-mark{width:30px;height:30px;flex-shrink:0;display:block;overflow:visible;filter:drop-shadow(0 0 7px var(--cx-40,rgba(255,115,0,.4)));transition:filter .3s;}a.brand:hover .brand-mark{filter:drop-shadow(0 0 11px var(--cx,#ff7300));}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 :root{
-  --cx:#ff5500;--cx2:#ff9944;--cx3:#ffcf9e;
-  --cx-40:rgba(255,85,0,.40);--cx-18:rgba(255,85,0,.18);--cx-08:rgba(255,85,0,.08);
-  --bg:#050302;--hi:#fff;--mid:rgba(255,255,255,.72);--lo:rgba(255,255,255,.62);--vlo:rgba(255,255,255,.44);
-  --border:rgba(255,85,0,.18);--mono:'Share Tech Mono',monospace;--display:'Rajdhani',sans-serif;
+  --cx:#ff7300;--cx2:#ff9944;--cx3:#ffcf9e;
+  --cx-40:rgba(255,115,0,.40);--cx-18:rgba(255,115,0,.18);--cx-08:rgba(255,115,0,.08);
+  --bg:#050505;--hi:#fff;--mid:rgba(255,255,255,.72);--lo:rgba(255,255,255,.62);--vlo:rgba(255,255,255,.44);
+  --border:rgba(255,115,0,.18);--mono:'JetBrains Mono',monospace;--display:'Space Grotesk',sans-serif;
   --glass-bg:rgba(255,255,255,.045);--glass-bg-hi:rgba(255,255,255,.075);
   --glass-border:rgba(255,255,255,.12);--glass-blur:blur(18px) saturate(180%);
-  --glass-shadow:0 8px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,85,0,.06);
+  --glass-shadow:0 8px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,115,0,.06);
   --sab:env(safe-area-inset-bottom,0px);--anti1:#ff2fa8;--anti2:#b45bff;--anti3:#4fb8ff;
 }
 /* antiparticle bar: drawn by CSS so no font needs a combining-macron glyph */
@@ -103,7 +103,7 @@ html.antimatter{
   --cx-40:rgba(255,47,168,.40);--cx-18:rgba(255,47,168,.18);--cx-08:rgba(255,47,168,.08);
   --border:rgba(255,47,168,.20);
 }
-@keyframes qa2pulse{0%,100%{text-shadow:0 0 30px rgba(255,85,0,.55),0 2px 14px rgba(0,0,0,.9);}50%{text-shadow:0 0 52px rgba(255,180,80,.9),0 2px 14px rgba(0,0,0,.9);}}
+@keyframes qa2pulse{0%,100%{text-shadow:0 0 30px rgba(255,115,0,.55),0 2px 14px rgba(0,0,0,.9);}50%{text-shadow:0 0 52px rgba(255,180,80,.9),0 2px 14px rgba(0,0,0,.9);}}
 #hud.excited .sym{animation:qa2pulse 1.4s ease-in-out infinite;}
 html,body{height:100%;overflow:hidden;}
 html{scroll-behavior:smooth;}
@@ -121,7 +121,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .brand-dot{width:9px;height:9px;border-radius:50%;background:var(--cx);box-shadow:0 0 12px var(--cx);flex-shrink:0;transition:background .3s,box-shadow .3s;}
 .ver-pill{font-size:.6rem;letter-spacing:.12em;color:var(--cx2);border:1px solid var(--cx-40);border-radius:20px;padding:2px 9px;transition:color .3s,border-color .3s;}
 .nav-right{display:flex;align-items:center;gap:10px;}
-.nav-link-btn{display:flex;align-items:center;gap:6px;font-size:.66rem;letter-spacing:.1em;padding:0 14px;min-height:40px;border-radius:8px;border:1px solid var(--border);color:var(--mid);background:rgba(255,85,0,.05);text-decoration:none;cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s;}
+.nav-link-btn{display:flex;align-items:center;gap:6px;font-size:.66rem;letter-spacing:.1em;padding:0 14px;min-height:40px;border-radius:8px;border:1px solid var(--border);color:var(--mid);background:rgba(255,115,0,.05);text-decoration:none;cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s;}
 .nav-link-btn:hover{border-color:var(--cx-40);color:var(--hi);}
 .nav-link-btn .lbl-s{display:none;}
 .brand{white-space:nowrap;min-width:0;}
@@ -135,7 +135,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 #stage{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;}
 #stage:active{cursor:grabbing;}
 
-#hud .sym{font-family:var(--display);font-weight:700;font-size:2.4rem;letter-spacing:.04em;text-shadow:0 0 30px rgba(255,85,0,.55),0 2px 14px rgba(0,0,0,.9);}
+#hud .sym{font-family:var(--display);font-weight:700;font-size:2.4rem;letter-spacing:.04em;text-shadow:0 0 30px rgba(255,115,0,.55),0 2px 14px rgba(0,0,0,.9);}
 #hud .nm{font-size:.62rem;letter-spacing:.28em;color:var(--mid);text-transform:uppercase;margin-top:2px;text-shadow:0 2px 10px rgba(0,0,0,.9);}
 
 #loading-overlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s ease;}
@@ -192,12 +192,12 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .ex-chips{display:flex;flex-wrap:wrap;gap:6px;}
 .exchip{height:30px;min-width:40px;padding:0 10px;border-radius:8px;border:1px solid var(--glass-border);background:rgba(0,0,0,.25);color:var(--mid);font-family:var(--mono);font-size:.72rem;cursor:pointer;transition:all .15s;}
 .exchip:hover{color:#fff;}
-.exchip.on{background:linear-gradient(160deg,rgba(255,85,0,.32),rgba(255,85,0,.1));color:#fff;border-color:rgba(255,120,40,.6);}
+.exchip.on{background:linear-gradient(160deg,rgba(255,115,0,.32),rgba(255,115,0,.1));color:#fff;border-color:rgba(255,120,40,.6);}
 .exchip.forb{border-style:dashed;}
 .exchip:disabled{opacity:.35;cursor:not-allowed;}
 @media(pointer:coarse){.exchip{height:38px;}}
 .mchip{flex:1;padding:10px 0;font-size:.66rem;letter-spacing:.1em;border:none;border-radius:7px;background:none;color:var(--lo);cursor:pointer;transition:all .2s;}
-.mchip.active{background:linear-gradient(160deg,rgba(255,85,0,.32),rgba(255,85,0,.1));color:#fff;box-shadow:0 2px 10px rgba(255,85,0,.3);}
+.mchip.active{background:linear-gradient(160deg,rgba(255,115,0,.32),rgba(255,115,0,.1));color:#fff;box-shadow:0 2px 10px rgba(255,115,0,.3);}
 
 #search{flex-shrink:0;width:100%;padding:11px 12px;margin-bottom:10px;font-family:var(--mono);font-size:.74rem;letter-spacing:.03em;color:var(--hi);background:rgba(0,0,0,.3);border:1px solid var(--glass-border);border-radius:8px;outline:none;}
 #search::placeholder{color:var(--vlo);}
@@ -213,14 +213,14 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .etile{aspect-ratio:1;border-radius:7px;border:1px solid var(--glass-border);background:var(--glass-bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .15s;position:relative;overflow:hidden;}
 .etile::before{content:'';position:absolute;inset:0;opacity:.14;background:var(--catcol,var(--cx));}
 .etile:hover{border-color:var(--cx-40);transform:translateY(-1px);}
-.etile.active{border-color:var(--cx2);background:linear-gradient(160deg,rgba(255,85,0,.3),rgba(255,85,0,.08));box-shadow:0 3px 14px rgba(255,85,0,.35);}
+.etile.active{border-color:var(--cx2);background:linear-gradient(160deg,rgba(255,115,0,.3),rgba(255,115,0,.08));box-shadow:0 3px 14px rgba(255,115,0,.35);}
 .etile .z{position:relative;font-size:.58rem;color:rgba(255,255,255,.5);align-self:flex-start;margin-left:5px;}
 .etile .s{position:relative;font-family:var(--display);font-weight:700;font-size:1rem;letter-spacing:.02em;}
 .etile.hidden{display:none;}
 
 .mtile{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--glass-border);background:var(--glass-bg);cursor:pointer;margin-bottom:6px;transition:all .15s;}
 .mtile:hover{border-color:var(--cx-40);}
-.mtile.active{border-color:var(--cx2);background:linear-gradient(160deg,rgba(255,85,0,.3),rgba(255,85,0,.08));}
+.mtile.active{border-color:var(--cx2);background:linear-gradient(160deg,rgba(255,115,0,.3),rgba(255,115,0,.08));}
 .mtile .mf{font-family:var(--display);font-weight:700;font-size:.9rem;min-width:56px;}
 .mtile .mn{font-size:.68rem;color:var(--lo);letter-spacing:.03em;}
 .mtile.hidden{display:none;}
@@ -241,7 +241,7 @@ nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:60;he
 .cbtns{display:flex;gap:8px;}
 #rb-btns{flex-wrap:wrap;}
 #rb-btns .cbtn.wide{flex:1 1 30%;}
-.cbtn.on{border-color:var(--cx-40);color:var(--hi);background:rgba(255,85,0,.16);}
+.cbtn.on{border-color:var(--cx-40);color:var(--hi);background:rgba(255,115,0,.16);}
 .pg-row{display:flex;flex-direction:column;gap:9px;}
 .pg-item .clabel{margin-bottom:3px;}
 .pg-item input[type=number]{width:84px;height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--glass-border);background:rgba(0,0,0,.3);color:var(--hi);font-family:var(--mono);font-size:.7rem;text-align:right;}
@@ -330,7 +330,7 @@ body.mND .onND{display:block;}
 #deep{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden;z-index:2;}
 #scale-hud{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:18;width:min(600px,calc(100% - 660px));text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;}
 #scale-hud .sh-top{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;}
-#scale-hud .sh-val{font-family:var(--display);font-weight:700;font-size:1.5rem;letter-spacing:.06em;color:var(--cx2);text-shadow:0 0 18px rgba(255,85,0,.45),0 2px 10px rgba(0,0,0,.9);white-space:nowrap;}
+#scale-hud .sh-val{font-family:var(--display);font-weight:700;font-size:1.5rem;letter-spacing:.06em;color:var(--cx2);text-shadow:0 0 18px rgba(255,115,0,.45),0 2px 10px rgba(0,0,0,.9);white-space:nowrap;}
 #scale-hud .sh-name{font-family:var(--display);font-weight:700;font-size:.85rem;letter-spacing:.24em;color:var(--hi);text-shadow:0 2px 10px rgba(0,0,0,.9);}
 #scale-hud .sh-cap{min-height:2.4em;margin:2px auto 8px;max-width:520px;font-size:.6rem;line-height:1.7;letter-spacing:.04em;color:var(--mid);text-shadow:0 2px 10px rgba(0,0,0,.95);}
 .sh-ladder{position:relative;height:34px;margin:0 6px;}
@@ -459,7 +459,7 @@ body.m4d .tg-h.only4d{display:flex !important;}
   --g-line:rgba(255,255,255,.13);
   --g-line-soft:rgba(255,255,255,.075);
   --g-well:rgba(0,0,0,.26);
-  --g-shadow:0 20px 56px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,85,0,.05);
+  --g-shadow:0 20px 56px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,115,0,.05);
   --r-panel:18px;--r-card:13px;--r-ctl:10px;
   --ease:cubic-bezier(.4,0,.2,1);
   --fs-title:.88rem;--fs-label:.68rem;--fs-hint:.6rem;
@@ -632,14 +632,14 @@ input[type=range]:focus-visible{outline:none;}
    1. The v3 desktop width (288px) overrode the sheet's width:100%, leaving the Tools sheet 70% wide.
    2. Card titles had overflow:hidden, which let grid rows collapse so a wrapped title sat on top of its caption.
    3. The sheet header was translucent, so scrolled cards showed through it. */
-.toolbar-toggle,.toolbar-toggle:hover{background:rgb(22,12,6)}
+.toolbar-toggle,.toolbar-toggle:hover{background:rgb(15,15,16)}
 @media(max-width:900px){
   #left-panel,#toolbar{width:100%;max-width:none}
   .tbtn .tl{overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:break-word}
   .tbtn .td{line-height:1.4;min-width:0;overflow-wrap:break-word}
   .tbtn{row-gap:4px;height:auto}
   #toolbar{grid-auto-rows:max-content}  /* portrait too: rows must fit their cards, or wrapped captions spill out */
-  .toolbar-toggle,.toolbar-toggle:hover{background:rgb(16,9,5)}
+  .toolbar-toggle,.toolbar-toggle:hover{background:rgb(11,11,12)}
 }
 </style>
 <style>
@@ -673,34 +673,34 @@ body.m4d .ptab[data-tab="data"],body.mND .ptab[data-tab="data"],body.mph .ptab[d
 <style id="qalic-css">
 /* ---------- QUANTUM ATOM 2.0 · licence · glass ---------- */
 #qalic{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top,0px)) 18px max(18px,env(safe-area-inset-bottom,0px));overflow:hidden;
-  background:radial-gradient(120% 90% at 50% 0%,rgba(255,85,0,.10),transparent 60%),rgba(6,4,3,.50);
+  background:radial-gradient(120% 90% at 50% 0%,rgba(255,115,0,.10),transparent 60%),rgba(6,4,3,.50);
   backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:qalicFade .25s ease-out;}
 #qalic[hidden]{display:none;}
 .qalic-orb{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none;opacity:.7;}
 .qalic-orb.o1{width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,rgba(255,110,20,.55),transparent 68%);}
 .qalic-orb.o2{width:40vmax;height:40vmax;right:-10vmax;bottom:-14vmax;background:radial-gradient(circle,rgba(170,90,255,.38),transparent 68%);}
 .qalic-card{position:relative;isolation:isolate;width:min(660px,100%);max-height:min(90vh,100%);display:flex;flex-direction:column;overflow:hidden;border-radius:26px;outline:none;
-  color:rgba(255,255,255,.9);font-family:var(--display,'Rajdhani',sans-serif);
-  background:linear-gradient(150deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.07) 38%,rgba(255,255,255,.05) 62%,rgba(255,150,70,.10) 100%),rgba(16,10,7,.36);
+  color:rgba(255,255,255,.9);font-family:var(--display,'Space Grotesk',sans-serif);
+  background:linear-gradient(150deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.07) 38%,rgba(255,255,255,.05) 62%,rgba(255,150,70,.10) 100%),rgba(12,12,13,.36);
   backdrop-filter:blur(34px) saturate(190%) brightness(1.06);-webkit-backdrop-filter:blur(34px) saturate(190%) brightness(1.06);
   border:1px solid rgba(255,255,255,.20);
-  box-shadow:0 40px 90px -20px rgba(0,0,0,.65),0 0 0 1px rgba(255,120,40,.10),0 0 80px -10px rgba(255,85,0,.28),inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 60px rgba(255,255,255,.035);
+  box-shadow:0 40px 90px -20px rgba(0,0,0,.65),0 0 0 1px rgba(255,120,40,.10),0 0 80px -10px rgba(255,115,0,.28),inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 60px rgba(255,255,255,.035);
   animation:qalicIn .32s cubic-bezier(.2,.8,.2,1);}
 .qalic-card::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
   background:radial-gradient(120% 55% at 12% -8%,rgba(255,255,255,.26),transparent 55%),radial-gradient(70% 50% at 100% 100%,rgba(255,110,30,.16),transparent 60%);}
 .qalic-card.bad{border-color:rgba(255,120,120,.34);box-shadow:0 40px 90px -20px rgba(0,0,0,.65),0 0 80px -10px rgba(255,60,60,.32),inset 0 1.5px 0 rgba(255,255,255,.4);}
 .qalic-card header{display:flex;align-items:center;gap:14px;padding:20px 22px 16px;border-bottom:1px solid rgba(255,255,255,.12);}
 .qalic-logo{width:40px;height:40px;display:block;overflow:visible;}
-.qalic-ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.25);box-shadow:0 8px 24px -6px rgba(255,85,0,.55),inset 0 1px 0 rgba(255,255,255,.5);}
-.qalic-dot{display:block;width:20px;height:20px;border-radius:50%;background:var(--cx,#ff5500);box-shadow:0 0 18px var(--cx,#ff5500),0 0 6px var(--cx,#ff5500);}
+.qalic-ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.25);box-shadow:0 8px 24px -6px rgba(255,115,0,.55),inset 0 1px 0 rgba(255,255,255,.5);}
+.qalic-dot{display:block;width:20px;height:20px;border-radius:50%;background:var(--cx,#ff7300);box-shadow:0 0 18px var(--cx,#ff7300),0 0 6px var(--cx,#ff7300);}
 .qalic-hd{min-width:0;margin-right:auto;}
 .qalic-card h2{font-weight:700;font-size:1.45rem;line-height:1.05;letter-spacing:.2em;text-transform:uppercase;color:#fff;text-shadow:0 0 22px rgba(255,140,60,.45);}
-.qalic-sub{margin-top:5px;font-family:var(--mono,'Share Tech Mono',monospace);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cx3,#ffcf9e);}
-.qalic-badge{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-family:var(--mono,'Share Tech Mono',monospace);font-size:.62rem;letter-spacing:.1em;white-space:nowrap;color:#a6ffc6;background:rgba(80,230,140,.12);border:1px solid rgba(120,255,175,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);}
+.qalic-sub{margin-top:5px;font-family:var(--mono,'JetBrains Mono',monospace);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cx3,#ffcf9e);}
+.qalic-badge{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-family:var(--mono,'JetBrains Mono',monospace);font-size:.62rem;letter-spacing:.1em;white-space:nowrap;color:#a6ffc6;background:rgba(80,230,140,.12);border:1px solid rgba(120,255,175,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);}
 .qalic-badge.bad{color:#ffb0b0;background:rgba(255,80,80,.13);border-color:rgba(255,130,130,.45);}
 .qalic-body{padding:18px 22px 6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;}
 .qalic-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
-.qalic-meta span{padding:5px 11px;border-radius:999px;font-family:var(--mono,'Share Tech Mono',monospace);font-size:.64rem;letter-spacing:.1em;color:rgba(255,255,255,.9);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);}
+.qalic-meta span{padding:5px 11px;border-radius:999px;font-family:var(--mono,'JetBrains Mono',monospace);font-size:.64rem;letter-spacing:.1em;color:rgba(255,255,255,.9);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);}
 .qalic-meta .hot{color:#ffd9b8;background:rgba(255,100,20,.18);border-color:rgba(255,150,70,.5);}
 .qalic-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
 .qalic-col{padding:14px 15px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);}
@@ -713,17 +713,17 @@ body.m4d .ptab[data-tab="data"],body.mND .ptab[data-tab="data"],body.mph .ptab[d
 .qalic-col li::before{content:'';position:absolute;left:1px;top:.5em;width:6px;height:6px;border-radius:50%;}
 .qalic-col.ok li::before{background:#7dffb0;box-shadow:0 0 8px #7dffb0;} .qalic-col.no li::before{background:#ff8a8a;box-shadow:0 0 8px #ff8a8a;}
 .qalic-credit{margin-bottom:14px;padding:12px 15px 12px 17px;border-radius:14px;position:relative;font-weight:600;font-size:1rem;line-height:1.35;color:#fff;background:linear-gradient(90deg,rgba(255,100,20,.20),rgba(255,255,255,.05));border:1px solid rgba(255,150,70,.35);}
-.qalic-credit::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(var(--cx2,#ff9944),var(--cx,#ff5500));box-shadow:0 0 12px var(--cx,#ff5500);}
-.qalic-credit span{display:block;margin-bottom:3px;font-family:var(--mono,'Share Tech Mono',monospace);font-size:.6rem;letter-spacing:.22em;color:var(--cx3,#ffcf9e);}
+.qalic-credit::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(var(--cx2,#ff9944),var(--cx,#ff7300));box-shadow:0 0 12px var(--cx,#ff7300);}
+.qalic-credit span{display:block;margin-bottom:3px;font-family:var(--mono,'JetBrains Mono',monospace);font-size:.6rem;letter-spacing:.22em;color:var(--cx3,#ffcf9e);}
 .qalic-warn{margin-bottom:14px;padding:11px 14px;border-radius:14px;font-weight:600;font-size:.95rem;line-height:1.35;color:#ffe3a6;background:rgba(255,200,80,.12);border:1px solid rgba(255,210,110,.45);word-break:break-word;}
 .qalic-full{margin-bottom:14px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);}
 .qalic-full summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:13px 15px;font-weight:700;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;color:#fff;}
 .qalic-full summary::-webkit-details-marker{display:none;}
 .qalic-chev{transition:transform .2s;color:var(--cx2,#ff9944);} .qalic-full[open] .qalic-chev{transform:rotate(180deg);}
-#qalic-text{padding:4px 16px 16px;border-top:1px solid rgba(255,255,255,.12);font-family:var(--display,'Rajdhani',sans-serif);font-weight:500;font-size:.96rem;line-height:1.5;color:rgba(255,255,255,.88);}
+#qalic-text{padding:4px 16px 16px;border-top:1px solid rgba(255,255,255,.12);font-family:var(--display,'Space Grotesk',sans-serif);font-weight:500;font-size:.96rem;line-height:1.5;color:rgba(255,255,255,.88);}
 #qalic-text h3{margin:12px 0 4px;font-size:1.05rem;letter-spacing:.1em;color:#fff;}
 #qalic-text h4{display:flex;align-items:center;gap:9px;margin:16px 0 5px;font-size:.88rem;letter-spacing:.16em;color:var(--cx3,#ffcf9e);}
-#qalic-text h4 i{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;font-style:normal;font-family:var(--mono,'Share Tech Mono',monospace);font-size:.68rem;color:#fff;background:rgba(255,100,20,.30);border:1px solid rgba(255,150,70,.5);}
+#qalic-text h4 i{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;font-style:normal;font-family:var(--mono,'JetBrains Mono',monospace);font-size:.68rem;color:#fff;background:rgba(255,100,20,.30);border:1px solid rgba(255,150,70,.5);}
 #qalic-text p{margin:5px 0;} #qalic-text p.it{padding-left:10px;} #qalic-text p.it b{display:inline-block;min-width:26px;color:var(--cx2,#ff9944);font-weight:700;}
 #qalic-text p.kv{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:baseline;word-break:break-word;} #qalic-text p.kv b{color:rgba(255,255,255,.66);font-weight:600;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;}
 .qalic-links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:2px 0 14px;} .qalic-links a{font-weight:700;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;color:var(--cx3,#ffcf9e);text-decoration:none;} .qalic-links a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px;}
@@ -733,8 +733,8 @@ body.m4d .ptab[data-tab="data"],body.mND .ptab[data-tab="data"],body.mph .ptab[d
 .qalic-card footer{display:flex;justify-content:flex-end;gap:12px;padding:14px 22px 18px;border-top:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,transparent,rgba(0,0,0,.14));}
 .qalic-b{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:14px;cursor:pointer;text-decoration:none;font-family:inherit;font-weight:700;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;color:#fff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,background .15s,box-shadow .15s;}
 .qalic-b:hover{background:rgba(255,255,255,.16);transform:translateY(-1px);}
-.qalic-b.pri{border-color:rgba(255,200,150,.65);background:linear-gradient(135deg,#ff6a14,#ff9944);box-shadow:0 10px 28px -6px rgba(255,85,0,.7),inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(120,30,0,.45);}
-.qalic-b.pri:hover{background:linear-gradient(135deg,#ff7a2a,#ffa95a);box-shadow:0 14px 34px -6px rgba(255,85,0,.85),inset 0 1px 0 rgba(255,255,255,.55);}
+.qalic-b.pri{border-color:rgba(255,200,150,.65);background:linear-gradient(135deg,#ff6a14,#ff9944);box-shadow:0 10px 28px -6px rgba(255,115,0,.7),inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(120,30,0,.45);}
+.qalic-b.pri:hover{background:linear-gradient(135deg,#ff7a2a,#ffa95a);box-shadow:0 14px 34px -6px rgba(255,115,0,.85),inset 0 1px 0 rgba(255,255,255,.55);}
 .qalic-b:focus-visible,.qalic-links a:focus-visible,.qalic-full summary:focus-visible,.qalic-btn:focus-visible{outline:2px solid #fff;outline-offset:3px;}
 .qalic-btn{cursor:pointer;font-family:inherit;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);}
 .qalic-btn svg{color:var(--cx2,#ff9944);flex:none;} .qalic-btn:hover{border-color:rgba(255,150,70,.6);background:rgba(255,100,20,.14);}
@@ -899,7 +899,7 @@ window.QAGesture = Object.freeze({
 
 /* ---------- Jump bar ---------- */
 #data-nav{position:sticky;top:calc(var(--d-pad-t) * -1);z-index:5;display:flex;gap:2px;overflow-x:auto;margin:0 0 12px;padding:4px;border:1px solid var(--d-line);border-radius:999px;
-  background:rgb(24,14,8);box-shadow:0 0 0 7px rgb(var(--sf-rgb)),0 10px 18px 2px rgba(0,0,0,.45);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  background:rgb(17,17,18);box-shadow:0 0 0 7px rgb(var(--sf-rgb)),0 10px 18px 2px rgba(0,0,0,.45);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #data-nav::-webkit-scrollbar{display:none}
 .dn-chip{flex:0 0 auto;min-height:30px;padding:0 13px;border-radius:15px;border:1px solid transparent;background:none;color:var(--d-muted);
   font-family:var(--display);font-weight:700;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s}
@@ -993,7 +993,7 @@ window.QAGesture = Object.freeze({
 /* ---------- Isotopes ---------- */
 .iso-wrap{max-height:300px;overflow:auto;overscroll-behavior:auto;scrollbar-width:thin}
 table.iso{width:100%;border-collapse:collapse;font-size:.66rem;text-align:left;font-variant-numeric:tabular-nums}
-table.iso th{position:sticky;top:0;z-index:1;padding:8px 6px;background:rgb(24,14,8);font-weight:400;font-size:.64rem;letter-spacing:.06em;color:var(--d-faint);border-bottom:1px solid var(--d-line)}
+table.iso th{position:sticky;top:0;z-index:1;padding:8px 6px;background:rgb(17,17,18);font-weight:400;font-size:.64rem;letter-spacing:.06em;color:var(--d-faint);border-bottom:1px solid var(--d-line)}
 table.iso td{padding:7px 6px;border-top:1px solid rgba(255,255,255,.06);color:var(--d-muted);white-space:nowrap}
 table.iso tr:first-child td{border-top:0}
 table.iso th:first-child,table.iso td:first-child{padding-left:12px}
@@ -1075,7 +1075,7 @@ html[data-theme="ember"] .at-at{letter-spacing:.04em}
 .qa-c{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--d-line);background:rgba(255,255,255,.05);color:var(--d-muted);font-size:.68rem;letter-spacing:.06em;cursor:pointer}
 @media(hover:hover){.qa-c:hover{color:#fff}}
 .qa-c.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--cx),var(--cx2))}
-.qa-cvw{margin:6px 0 10px;padding:0;overflow:hidden;contain:layout paint;border:1px solid var(--d-line);border-radius:12px;background:#0b0807}
+.qa-cvw{margin:6px 0 10px;padding:0;overflow:hidden;contain:layout paint;border:1px solid var(--d-line);border-radius:12px;background:#0a0a0b}
 #qa-cv{display:block;width:100%;max-width:100%;touch-action:pan-y}
 .qa-head{margin:10px 0 2px;font-size:.82rem;color:var(--d-text)}
 .qa-head b{font-family:var(--display);letter-spacing:.06em;color:var(--cx2)}
@@ -1427,7 +1427,7 @@ html[data-theme="glass"] .mchip{font-size:.62rem;min-width:0;padding-left:2px;pa
 </style>
 <style id="qa-surface-tokens">
 /* Surface tints follow the theme: warm brown in Classic (orange), neutral graphite in Glass (blue) so sheets, dock and headers never look red */
-:root{--sf-rgb:14,8,4;--sf2-rgb:18,10,5;--sf0-rgb:10,6,3;--h1-rgb:28,15,8;--h2-rgb:20,11,6;}
+:root{--sf-rgb:10,10,11;--sf2-rgb:12,12,13;--sf0-rgb:7,7,8;--h1-rgb:19,19,20;--h2-rgb:14,14,15;}
 html.antimatter{--sf-rgb:14,6,12;--sf2-rgb:18,8,15;--sf0-rgb:10,4,9;--h1-rgb:30,12,26;--h2-rgb:22,9,19;}
 html[data-theme="glass"],html[data-theme="glass"].antimatter{--sf-rgb:24,24,27;--sf2-rgb:28,28,30;--sf0-rgb:16,16,18;--h1-rgb:40,40,44;--h2-rgb:30,30,34;}
 </style>
@@ -2440,7 +2440,7 @@ window.qaNotation=(function(){
     <button class="tbtn act only4d" id="btn-4d-speed" type="button"><svg class="ti" aria-hidden="true"><use href="#i-ff"/></svg><span class="tl">Time speed 1×</span><small class="td">Tap to cycle speed</small></button>
     <div class="tg-h">Scale</div>
     <button class="tbtn act hero" id="btn-dive" type="button"><svg class="ti" aria-hidden="true"><use href="#i-dive"/></svg><span class="tl" id="dive-label">Dive to Planck</span><small class="td">Fly to 1.6×10⁻³⁵ m</small></button>
-    <button class="tbtn tg" id="btn-vac3d" type="button"><svg class="ti" aria-hidden="true"><use href="#i-layers"/></svg><span class="tl">3D vacuum</span><small class="td">2D view or 3D flight</small><span class="dot"></span></button>
+    <button class="tbtn tg" id="btn-vac3d" type="button"><svg class="ti" aria-hidden="true"><use href="#i-layers"/></svg><span class="tl">3D vacuum</span><small class="td">2D view or 3D flight</small><span class="dot"></span></button><button class="tbtn tg on" id="btn-bbclock" type="button" aria-pressed="true"><svg class="ti" aria-hidden="true"><use href="#i-clock"/></svg><span class="tl">Big Bang clock</span><small class="td">Info card while you zoom</small><span class="dot"></span></button>
     <div class="tg-h">View</div>
     <div id="ctrl" role="group" aria-label="Cloud density and zoom controls">
       <button class="tbtn act ctrl-head" id="ctrl-toggle" type="button" aria-expanded="true" aria-controls="ctrl-body"><svg class="ti" aria-hidden="true"><use href="#i-zoom"/></svg><span class="tl">CLOUD &amp; ZOOM</span><small class="td">Density, jitter, zoom</small><span class="chev">▾</span></button>
@@ -3349,6 +3349,47 @@ function paint(ctx, L, t, o){
   updCard(a);
 }
 
+/* plain-language helpers for the Big Bang clock card */
+function eraOf(E){   // E in GeV, which is also the temperature in GeV
+  if(E >= 1e18) return ['Planck era', 'Gravity was as strong as every other force. No tested theory describes this moment.'];
+  if(E >= 2e15) return ['grand-unification era', 'If the forces were ever one single force, it was around here (an idea, not yet tested).'];
+  if(E >= 160) return ['electroweak era', 'Electromagnetism and the weak force were still one force, and the Higgs field had not yet given particles their mass.'];
+  if(E >= 0.16) return ['quark-soup era', 'Quarks and gluons flew around freely; protons and neutrons did not exist yet.'];
+  return ['era when protons formed', 'Quarks were just getting locked inside protons and neutrons.'];
+}
+function zoomBy(dec){ if(dec < 3) return Math.max(2, Math.round(Math.pow(10, dec))).toLocaleString('en-US') + '×'; const e = Math.round(dec); return '10' + String(e).split('').map(c=>SUP[c]).join('') + '×'; }
+/* keep the open card clear of anything floating above it (top bar, legends): shrink the scrollable explanation instead of overlapping */
+let qbFitT = 0;
+function fitQb(c, force){
+  const m = c && c.querySelector('.qb-more'); if(!m) return;
+  if(!c.classList.contains('open')){ m.style.maxHeight = ''; return; }
+  const now = performance.now(); if(!force && now - qbFitT < 700) return; qbFitT = now;
+  m.style.maxHeight = ''; const r0 = c.getBoundingClientRect(), mh = m.getBoundingClientRect().height, W = innerWidth, H = innerHeight; let lim = 6;
+  for(const e of document.querySelectorAll('body *')){
+    if(c.contains(e) || e.contains(c)) continue;
+    const r = e.getBoundingClientRect(); if(r.width < 40 || r.height < 20 || r.bottom <= 0 || r.top >= r0.bottom - 40 || r.bottom > r0.bottom - 40) continue;
+    if(r.right <= r0.left + 4 || r.left >= r0.right - 4) continue;
+    if((r.width > W*.7 && r.height > 100) || r.height > H*.6) continue;
+    const cs = getComputedStyle(e); if((cs.position !== 'fixed' && cs.position !== 'absolute') || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity < .1) continue;
+    lim = Math.max(lim, r.bottom + 10); }
+  const excess = lim - r0.top; if(excess > 0) m.style.maxHeight = Math.max(110, mh - excess) + 'px';
+}
+addEventListener('resize', ()=>{ if(card) fitQb(card, true); });
+/* Big Bang clock on/off: the × on the card or the Tools row; remembered across visits */
+let qbOff = false; try{ qbOff = localStorage.getItem('qa2.beyond.hidden') === '1'; }catch(e){}
+function qbSync(){ const b = document.getElementById('btn-bbclock'); if(b){ b.classList.toggle('on', !qbOff); b.setAttribute('aria-pressed', String(!qbOff)); } }
+function qbSet(off, say){
+  qbOff = off; try{ localStorage.setItem('qa2.beyond.hidden', off ? '1' : '0'); }catch(e){}
+  qbSync(); lastCardL = 1e9;
+  if(off && card){ card.hidden = true; card.parentNode && card.parentNode.classList.remove('qb-on'); }
+  if(say && typeof toast === 'function') toast(off ? 'Big Bang clock hidden · turn it back on in Tools' : 'Big Bang clock on · it shows while you zoom past the nucleus');
+}
+document.addEventListener('click', e=>{
+  if(e.target.closest('#qb-close')){ e.stopPropagation(); qbSet(true, true); }
+  else if(e.target.closest('#btn-bbclock')) qbSet(!qbOff, true);
+}, true);
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', qbSync); else qbSync();
+setTimeout(qbSync, 1500);
 /* ---------- instrument card (inside #scale-hud) ---------- */
 let card = null, last = 0, lastL = 0, lastDd = null, lastAnti = false, lastCardL = 1e9, plotModel = '', plotTheme = '';
 const NARROW = ()=>matchMedia('(max-width:700px)').matches;
@@ -3357,16 +3398,24 @@ function build(){
   const c = document.createElement('div'); c.id = 'qb'; c.className = 'qb'; c.hidden = true;
   let open = !NARROW() && innerHeight >= 820; try{ const v = localStorage.getItem('qa2.beyond.open'); if(v === '1') open = true; if(v === '0') open = false; }catch(e){}
   c.classList.toggle('open', open);
-  c.innerHTML = `<div class="qb-row"><div class="qb-s"><i>Energy ħc/Δx</i><b id="qb-e"></b></div><div class="qb-s"><i>Temperature</i><b id="qb-T"></b></div><div class="qb-s"><i>Universe age at that T</i><b id="qb-t"></b></div>
-    <button type="button" class="qb-x" id="qb-x" aria-expanded="${open}" aria-label="More physics"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  c.innerHTML = `<div class="qb-hd"><span class="qb-k"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Big Bang clock</span><span class="qb-hr"><span class="qb-st" id="qb-st"></span><button type="button" class="qb-close" id="qb-close" aria-label="Hide the Big Bang clock" title="Hide (turn back on in Tools)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></span></div>
+    <p class="qb-lead" id="qb-lead"></p>
+    <div class="qb-row qb-tiles"><div class="qb-s"><i>Energy needed to see this</i><b id="qb-e"></b></div><div class="qb-s"><i>Same as a temperature of</i><b id="qb-T"></b></div><div class="qb-s"><i>Time after the Big Bang</i><b id="qb-t"></b></div></div>
+    <button type="button" class="qb-x" id="qb-x" aria-expanded="${open}"><span class="qb-xl">${open ? 'Hide the explanation' : 'What does this mean?'}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
    <div class="qb-more">
-    <div class="qb-row qb-r2"><div class="qb-s"><i>Pair lifetime ħ/2E</i><b id="qb-dt"></b></div><div class="qb-s qb-g"><i>Gravity r<sub>s</sub>/Δx</i><b id="qb-bh"></b><span class="qb-bar"><span id="qb-bhf"></span></span></div></div>
-    <div class="qb-plot"><div class="qb-ph"><span>Running couplings α⁻¹ (1-loop)</span><span class="qb-ch"><button type="button" data-qbm="sm">SM</button><button type="button" data-qbm="susy">SUSY</button></span></div>
+    <div class="qb-ex"><h4>What this card is telling you</h4>
+     <ol><li><b>Seeing smaller needs more energy.</b> To make out a detail of size Δx you have to hit it with something that carries about E = ħc/Δx. Ten times smaller needs ten times more energy. That is why every new microscope for tiny things, from electron microscopes to the LHC, is bigger than the last.</li>
+      <li><b>Energy and heat are the same thing.</b> That energy is what a typical particle has when matter is at a temperature T = E/k<sub>B</sub>. So every zoom level matches a temperature.</li>
+      <li><b>The whole universe was once that hot.</b> Just after the Big Bang everything was extremely hot, and it has been cooling ever since. The clock shows the moment when the entire universe had this temperature: the last time nature itself reached the energy you would need to see this small.</li></ol>
+     <p class="qb-note"><b>This is a comparison, not time travel.</b> You are still looking at today's empty space. The rule is simply <em>smaller → hotter → earlier</em>, so by the Planck length the clock reaches the very first instant, about 10⁻⁴⁴ s, where known physics stops.</p></div>
+    <div class="qb-row qb-r2"><div class="qb-s"><i>Virtual particles here last about</i><b id="qb-dt"></b><small>Empty space constantly borrows energy to make short-lived particle pairs (Δt ≈ ħ/2E). The smaller the scale, the shorter they live.</small></div>
+     <div class="qb-s qb-g"><i>How close to a black hole</i><b id="qb-bh"></b><span class="qb-bar"><span id="qb-bhf"></span></span><small>Packing this much energy into this little space bends spacetime (r<sub>s</sub>/Δx). At 1, at the Planck length, a fluctuation would collapse into a tiny black hole.</small></div></div>
+    <div class="qb-plot"><div class="qb-ph"><span class="qb-pt"><b>How the three forces change with energy</b><small>Each line is 1 ÷ the strength of a force, so lower means stronger. Look at how they come closer together at very high energy.</small></span><span class="qb-ch"><button type="button" data-qbm="sm" title="Standard Model: the forces as we know them">SM</button><button type="button" data-qbm="susy" title="Supersymmetry: a proposed extension where the lines meet">SUSY</button></span></div>
      <svg id="qb-svg"></svg>
-     <div class="qb-leg"><span><em class="c0"></em>EM/hyper <b id="qb-a0"></b></span><span><em class="c1"></em>weak <b id="qb-a1"></b></span><span><em class="c2"></em>strong <b id="qb-a2"></b></span></div></div>
+     <div class="qb-leg"><span><em class="c0"></em>Electromagnetic <b id="qb-a0"></b></span><span><em class="c1"></em>Weak <b id="qb-a1"></b></span><span><em class="c2"></em>Strong <b id="qb-a2"></b></span></div></div>
     <div class="qb-lm" id="qb-lm"></div></div>`;
   hud.appendChild(c);
-  c.querySelector('#qb-x').addEventListener('click', ()=>{ const o = !c.classList.contains('open'); c.classList.toggle('open', o); c.querySelector('#qb-x').setAttribute('aria-expanded', o); try{ localStorage.setItem('qa2.beyond.open', o ? '1' : '0'); }catch(e){} lastCardL = 1e9; });
+  c.querySelector('#qb-x').addEventListener('click', ()=>{ const o = !c.classList.contains('open'); c.classList.toggle('open', o); c.querySelector('#qb-x').setAttribute('aria-expanded', o); c.querySelector('.qb-xl').textContent = o ? 'Hide the explanation' : 'What does this mean?'; requestAnimationFrame(()=>fitQb(c, true)); try{ localStorage.setItem('qa2.beyond.open', o ? '1' : '0'); }catch(e){} lastCardL = 1e9; });
   c.querySelectorAll('[data-qbm]').forEach(b=>b.addEventListener('click', ()=>{ model = b.dataset.qbm; try{ localStorage.setItem('qa2.beyond.model', model); }catch(e){} plotModel = ''; lastCardL = 1e9; }));
   return c;
 }
@@ -3381,20 +3430,25 @@ function plot(svg, cols){
   [0,20,40,60].forEach(v=>{ s += `<line x1="${xL}" x2="${xR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" class="qb-gr"/><text x="${xL - 4}" y="${(yOf(v) + 3).toFixed(1)}" text-anchor="end" class="qb-tx">${v}</text>`; });
   MARKS.forEach(m=>{ const x = xOf(Math.log10(m.E)).toFixed(1); s += `<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb + 4}" class="qb-tk"><title>${m.name}</title></line>`; });
   [3,7,11,15,19].forEach(e=>{ s += `<text x="${xOf(e).toFixed(1)}" y="${PH - 3}" text-anchor="middle" class="qb-tx">10${String(e).split('').map(c=>SUP[c]).join('')}</text>`; });
-  s += `<text x="${xR}" y="14" text-anchor="end" class="qb-tx qb-u">μ in GeV →</text>`;
+  s += `<text x="${xR}" y="14" text-anchor="end" class="qb-tx qb-u">energy in GeV →</text>`;
   for(let i=0;i<3;i++){ let d = ''; for(let k=0;k<=120;k++){ const lg = X0 + k/120*(X1 - X0); d += (k?'L':'M') + xOf(lg).toFixed(1) + ' ' + yOf(ainv(Math.pow(10,lg))[i]).toFixed(1); }
     s += `<path d="${d}" fill="none" stroke="rgb(${cols[i]})" stroke-width="1.8" stroke-linecap="round"/>`; }
   s += `<line id="qb-cur" x1="0" x2="0" y1="6" y2="${yb}" class="qb-cur"/>` + [0,1,2].map(i=>`<circle id="qb-d${i}" r="3.2" fill="rgb(${cols[i]})" stroke="#fff" stroke-width="1"/>`).join('');
   svg.innerHTML = s;
 }
 function updCard(a){
+  if(qbOff){ if(card && !card.hidden){ card.hidden = true; card.parentNode.classList.remove('qb-on'); } return; }
   if(!card) card = build(); if(!card) return;
   if(card.hidden){ card.hidden = false; card.parentNode.classList.add('qb-on'); }
   if(Math.abs(a.L - lastCardL) < 0.01 && plotModel) return; lastCardL = a.L;
   const $ = id=>card.querySelector('#'+id), cols = strandCols(lastDd || {grid:''}, lastAnti), th = cols.join('|');
   $('qb-e').textContent = fmtE(a.E); $('qb-T').textContent = sci(a.T) + ' K'; $('qb-t').textContent = fmtT(a.tc);
+  const ER = eraOf(a.E), tested = a.L > MARKS[1].L;
+  $('qb-lead').innerHTML = `The whole universe was last this hot just <b>${fmtT(a.tc)}</b> after the Big Bang, in the <b>${ER[0]}</b>. ${ER[1]}`;
+  const st = $('qb-st'); st.textContent = tested ? 'Tested by experiment' : 'Beyond any experiment'; st.classList.toggle('off', !tested);
   card.style.setProperty('--qb0', `rgb(${cols[0]})`); card.style.setProperty('--qb1', `rgb(${cols[1]})`); card.style.setProperty('--qb2', `rgb(${cols[2]})`);
   if(!card.classList.contains('open')) return;
+  fitQb(card);
   $('qb-dt').textContent = fmtT(a.dt);
   $('qb-bh').textContent = sci(a.bh, 1); $('qb-bhf').style.width = (clamp((Math.log10(a.bh) + 40)/40.3, 0, 1)*100).toFixed(1) + '%';
   card.querySelectorAll('[data-qbm]').forEach(b=>b.classList.toggle('on', b.dataset.qbm === model));
@@ -3405,9 +3459,9 @@ function updCard(a){
   let prev = null; for(const m of MARKS) if(m.L >= a.L) prev = m;
   const near = MARKS.reduce((b,m)=>Math.abs(m.L - a.L) < Math.abs(b.L - a.L) ? m : b, MARKS[0]);
   const show = Math.abs(near.L - a.L) < 0.9 ? near : prev, next = MARKS.find(m=>m.L < a.L && m !== show);
-  const meas = a.L > MARKS[1].L ? 'Tested by experiment.' : 'Extrapolation of known laws: nothing has been measured at this scale.';
-  const rel = show ? (Math.abs(show.L - a.L) < 0.45 ? 'Here' : show.L > a.L ? 'Passed' : 'Approaching') : '';
-  $('qb-lm').innerHTML = (show ? `<span class="qb-tag">${rel}</span><b>${show.name}</b> · ${show.note}` : '') + `<span class="qb-nx">${meas}${next ? ' Next: ' + next.name.replace(' · hypothesis','') + ' in ' + (a.L - next.L).toFixed(1) + ' decades.' : ''} Universe age assumes the hot Big Bang reached this temperature.</span>`;
+  const meas = a.L > MARKS[1].L ? 'Colliders have tested physics at this scale.' : 'No experiment reaches this scale yet, so this is what the known laws predict if they keep working.';
+  const rel = show ? (Math.abs(show.L - a.L) < 0.45 ? 'You are here' : show.L > a.L ? 'Just passed' : 'Coming up') : '';
+  $('qb-lm').innerHTML = (show ? `<div class="qb-lmh"><span class="qb-tag">${rel}</span><b>${show.name}</b></div><p>${show.note}</p>` : '') + `<p class="qb-nx">${meas}${next ? ` <span class="qb-next">Next stop: <b>${next.name.replace(' · hypothesis','')}</b>, zoom about ${zoomBy(a.L - next.L)} further.</span>` : ''}</p>`;
 }
 setInterval(()=>{ if(card && !card.hidden && performance.now() - last > 1200){ card.hidden = true; card.parentNode.classList.remove('qb-on'); } }, 250);
 /* how many of the canvas virtual-pair sprites to show: fewer in the grand desert, so that stretch reads as quieter */
@@ -4656,7 +4710,7 @@ return { create, trace, harmonics, project, CH };
 
 /* ---------- palette ---------- */
 const PALETTE = {
-  matter:  { cx:0xff5500, cx2:0xff9944, cx3:0xffcf9e, hot:0xfff6dd, brand:'#ff5500', brand2:'#ff9944' },
+  matter:  { cx:0xff7300, cx2:0xff9944, cx3:0xffcf9e, hot:0xfff6dd, brand:'#ff7300', brand2:'#ff9944' },
   antimatter: { cx:0xff2fa8, cx2:0xb45bff, cx3:0x9fd4ff, hot:0xf2e8ff, brand:'#ff2fa8', brand2:'#b45bff' },
   glass:   { cx:0x0a84ff, cx2:0x5aa9ff, cx3:0xb9dbff, hot:0xeaf4ff, brand:'#0a84ff', brand2:'#5aa9ff' }
 };
@@ -4666,8 +4720,8 @@ const isGlass = () => document.documentElement.getAttribute('data-theme') === 'g
 function pal(){ return ANTIMATTER ? PALETTE.antimatter : isGlass() ? PALETTE.glass : PALETTE.matter; }
 /* Scene colours that were literals (fog, lights, stars, excited-state highlight, nucleon tints), one row per theme. */
 const SCENE_PAL = {
-  ember: { fog:0x050302, ambient:0x442211, hemiSky:0xffcf9e, hemiGround:0x1a0800, key:0xffcf9e, fill:0xff6a2e, stars:0x552211, grid:0xff5500,
-           point:0xffaa55, rim:0xff6a2e, excSrc:0xff8a3d, bond:0xffcf9e, molCore:0xfff6dd },
+  ember: { fog:0x050505, ambient:0x3a2c1c, hemiSky:0xffcf9e, hemiGround:0x121212, key:0xffcf9e, fill:0xff8a1f, stars:0x45403a, grid:0xff7300,
+           point:0xffaa55, rim:0xff8a1f, excSrc:0xff8a3d, bond:0xffcf9e, molCore:0xfff6dd },
   glass: { fog:0x000000, ambient:0x0b1a3a, hemiSky:0xb9dbff, hemiGround:0x00081a, key:0xcfe4ff, fill:0x2f6bff, stars:0x2a4a8a, grid:0x0a84ff,
            point:0x7ab6ff, rim:0x2f6bff, excSrc:0x7fe4ff, bond:0xb9dbff, molCore:0xeaf4ff }
 };
@@ -5660,7 +5714,7 @@ const _rbTmp = new THREE.Color();
 const _WARM_SET = [0xff0000, 0xff8000, 0xdc143c, 0xffc000, 0xff4500, 0xffa500, 0xff2a2a, 0xff6a00].map(h=>new THREE.Color(h));
 const _COOL_SET = [0x00ffff, 0x0066ff, 0x8a2be2, 0x00ffb3, 0xff00ff, 0x00b8ff, 0x4b3bff, 0x7dffea].map(h=>new THREE.Color(h));
 function warmColor(idx){ const set = ANTIMATTER ? _COOL_SET : _WARM_SET; return set[((idx%set.length)+set.length)%set.length]; }
-const _EMBER = [0xffcf9e, 0xff9944, 0xff5500, 0xd13a00].map(h=>new THREE.Color(h));        // --cx3 → --cx2 → --cx → deep
+const _EMBER = [0xffd6a8, 0xffa040, 0xff7300, 0xe05800].map(h=>new THREE.Color(h));        // --cx3 → --cx2 → --cx → deep
 const _EMBER_ANTI = [0x9fd4ff, 0xb45bff, 0xff2fa8, 0xc21a80].map(h=>new THREE.Color(h));   // anti3 → anti2 → anti1 → deep
 const _EMBER_GLASS = [0xb9dbff, 0x5aa9ff, 0x0a84ff, 0x0a3fd8].map(h=>new THREE.Color(h));  // ice → sky → azure → deep blue
 function rainbowRGB(t, type){                 // t in [0,1] → rgb (warm: t = orbital index)
@@ -5669,7 +5723,7 @@ function rainbowRGB(t, type){                 // t in [0,1] → rgb (warm: t = o
     const x = tt*(C.length-1), i = Math.min(C.length-2, Math.floor(x));
     return _rbTmp.copy(C[i]).lerp(C[i+1], x-i);
   }
-  if(type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : isGlass() ? 0x1f7bff : 0xff5a1f);   // same orange as the landing page cloud (CX_GLOW)
+  if(type==='page') return _rbTmp.set(ANTIMATTER ? 0xff2fa8 : isGlass() ? 0x1f7bff : 0xff7300);   // same orange as the landing page cloud (CX_GLOW)
   if(type==='red') return _rbTmp.set(ANTIMATTER ? 0x00c8ff : 0xff0000);   // one flat colour for every orbital
   if(type!=='warm') t = Math.max(0, Math.min(1, t));
   if(type==='warm') return _rbTmp.copy(warmColor(Math.round(t)));   // t is the orbital index here
@@ -5970,7 +6024,7 @@ function buildNucleus(protons, neutrons, goldCore){
     ? [0xb400ff, p.hot, 0xff2fa8, 0xb45bff]
     : isGlass() ? [0x0a5cff, p.hot, 0x7ab6ff, 0x0a3fd8]
     : gold ? [0xffb000, 0xfff4a8, 0xffd21a, 0xff9500]
-    : [0xff4400, p.hot, 0xffaa55, 0xff3300];
+    : [0xff6200, p.hot, 0xffaa55, 0xff5a00];
   const layers = [
     {tex:GLOW_TEX_HAZE, opacity:.5,  mul:2.1},
     {tex:GLOW_TEX_CORE, opacity:1,   mul:0.16},
@@ -9785,7 +9839,7 @@ const GRID_LAYERS = [];
     const mat = new THREE.ShaderMaterial({ uniforms:{ uHalf:{value:size*0.5*1.7}, uOp:{value:0}, uCol:{value:new THREE.Color(SP_().grid)} },
       vertexShader:VS, fragmentShader:FS, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending });
     ['xy','xz','yz'].forEach(plane=>{
-      const g = new THREE.GridHelper(size, DIV, 0xff5500, 0xff5500), m = new THREE.LineSegments(g.geometry, mat);
+      const g = new THREE.GridHelper(size, DIV, 0xff7300, 0xff7300), m = new THREE.LineSegments(g.geometry, mat);
       if(plane==='xy') m.rotation.x = Math.PI/2; else if(plane==='yz') m.rotation.z = Math.PI/2;
       m.frustumCulled = false; layer.add(m);
     });
@@ -10053,7 +10107,7 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
 
   // halo — same layered-sprite technique as the atom page's nucleus, recoloured per matter/antimatter
   const scale = nucRadius*1.9;
-  const haloColors = QA2.ANTIMATTER ? [0xb400ff, 0xff6ad5, 0xff2fa8, 0xb45bff] : isGlass() ? [0x0a5cff, 0x7ab6ff, 0xb9dbff, 0x0a3fd8] : [0xff4400, 0xffaa55, 0xffcf9e, 0xff3300];
+  const haloColors = QA2.ANTIMATTER ? [0xb400ff, 0xff6ad5, 0xff2fa8, 0xb45bff] : isGlass() ? [0x0a5cff, 0x7ab6ff, 0xb9dbff, 0x0a3fd8] : [0xff6200, 0xffaa55, 0xffcf9e, 0xff5a00];
   [ {tex:GLOW_TEX_HAZE, opacity:.42, mul:2.3}, {tex:GLOW_TEX_CORE, opacity:1, mul:0.16},
     {tex:GLOW_TEX, opacity:1, mul:0.42}, {tex:GLOW_TEX_SOFT, opacity:.75, mul:1.5} ].forEach((cfg,idx)=>{
     const spr = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({ map:cfg.tex, color:haloColors[idx], transparent:true, opacity:cfg.opacity, blending:THREE.AdditiveBlending, depthWrite:false }), true));
@@ -12729,7 +12783,7 @@ function updateDataPanel(){
 const elementGrid = document.getElementById('element-grid');
 const moleculeList = document.getElementById('molecule-list');
 const CAT_SETS = {
-  ember: { nonmetal:'#ff9944', noble:'#ffcf9e', alkali:'#ff5500', alkaline:'#ff7a2e',
+  ember: { nonmetal:'#ff9944', noble:'#ffcf9e', alkali:'#ff7300', alkaline:'#ff8f26',
            metalloid:'#ffbb55', halogen:'#ffdd66', posttransition:'#ff8844', transition:'#ff6622', lanthanide:'#ffaa33', actinide:'#ff7a66', superactinide:'#ffd08a' },
   glass: { nonmetal:'#5aa9ff', noble:'#b9dbff', alkali:'#0a84ff', alkaline:'#4a63ff', metalloid:'#64d2ff',
            halogen:'#40c8e0', posttransition:'#6e8bff', transition:'#2a6bff', lanthanide:'#8e9bff', actinide:'#a58bff', superactinide:'#c79bff' }
@@ -12744,7 +12798,7 @@ ELEMENTS.forEach(el=>{
   }
   const tile = document.createElement('div');
   tile.className = 'etile' + (el.hypothetical ? ' hypo' : '');
-  tile.style.setProperty('--catcol', CAT_COLOR[el.category]||'#ff5500');
+  tile.style.setProperty('--catcol', CAT_COLOR[el.category]||'#ff7300');
   tile.dataset.z = el.Z; tile._cat = el.category;
   tile.innerHTML = `<span class="z">${el.Z}</span><span class="s">${el.symbol}</span>`;
   tile.title = el.name;
@@ -13446,7 +13500,7 @@ function main(el){
  return `<div class="chips" id="at-chips" style="margin-bottom:2px">${M.map(q=>`<button type="button" class="chip${q.k===cur?' on':''}" data-m="${q.k}">${mn(q)}</button>`).join('')}</div>
  <div class="at-read" id="at-read"><span>${AN()?'<span class="ob">'+el.symbol+'</span>':el.symbol} · ${ename(el)}</span><b>${fmt(v)} ${v==null?'':m.u}</b></div>
  <div class="at-fig"><svg class="at-main" id="at-main" viewBox="0 0 ${W} ${H}" data-w="${W}" data-l="${L}" data-r="${R}" data-tp="${Tp}" data-b="${H-B}"><defs><linearGradient id="at-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--qa-g2);stop-opacity:.34"/><stop offset=".6" style="stop-color:var(--qa-g1);stop-opacity:.12"/><stop offset="1" style="stop-color:var(--qa-g1);stop-opacity:0"/></linearGradient><linearGradient id="at-gh" gradientUnits="userSpaceOnUse" x1="${L}" y1="0" x2="${W-R}" y2="0"><stop offset="0" style="stop-color:var(--qa-g1)"/><stop offset="1" style="stop-color:var(--qa-g2)"/></linearGradient></defs>
- ${yt}${ng}${area}<path d="${d}" fill="none" stroke="url(#at-gh)" stroke-width="6" stroke-opacity=".14" stroke-linejoin="round"/><path d="${d}" class="qa-neon" fill="none" stroke="url(#at-gh)" stroke-width="1.6" stroke-linejoin="round"/>${dots}
+ ${yt}${ng}${area}<path d="${d}" fill="none" stroke="url(#at-gh)" stroke-width="7" stroke-opacity=".22" stroke-linejoin="round"/><path d="${d}" class="qa-neon" fill="none" stroke="url(#at-gh)" stroke-width="1.6" stroke-linejoin="round"/>${dots}
  <line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" class="at-base"/><text class="at-at" x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">atomic number Z (grid: noble gases)</text><text class="at-at" x="${L}" y="10">${mn(m)}${m.u?' ('+m.u+')':''}${m.log?' · log scale':''}</text>${sel}<g id="at-x"></g></svg></div>
  <div class="at-sub">${mn(m)}${m.u?' ('+m.u+')':''} across all 118 elements · drag across to inspect, tap to select. Gaps = not measured.</div>
  <div class="at-kpis">${[['Value',fmt(v)],['Rank',rank(m,el.Z)?'#'+rank(m,el.Z):'—'],['Percentile',pct(m,el.Z)==null?'—':Math.round(pct(m,el.Z)*100)],['Max',fmt(Math.max(...a.filter(q=>q!=null)))]].map(([l,b])=>stat(l,b)).join('')}</div>`;}
@@ -13455,7 +13509,7 @@ function main(el){
    which left almost every cell the same dark blue. Text flips dark on bright cells, unmeasured cells are hatched, a legend
    gives the scale with the selected element marked, and touching/hovering a cell reads its value out. */
 const HM_RAMP={glass:['#141a4a','#1f3fb0','#1f86ff','#19c6e6','#5ef0b0','#e9fb7a','#ffffff'],
-               ember:['#3d0e07','#7a170a','#c2300c','#ff6a1a','#ffa340','#ffd77a','#fff6dc']};
+               ember:['#232325','#39393a','#a04c06','#ff7300','#ffa340','#ffd77a','#fff6dc']};
 const hmTheme=()=>document.documentElement.getAttribute('data-theme')==='ember'?'ember':'glass';
 const hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
 function hmCol(t){ const r=HM_RAMP[hmTheme()],x=Math.max(0,Math.min(1,t))*(r.length-1),i=Math.min(r.length-2,Math.floor(x)),f=x-i,a=hx(r[i]),b=hx(r[i+1]);
@@ -13734,7 +13788,7 @@ function DeepDive(canvas, opt){
     gFire:sprite(10,132,255), gPale:sprite(185,219,255), gDeep:sprite(35,85,255) };
   /* One palette per (theme x matter/antimatter). The "ember" values are the original literals. */
   function ddPal(anti){
-    const g = document.documentElement.getAttribute('data-theme') === 'glass', bg = g ? '#000' : '#050302', vg0 = g ? '0,0,0' : '5,3,2';
+    const g = document.documentElement.getAttribute('data-theme') === 'glass', bg = g ? '#000' : '#050505', vg0 = g ? '0,0,0' : '5,3,2';
     if(anti) return { bg, vg0, vg2:'90,20,80', vg3:'90,20,80', grid:'255,47,168', arc:'255,47,168', foam:'255,207,240', sA:SP.aFire, sB:SP.aPale, sC:SP.aDeep, sph:SPH.a };
     if(g)    return { bg, vg0, vg2:'8,50,140', vg3:'8,55,150', grid:'10,132,255', arc:'90,169,255', foam:'185,219,255', sA:SP.gFire, sB:SP.gPale, sC:SP.gDeep, sph:SPH.g };
     return { bg, vg0, vg2:'110,30,0', vg3:'120,32,0', grid:'255,120,30', arc:'255,153,68', foam:'255,207,158', sA:SP.fire, sB:SP.pale, sC:SP.deep, sph:SPH.m };
@@ -15198,15 +15252,23 @@ const RAD = (function(){
         g.position.copy(i?F.posL:F.posH); g.scale.setScalar(2.35*r*(1+0.015*Math.sin(performance.now()/420)));
         g.material.color.setHex(foc?0xffd36b:0x7fb2ff); g.material.opacity=foc?0.4:0.14; });
       /* focus 'one': the focused atom glides to the centre of the view (rotation and zoom then work about it); 'both': back to the pair */
-      const tgt=F.view==='one'?(F.focus?F.posL:F.posH):gW.set(0,0,0), wp=NUC.group.parent.localToWorld(tgt.clone());
-      mainGroup.position.addScaledVector(wp,-(1-Math.exp(-Math.min(dt||0.016,0.1)*4.5)));
+      /* The view rotates about mainGroup's origin, so instead of sliding the whole scene after the atom (which can never stay
+         steady while it rotates), the atom group is shifted INSIDE mainGroup so the focused atom sits exactly on the pivot.
+         The glide runs on real elapsed time, so it is just as smooth on slow devices. */
+      const gp=NUC.group.parent, tl=F.view==='one'?(F.focus?F.posL:F.posH):gW.copy(a).multiplyScalar((cH+cL)/2+(rL-rH)/2);   // 'both': pivot on the pair's midpoint
+      if(!F.ft) F.ft=new THREE.Vector3();
+      const now=performance.now()/1000, rt=Math.min(0.25,Math.max(0,now-(F.fLast||now))); F.fLast=now;
+      const k=1-Math.exp(-4.5*Math.max(Math.min(dt||0.016,0.1),rt));
+      F.ft.lerp(tl,k); F.fb=(F.fb||0)+(1-(F.fb||0))*k;   // fb: how far the pivot has taken over the centring
+      gp.position.copy(F.ft).multiply(gp.scale).applyQuaternion(gp.quaternion).negate();
+      mainGroup.position.multiplyScalar(1-k);   // any older whole-scene offset relaxes back to the centre
     }
     const cv=renderer.domElement.getBoundingClientRect(), box=document.getElementById('rad-card').getBoundingClientRect();
     if(box.height&&box.top>cv.top+cv.height*0.5){                       // card docked at the bottom: centre the pair in the space above it
       const pr=panel&&!panel.hidden?panel.offsetHeight+8:0;
       const lift=(cv.height-(box.top-pr-cv.top)-headerInset(cv))/2*smoother((t-1)/2);
       const mid=((cH+cL)/2+(rL-rH)/2)*w*cv.height/(2*Math.tan(camera.fov*Math.PI/360)*camZ);   // the light atom flies farther
-      camera.setViewOffset(cv.width,cv.height,0,lift-mid*smoother((t-1)/2),cv.width,cv.height); F.lifted=true;
+      camera.setViewOffset(cv.width,cv.height,0,lift-mid*smoother((t-1)/2)*(F.neutral?1-(F.fb||0):1),cv.width,cv.height); F.lifted=true;   // once the pivot centres the atoms, this zoom-dependent nudge fades out (it grew without bound when zooming in)
     }
     /* camera: glide in to the nucleus for the split, then pull back until both atoms are framed */
     if(t<=FIS_END_T){
@@ -15294,7 +15356,7 @@ const RAD = (function(){
     cloudRestore(F);
     if(F.lifted) camera.clearViewOffset();
     (F.beacons||[]).concat(F.rings||[]).forEach(g=>{ if(g.parent) g.parent.remove(g); g.material.dispose(); });
-    mainGroup.position.set(0,0,0);
+    mainGroup.position.set(0,0,0); if(NUC&&NUC.group&&NUC.group.parent) NUC.group.parent.position.set(0,0,0);
     if(F.built===NUC&&NUC){
       NUC.group.children.forEach(o=>{ if(o.userData.o0!=null) o.material.opacity=o.userData.o0; });
       camZ=clampZ(F.z0);
@@ -15445,9 +15507,9 @@ const RAD = (function(){
   const css=document.createElement('style');
   css.textContent=[
    '#rad-card{position:absolute;z-index:22;left:var(--inset-l);right:var(--inset-r);margin:0 auto;width:min(460px,calc(100% - var(--inset-l) - var(--inset-r)));bottom:104px;display:none;border-radius:16px;overflow:hidden;color:var(--mid);font-family:var(--mono);',
-   ' border:1px solid var(--glass-border);background:linear-gradient(180deg,rgba(30,16,8,.84),rgba(12,7,4,.9));backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shadow);transition:opacity .25s}',
+   ' border:1px solid var(--glass-border);background:linear-gradient(180deg,rgba(20,20,21,.84),rgba(9,9,10,.9));backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shadow);transition:opacity .25s}',
    '#rad-card.show{display:block}body.sheet-full #rad-card{opacity:0;pointer-events:none}',
-   '@media(max-width:900px){#rad-card{bottom:calc(var(--dock-h) + 92px);transition:bottom .32s cubic-bezier(.4,0,.2,1)}body:not(.panel-collapsed) #rad-card,body:not(.toolbar-collapsed) #rad-card{bottom:calc(var(--dock-h) + var(--sheet-h) + 92px)}}',
+   '@media(max-width:900px){#rad-card{bottom:calc(var(--dock-h) + 106px);transition:bottom .32s cubic-bezier(.4,0,.2,1)}body:not(.panel-collapsed) #rad-card,body:not(.toolbar-collapsed) #rad-card{bottom:calc(var(--dock-h) + var(--sheet-h) + 106px)}}',
    '.rc-bar{all:unset;box-sizing:border-box;width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 12px;cursor:pointer;color:var(--hi)}',
    '.rc-bar:focus-visible{outline:2px solid var(--cx2);outline-offset:-2px;border-radius:16px}',
    '.rc-ico{width:30px;height:30px;padding:5px;border-radius:9px;flex-shrink:0;color:var(--cx2);background:var(--cx-18);border:1px solid var(--cx-40)}',
@@ -15659,7 +15721,7 @@ const RAD = (function(){
     out.series = z>=104 ? 'Superheavy chain' : (z>=81&&a>=200&&out.end==='stable') ? SERIES[a%4] : null;
     return out;
   }
-  window.__RADPAIR=()=>{ const F=S.fiss; if(!S.on||!F||!F.neutral||state.fourD) return null; return { atoms:[{Z:F.ZH,A:F.AH,pos:F.posH},{Z:F.ZL,A:F.AL,pos:F.posL}], focus:F.focus, view:F.view }; };   // the two finished daughter atoms, for their EM fields
+  window.__RADPAIR=()=>{ const F=S.fiss; if(!S.on||!F||!F.neutral||state.fourD) return null; const off=(NUC&&NUC.group&&NUC.group.parent)?NUC.group.parent.position:null, sh=p=>off?p.clone().add(off):p; return { atoms:[{Z:F.ZH,A:F.AH,pos:sh(F.posH)},{Z:F.ZL,A:F.AL,pos:sh(F.posL)}], focus:F.focus, view:F.view }; };   // the two finished daughter atoms, for their EM fields
   window.__chain={ hideLive:v=>{ grp.visible=!v; }, liveState:()=>S, status:(z,a)=>{ if(isStable(z,a)) return 'Stable'; const d=DT(z,a); return d?'Radioactive · t½ '+d[0]:null; }, info:chainInfo, modeText:MODE_TXT };
   return {sync,decay,state:S};
 })();
@@ -16790,17 +16852,20 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
   const THEMES = {
     blue:{bg:'#0b1424',ink:'#e8eefc',p:'#c5d0e8',h:'#5aa9ff',rule:'#26385c',th:'#16284a',alt:'#101d38',cap:'#8ea2c9',foot:'#8ea2c9',line:'#5ac8ff',box:'#26385c',bar:'#071022',accent:'#0a84ff',sub:'#b9dbff',url:'#5aa9ff',plot:'#071022'},
     white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff',plot:'#0b1424'},
-    orange:{bg:'#0a0604',ink:'#fff1e6',p:'#ead6c4',h:'#ff9944',rule:'#4a2410',th:'#2b1608',alt:'#170c06',cap:'#c9a98e',foot:'#c9a98e',line:'#ff7a2e',box:'#4a2410',bar:'#120802',accent:'#ff5500',sub:'#ffcf9e',url:'#ff9944',plot:'#120802'},
-    whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#c2410c',rule:'#f0d9c8',th:'#ffe6d0',alt:'#fff6ee',cap:'#6c6c70',foot:'#8a8a8e',line:'#e64a00',box:'#f0d9c8',bar:'#1a0c04',accent:'#ff5500',sub:'#ffd9b8',url:'#ffb066',plot:'#120802'}
+    orange:{bg:'#070708',ink:'#f5f5f7',p:'#d6d6da',h:'#ff8a1f',rule:'#2f2f30',th:'#1b1b1c',alt:'#0f0f10',cap:'#9c9ca3',foot:'#9c9ca3',line:'#ff8a1f',box:'#2f2f30',bar:'#0a0a0b',accent:'#ff7300',sub:'#ffd2a0',url:'#ffa040',plot:'#0a0a0b'},
+    whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#e05a00',rule:'#e2e2e6',th:'#efeff2',alt:'#f7f7f8',cap:'#6c6c70',foot:'#8a8a8e',line:'#ff7300',box:'#e2e2e6',bar:'#101011',accent:'#ff7300',sub:'#ffd2a0',url:'#ffa040',plot:'#0a0a0b'}
   };
   const PDFK = 'qa-atom.pdftheme'; let pdfTheme = 'blue'; try{ pdfTheme = localStorage.getItem(PDFK) === 'white' ? 'white' : 'blue'; }catch(e){}
+  /* subshell colours in the PDF: Glass keeps the app list; Ember drops blue from the front so the accent leads */
+  const SHELL_COL_E = ['#ffc24d','#34c759','#ff5a8a','#bf5af2','#64d2ff','#ffd60a','#30d158','#ff6b9a','#66d4cf','#e5a1ff','#c7e36b','#8e8e93','#5aa9ff','#a2845e','#ff453a'];
+  const SHC = k=>{ const L = isEmber() ? SHELL_COL_E : SHELL_COL; return L[((k % L.length) + L.length) % L.length]; };
   const isEmber = ()=>document.documentElement.getAttribute('data-theme') === 'ember';
   const pal = ()=>THEMES[pdfTheme === 'white' ? (isEmber() ? 'whiteo' : 'white') : (isEmber() ? 'orange' : 'blue')];
-  const PW = 595, PH = 842, MG = 44, K = 4, SANS = '-apple-system,"Helvetica Neue",Arial,sans-serif';
+  const PW = 595, PH = 842, MG = 44, K = 4, SANS = {toString(){return isEmber()?'"Inter",-apple-system,\"Helvetica Neue\",Arial,sans-serif':'-apple-system,\"Helvetica Neue\",Arial,sans-serif'}};
   /* the Quantum Atom mark: the same artwork as the site header (and the Quantum paths report), fixed colours so it never depends on the live accent */
   function loadLogo(){
     let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>';
-    if(isEmber()) svg = svg.replace(/#b9dbff/g, '#ffcf9e').replace(/#5aa9ff/g, '#ff9944').replace(/#0a84ff/g, '#ff5500');
+    if(isEmber()) svg = svg.replace(/#b9dbff/g, '#ffd6a8').replace(/#5aa9ff/g, '#ffa040').replace(/#0a84ff/g, '#ff7300');
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     return im.decode().then(()=>im).catch(()=>null);
   }
@@ -16906,7 +16971,7 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
       g.fillStyle = T.plot; g.fillRect(x, y, s, s);
       g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = .5; g.beginPath(); g.moveTo(x + s/2, y); g.lineTo(x + s/2, y + s); g.moveTo(x, y + s/2); g.lineTo(x + s, y + s/2); g.stroke();
       const dot = (p, col, al)=>{ const u = x + s/2 + p[a]/Rv*s/2, v = y + s/2 - p[b]/Rv*s/2; if(u < x || u > x + s || v < y || v > y + s) return; g.globalAlpha = al; g.fillStyle = col; g.fillRect(u - .5, v - .5, 1.1, 1.1); };
-      for(let i = points.length - 1; i >= 0; i--){ const p = points[i]; if(p[3] !== hl) dot(p, SHELL_COL[shellOf[p[3]] % SHELL_COL.length], .6); }
+      for(let i = points.length - 1; i >= 0; i--){ const p = points[i]; if(p[3] !== hl) dot(p, SHC(shellOf[p[3]]), .6); }
       if(hl >= 0) for(let i = 0; i < points.length; i++){ const p = points[i]; if(p[3] === hl) dot(p, '#ffffff', .95); }
       g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s/2, y + s/2, 1.6, 0, 2*Math.PI); g.fill();
       g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '700 8px ' + SANS; g.fillText(names[a] + ' →', x + s - 22, y + s/2 - 4); g.fillText('↑ ' + names[b], x + s/2 + 4, y + 10);
@@ -17040,8 +17105,8 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
     R.need(300); R.h('Radial distribution');
     R.p('D(r) = r² Σ occ·R(r)²: electrons per unit radius. The thick line is the whole atom, thin coloured lines are the subshells. The area under the thick line equals the number of electrons.');
     const rd = d.radialDistribution.rows;
-    R.block(200, drawRadial(d.subshells.map((s, k)=>({ rows:rd, col2:4 + k, col:SHELL_COL[k % SHELL_COL.length], w:1 })).concat([{ rows:rd, col:T.ink, w:1.8 }]).reverse(), d.atom.electrons));
-    R.legend([[T.ink, 'total']].concat(d.subshells.map((s, k)=>[SHELL_COL[k % SHELL_COL.length], s.label])));
+    R.block(200, drawRadial(d.subshells.map((s, k)=>({ rows:rd, col2:4 + k, col:SHC(k), w:1 })).concat([{ rows:rd, col:T.line, w:2 }]).reverse(), d.atom.electrons));
+    R.legend([[T.line, 'total']].concat(d.subshells.map((s, k)=>[SHC(k), s.label])));
 
     R.h('Subshells (state on screen)');
     R.table([['Subshell', 'Electrons', 'ε (Eh)', 'ε (eV)', '⟨r⟩ (Å)', 'r₉₀ (Å)', 'Radial method']]
@@ -17065,8 +17130,8 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
         R.block(230, drawLevels(d)); R.legend([['#ffb347', 'dipole-allowed jump'], ['#8e8e93', 'dipole-forbidden (metastable)']]);
       }
       R.need(300); R.sub('Radial distribution of every state');
-      R.block(190, drawRadial(S.map((s, i)=>({ rows:s.radialDistribution.rows, col:SHELL_COL[i % SHELL_COL.length], w:i ? 1.2 : 2, dash:i ? [] : [] })).reverse(), d.atom.electrons));
-      R.legend(S.map((s, i)=>[SHELL_COL[i % SHELL_COL.length], s.label]));
+      R.block(190, drawRadial(S.map((s, i)=>({ rows:s.radialDistribution.rows, col:SHC(i), w:i ? 1.2 : 2, dash:i ? [] : [] })).reverse(), d.atom.electrons));
+      R.legend(S.map((s, i)=>[SHC(i), s.label]));
 
       const g0 = S[0], row0 = s=>{
         const sub = s.subshells.slice().sort((p, q)=>(q.energy_eV === null ? -1e9 : q.energy_eV) - (p.energy_eV === null ? -1e9 : p.energy_eV)).filter(z=>z.electrons > 0)[0];
@@ -17366,9 +17431,9 @@ render = function(){ const r = __renderBase.apply(this, arguments); EMO.refresh(
 #qa-wait{--qw-a1:#a5ecff;--qw-a2:#39c6ff;--qw-a3:#2f7bff;--qw-a4:#7fd4ff;--qw-eye:#7fb4ff;--qw-ink:#eaf1ff;--qw-sub:#a6b8d8;--qw-l2:#93a7cc;--qw-meta:#8597b8;--qw-dim:#7d8ba6;
   --qw-time:#8fa2c6;--qw-timeb:#cfe0ff;--qw-tip:#7385a8;--qw-focus:#5aa9ff;--qw-ring:rgba(58,160,255,.35);--qw-bd:rgba(130,175,255,.20);--qw-glow:rgba(64,150,255,.28);
   --qw-c1:rgba(18,30,62,.92);--qw-c2:rgba(9,16,36,.94);--qw-b1:rgba(20,40,90,.42);--qw-b2:rgba(3,7,18,.72)}
-html[data-theme="ember"] #qa-wait{--qw-a1:#ffd9a8;--qw-a2:#ff9944;--qw-a3:#ff5500;--qw-a4:#ffb066;--qw-eye:#ff9f5a;--qw-ink:#fff1e6;--qw-sub:#e3c3a8;--qw-l2:#d2ae92;--qw-meta:#b8977d;--qw-dim:#9e8270;
-  --qw-time:#c9a98e;--qw-timeb:#ffe0c6;--qw-tip:#9c7c66;--qw-focus:#ff9944;--qw-ring:rgba(255,120,50,.35);--qw-bd:rgba(255,150,80,.24);--qw-glow:rgba(255,110,40,.30);
-  --qw-c1:rgba(40,21,10,.93);--qw-c2:rgba(18,9,4,.95);--qw-b1:rgba(80,34,10,.42);--qw-b2:rgba(10,5,2,.76)}
+html[data-theme="ember"] #qa-wait{--qw-a1:#ffd9a8;--qw-a2:#ff9944;--qw-a3:#ff7300;--qw-a4:#ffb066;--qw-eye:#ff9f5a;--qw-ink:#f5f5f7;--qw-sub:#c9c9ce;--qw-l2:#b4b4ba;--qw-meta:#9c9ca3;--qw-dim:#86868c;
+  --qw-time:#9c9ca3;--qw-timeb:#ffd2a0;--qw-tip:#86868c;--qw-focus:#ff9944;--qw-ring:rgba(255,120,50,.35);--qw-bd:rgba(255,150,80,.24);--qw-glow:rgba(255,110,40,.30);
+  --qw-c1:rgba(27,27,28,.93);--qw-c2:rgba(12,12,13,.95);--qw-b1:rgba(46,46,47,.42);--qw-b2:rgba(6,6,7,.76)}
 #qa-wait{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;
   background:radial-gradient(1200px 700px at 50% 40%,var(--qw-b1),var(--qw-b2));-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
   opacity:0;transition:opacity .3s ease;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--qw-ink);-webkit-font-smoothing:antialiased}
@@ -17793,10 +17858,10 @@ const sg=t=>{const c=diverge(t);return`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;};
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
 
 /* ---------- layout + drawing helpers ---------- */
-let FONT='11px "Share Tech Mono",monospace',FONTB='700 13px "Rajdhani","Share Tech Mono",sans-serif',BG='#0b0807';const M=12;
+let FONT='11px "JetBrains Mono",monospace',FONTB='700 13px "Space Grotesk","JetBrains Mono",sans-serif',BG='#0a0a0b';const M=12;
 const SFS='-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif';
 function themeFonts(){const g=document.documentElement.getAttribute('data-theme')!=='ember';
-  FONT=g?'11.5px '+SFS:'11px "Share Tech Mono",monospace';FONTB=g?'600 13px '+SFS:'700 13px "Rajdhani","Share Tech Mono",sans-serif';BG=g?'#050508':'#0b0807';}
+  FONT=g?'11.5px '+SFS:'11px "JetBrains Mono",monospace';FONTB=g?'600 13px '+SFS:'700 13px "Space Grotesk","JetBrains Mono",sans-serif';BG=g?'#050508':'#0a0a0b';}
 const TXT='rgba(255,255,255,.82)',TICK='rgba(255,255,255,.58)',GRID='rgba(255,255,255,.08)',FRAME='rgba(255,255,255,.26)';
 const MC=document.createElement('canvas').getContext('2d');
 /* rich math text: <i>var</i> italic serif variable, _{sub}, ^{sup} (adjacent sub+sup stack), plain text otherwise */
@@ -19144,15 +19209,15 @@ var THEMES={
  blue:{bg:'#0b1424',ink:'#e8eefc',p:'#c5d0e8',h:'#5aa9ff',rule:'#26385c',th:'#16284a',alt:'#101d38',cap:'#8ea2c9',foot:'#8ea2c9',line:'#5ac8ff',box:'#26385c',bar:'#071022',accent:'#0a84ff',sub:'#b9dbff',url:'#5aa9ff'},
  white:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#0b3d91',rule:'#d6dbe6',th:'#e3e9f5',alt:'#f3f5f9',cap:'#6c6c70',foot:'#8a8a8e',line:'#0a66d6',box:'#d6dbe6',bar:'#0b1b3a',accent:'#0a84ff',sub:'#c9d6f2',url:'#9cc4ff'},
  // Ember (orange) app theme: same two looks, orange throughout (bars, headings, rules, plots, links, logo)
- orange:{bg:'#0a0604',ink:'#fff1e6',p:'#ead6c4',h:'#ff9944',rule:'#4a2410',th:'#2b1608',alt:'#170c06',cap:'#c9a98e',foot:'#c9a98e',line:'#ff7a2e',box:'#4a2410',bar:'#120802',accent:'#ff5500',sub:'#ffcf9e',url:'#ff9944'},
- whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#c2410c',rule:'#f0d9c8',th:'#ffe6d0',alt:'#fff6ee',cap:'#6c6c70',foot:'#8a8a8e',line:'#e64a00',box:'#f0d9c8',bar:'#1a0c04',accent:'#ff5500',sub:'#ffd9b8',url:'#ffb066'}};
+ orange:{bg:'#070708',ink:'#f5f5f7',p:'#d6d6da',h:'#ff8a1f',rule:'#2f2f30',th:'#1b1b1c',alt:'#0f0f10',cap:'#9c9ca3',foot:'#9c9ca3',line:'#ff8a1f',box:'#2f2f30',bar:'#0a0a0b',accent:'#ff7300',sub:'#ffd2a0',url:'#ffa040'},
+ whiteo:{bg:'#ffffff',ink:'#1c1c1e',p:'#3a3a3c',h:'#e05a00',rule:'#e2e2e6',th:'#efeff2',alt:'#f7f7f8',cap:'#6c6c70',foot:'#8a8a8e',line:'#ff7300',box:'#e2e2e6',bar:'#101011',accent:'#ff7300',sub:'#ffd2a0',url:'#ffa040'}};
 function isEmber(){return document.documentElement.getAttribute('data-theme')==='ember'}
 function pal(){var em=isEmber();return THEMES[pdfTheme==='white'?(em?'whiteo':'white'):(em?'orange':'blue')]}
 // the Quantum Atom mark (same artwork as the site header), fixed blues so it never depends on the live accent
 function loadLogo(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="240" height="240"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dbff"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient><radialGradient id="c" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#0a84ff"/></radialGradient></defs><g fill="none" stroke="url(#o)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" fill="#b9dbff"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" fill="#5aa9ff"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" fill="#0a84ff"/></g><circle cx="100" cy="100" r="24" fill="url(#c)"/></svg>',im=new Image();
- if(isEmber())svg=svg.replace(/#b9dbff/g,'#ffcf9e').replace(/#5aa9ff/g,'#ff9944').replace(/#0a84ff/g,'#ff5500');
+ if(isEmber())svg=svg.replace(/#b9dbff/g,'#ffd6a8').replace(/#5aa9ff/g,'#ffa040').replace(/#0a84ff/g,'#ff7300');
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return im.decode().then(function(){return im}).catch(function(){return null})}
-var PW=595,PH_=842,MG=44,SANS='-apple-system,"Helvetica Neue",Arial,sans-serif';
+var PW=595,PH_=842,MG=44,SANS={toString(){return isEmber()?'"Inter",-apple-system,\"Helvetica Neue\",Arial,sans-serif':'-apple-system,\"Helvetica Neue\",Arial,sans-serif'}};
 function Report(T){
  T=T||THEMES.blue;var pages=[],g,y,R={};
  function page(){var c=document.createElement('canvas');c.width=PW*3;c.height=PH_*3;g=c.getContext('2d');g.scale(3,3);g.fillStyle=T.bg;g.fillRect(0,0,PW,PH_);pages.push(c);y=MG;c.links=[[MG,14,MG+250,31]];
@@ -19289,7 +19354,7 @@ function drawPlot(){
  var w=150,h=72,i,n;
  if(plot.width!==Math.round(w*PR)){plot.width=w*PR;plot.height=h*PR}
  pctx.setTransform(PR,0,0,PR,0,0);pctx.clearRect(0,0,w,h);
- if(mode===0){var y=plot1.y;n=y.length-1;pctx.strokeStyle=S[0].sys?'#ff8a1f':'#64d2ff';pctx.lineWidth=1.5;pctx.beginPath();
+ if(mode===0){var y=plot1.y;n=y.length-1;pctx.strokeStyle=S[0].sys?'#ff8a1f':((document.documentElement.getAttribute('data-theme')!=='glass'&&!document.documentElement.classList.contains('antimatter'))?'#ffb347':'#64d2ff');pctx.lineWidth=1.5;pctx.beginPath();
   for(i=0;i<=n;i++){var X=i/n*(w-4)+2,Y=h-4-(y[i]/plot1.max)*(h-10);i?pctx.lineTo(X,Y):pctx.moveTo(X,Y)}pctx.stroke();
   pctx.strokeStyle='rgba(255,255,255,.7)';pctx.beginPath();pctx.moveTo(2+U[0]*(w-4),2);pctx.lineTo(2+U[0]*(w-4),h-2);pctx.stroke()}
  else if(PH){var cx=w/2,cy=h/2,R=h/2-5,N=Math.min(PH.length,600),s=S[1],k;
@@ -19483,7 +19548,7 @@ document.addEventListener('keydown',function(e){
     var label = btn.querySelector('.tt-label');   // names the theme that is on
     if(label) label.textContent = t === 'glass' ? 'Glass' : 'Ember';
     var m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', t === 'glass' ? '#000000' : '#050302');
+    if(m) m.setAttribute('content', t === 'glass' ? '#000000' : '#050505');
   }
   function apply(t, save){
     root.setAttribute('data-theme', t);
@@ -19537,23 +19602,23 @@ document.addEventListener('keydown',function(e){
 <!-- qai:begin (generated by tools/build_ai.py: edit ai/*, not this block) -->
 <style id="qai-css">
 /* Quantum Atom 2.0 bridge: maps the 2.0 theme tokens (Ember + Glass, antimatter) onto the tokens the AI panel reads. */
-.qai-root{--cyan-rgb:var(--cx-rgb,255,85,0);--brand-grad:linear-gradient(135deg,var(--cx,#ff5500),var(--cx2,#ff9944));--body:var(--prose,system-ui,-apple-system,'Segoe UI',sans-serif);--display:var(--display,'Rajdhani',system-ui,sans-serif)}
+.qai-root{--cyan-rgb:var(--cx-rgb,255,115,0);--brand-grad:linear-gradient(135deg,var(--cx,#ff7300),var(--cx2,#ff9944));--body:var(--prose,system-ui,-apple-system,'Segoe UI',sans-serif);--display:var(--display,'Space Grotesk',system-ui,sans-serif)}
 /* Quantum Atom AI — styles.
    Everything derives from the host page's tokens (--cyan-rgb, --brand-grad, --hi, fonts),
    so dark, light and antimatter mode retint automatically. */
 .qai-root{
-  --q-acc:rgb(var(--cyan-rgb,255,85,0));
-  --q-acc-rgb:var(--cyan-rgb,255,85,0);
+  --q-acc:rgb(var(--cyan-rgb,255,115,0));
+  --q-acc-rgb:var(--cyan-rgb,255,115,0);
   --q-grad:var(--brand-grad,linear-gradient(135deg,var(--q-acc),var(--q-acc)));
-  --q-head:var(--display,'Rajdhani',sans-serif);
-  --q-prose:var(--body,'Rajdhani',sans-serif);
-  --q-mono:var(--mono,'Share Tech Mono',monospace);
+  --q-head:var(--display,'Space Grotesk',sans-serif);
+  --q-prose:var(--body,'Space Grotesk',sans-serif);
+  --q-mono:var(--mono,'JetBrains Mono',monospace);
   --q-r:16px;
   font-family:var(--q-prose);font-size:16px;line-height:1.5;color:var(--q-ink);
   -webkit-font-smoothing:antialiased;
 }
 .qai-root[data-theme="dark"]{
-  --q-surface:rgba(12,7,4,.9);--q-raise:rgba(255,255,255,.055);--q-line:rgba(255,255,255,.11);
+  --q-surface:rgba(9,9,10,.9);--q-raise:rgba(255,255,255,.055);--q-line:rgba(255,255,255,.11);
   --q-ink:#fff;--q-ink2:rgba(255,255,255,.78);--q-ink3:rgba(255,255,255,.64);
   --q-shadow:0 24px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
 }
@@ -19600,7 +19665,7 @@ document.addEventListener('keydown',function(e){
 .qai-meta{display:flex;align-items:center;gap:12px;padding:0 6px;min-height:22px;font-family:var(--q-mono);font-size:.68rem;color:var(--q-ink3)}
 .qai-time{font-variant-numeric:tabular-nums}
 .qai-day{align-self:center;max-width:100%;padding:3px 12px;border-radius:999px;background:var(--q-raise);border:1px solid var(--q-line);font-family:var(--q-mono);font-size:.7rem;color:var(--q-ink3);text-align:center}
-.qai-hero{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--q-grad);color:#fff;box-shadow:0 2px 8px rgba(var(--q-acc-rgb,255,85,0),.28)}
+.qai-hero{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--q-grad);color:#fff;box-shadow:0 2px 8px rgba(var(--q-acc-rgb,255,115,0),.28)}
 .qai-hero .qai-ico{width:26px;height:26px}
 .qai-who{display:flex;align-items:center;gap:8px;margin-bottom:2px;font-family:var(--q-mono);font-size:.74rem;color:var(--q-ink3)}
 .qai-mark{--pc:#888;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;flex:none;font-family:var(--q-mono);font-size:.66rem;font-weight:600;letter-spacing:-.02em;
@@ -19894,7 +19959,7 @@ document.addEventListener('keydown',function(e){
 @keyframes qaiSpin{to{transform:rotate(360deg)}}
 @keyframes qaiTwinkle{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .qai-launch:hover .qai-spin,.qai-launch.is-busy .qai-spin{animation:none}
-.qai-launch .qai-ico{filter:drop-shadow(0 0 3px rgba(var(--q-acc-rgb,255,85,0),.0))}
+.qai-launch .qai-ico{filter:drop-shadow(0 0 3px rgba(var(--q-acc-rgb,255,115,0),.0))}
 .qai-fab .qai-ico{width:36px;height:36px}
 .qai-root[data-theme="dark"] .qai-fab{box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .qai-root[data-theme="light"] .qai-fab{box-shadow:0 4px 14px rgba(76,60,160,.28)}
@@ -19915,8 +19980,8 @@ document.addEventListener('keydown',function(e){
   box-shadow:0 14px 34px rgba(var(--q-acc-rgb),.55),0 0 0 5px rgba(var(--q-acc-rgb),.2) !important}
 .qai-home{position:fixed;z-index:9999;border-radius:50%;box-sizing:border-box;border:2px dashed rgba(var(--q-acc-rgb),.6);pointer-events:none;transition:transform .15s,border-color .15s,background .15s}
 .qai-home.is-hot{transform:scale(1.18);border-style:solid;border-color:var(--q-acc);background:rgba(var(--q-acc-rgb),.16)}
-.qai-drop-bar{box-shadow:inset 0 0 0 2px rgba(var(--cyan-rgb,255,85,0),.38) !important;transition:box-shadow .15s}
-.qai-drop-bar.is-hot{box-shadow:inset 0 0 0 2px rgba(var(--cyan-rgb,255,85,0),.95),inset 0 0 30px rgba(var(--cyan-rgb,255,85,0),.28) !important}
+.qai-drop-bar{box-shadow:inset 0 0 0 2px rgba(var(--cyan-rgb,255,115,0),.38) !important;transition:box-shadow .15s}
+.qai-drop-bar.is-hot{box-shadow:inset 0 0 0 2px rgba(var(--cyan-rgb,255,115,0),.95),inset 0 0 30px rgba(var(--cyan-rgb,255,115,0),.28) !important}
 @media (prefers-reduced-motion:reduce){.qai-home,.qai-drop-bar{transition:none}}
 .qai-fab.is-lifted{visibility:hidden}
 .qai-fab.qai-ghost{pointer-events:none}
@@ -19994,7 +20059,7 @@ document.addEventListener('keydown',function(e){
    ═══════════════════════════════════════════════════════════════════════════ */
 .qai-root{--q-r:20px;--q-ease:cubic-bezier(.2,.8,.2,1);--q-spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='152 146.5 720 720'%3E%3Cg fill='%23fff' fill-rule='evenodd'%3E%3Cpath d='M509.2 600.8 C437.2 601 360.2 594.8 289.7 580.5 C257 573.9 222.9 566.6 193.8 549.6 C139.3 517.6 216.8 489.5 243.9 483.8 C244.3 483.7 246.2 483.1 246.4 483.2 C246.7 483.3 247.2 483.9 246.9 483.9 C229.6 490.2 179.7 510.9 209 534.2 C215.2 539.1 222.4 543 229.8 545.8 C243.5 551.1 257.1 554.8 271.4 558 C276.3 559.1 281.4 559.7 286.3 560.6 C288.1 560.9 289.9 561 291.6 561.2 C292.4 561.3 293.1 561.4 293.8 561.4 C294.1 561.3 294.7 561.2 294.5 561.2 C290.6 559.3 286.3 558.1 282.2 556.5 C269.9 551.7 257.1 546.2 246.4 538.4 C201.8 505.6 279.8 482.1 303 476.9 C304.1 476.7 305.2 476.4 306.3 476.2 C306.9 476 307.4 476 308 475.8 C308.1 475.7 308.4 475.5 308.3 475.6 C310.6 468.8 311.6 461.1 313.5 454 C316.7 441.9 321.4 430.3 326.9 419 C360.1 350 435.7 305.6 511.6 305.9 C589.2 306.2 662.8 348.7 697.4 419 C702.7 430 707.5 441.4 710.7 453.1 C711.8 457.3 712.5 461.7 713.7 465.8 C714.2 467.9 714.6 470.1 715 472.3 C715.1 473 715 474.1 715.4 474.8 C715.6 475 716 475.9 715.9 475.6 C720.1 476.9 724.4 477.6 728.6 478.7 C739.1 481.4 749.5 484.5 759.4 488.8 C825.8 517.8 775 545 735.3 558.9 C733.9 559.4 732.5 559.9 731.1 560.3 C730.9 560.4 726.7 562.4 729.4 561.2 C738.7 561.7 748.6 558.8 757.7 556.9 C773.9 553.7 835.7 538.4 822.7 512.2 C818.3 503.2 805 495 796 491.2 C792.9 489.9 787.4 488.4 785 486.4 C784.5 486 783 485.3 783.5 485.6 C789.1 485.9 794.6 488.3 800.1 490 C814.5 494.5 842.6 505 848 520.5 C851.9 531.9 843 541.2 834.2 547 C806 565.7 771.2 572.8 738.6 579.9 C707.2 586.7 675 590.9 643 594 C598.4 598.2 553.9 600.6 509.2 600.8 Z M618.9 563.5 C644.1 560.3 739.7 545.3 746.2 516.3 C749 503.5 730.3 494.7 720.3 492.6 C719.9 492.5 719.1 492.1 718.7 492.1 C718.4 492.1 717.5 492.1 717.8 492.2 C716.9 497.8 718.4 504.4 715.4 509.7 C707.8 523.6 644.9 535.8 628.9 537.7 C628 537.8 627.2 538 626.4 538.1 C626 538.1 625 537.9 625.3 537.9 C625.3 537.6 624.9 537.4 624.8 537.1 C624.7 536.4 628.5 523.5 628.9 521.3 C631 509.2 631.5 497 630.1 484.7 C623.6 426.3 570.1 383.5 512.5 383.8 C437 384.3 379.4 452.6 397.6 527.1 C398.3 529.9 400.3 534.4 400.3 537.1 C400.3 537.2 400.3 537.7 400.2 537.5 C399.9 537.6 399.7 538.1 399.4 538.1 C393.8 538.4 387.5 536.3 382 535.3 C366.5 532.7 320.2 523 310.5 511.3 C306.8 506.9 306.8 501.8 306.9 496.4 C307 495.4 307.3 494 307 493 C306.9 492.7 306.2 491.7 306.3 492.1 C297.3 493.8 287.3 498.3 281.4 505.5 C277.8 509.7 277.1 515.6 279.8 520.5 C294.2 546.1 377.5 560.3 405.2 563.8 C477.8 572.9 546.4 573 618.9 563.5 Z M429.2 692.6 C429.5 692.4 429.1 691.8 429.3 691.7 C434.8 691.4 440.5 691.7 446 691.5 C461.5 691 477.1 690.2 492.5 687.8 C529.6 682 561.2 669.6 593.9 651.6 C595.2 650.9 596.6 650.2 597.8 649.3 C598.9 648.6 600.2 647.4 599.9 647.7 C593.5 647.6 586.9 649.2 580.6 650.3 C568.3 652.5 555.7 654 543.2 655.4 C510.9 659.1 478.5 660.2 446 659.4 C444.6 659.4 443.2 659.4 441.8 659.3 C441.1 659.3 440.8 659.3 440.1 658.8 C440.1 658.7 439.9 658.4 440 658.5 C455.1 655.3 470.6 652.9 485.4 648.5 C490.5 647 495.7 645.8 500.8 644.3 C502.5 643.8 504.3 643.4 506 642.7 C506.7 642.4 507.5 642.1 508.3 641.9 C508.7 641.8 509.5 640.8 509.2 641 C502.8 640.2 496.4 640.4 490 640.1 C477.8 639.5 465.6 639 453.4 637.9 C416.2 634.5 379.2 629.3 342.9 620.7 C328.9 617.4 314.8 614.5 301.1 610.3 C299.5 609.8 297.9 609.3 296.3 608.9 C295.4 608.7 294.7 608.3 293.8 608 C293.6 607.9 292.7 607.7 293 607.8 C293.6 607.7 294.1 607.3 294.7 607.3 C297.4 607.2 300.3 607.9 303 608.2 C308.5 608.9 314.1 609.5 319.6 610.1 C333.4 611.7 347.3 613.1 361.2 614.5 C403.5 618.6 445.9 621.2 488.4 622.2 C531.6 623.3 574.9 621.4 618.1 618 C633 616.8 648.1 615.3 663 613.3 C668.2 612.6 673.5 611.8 678.7 611.3 C680.7 611.1 682.6 610.8 684.6 610.6 C685.2 610.6 686.4 610.3 687.1 610.6 C687.3 610.7 687.8 611.1 687.6 611.1 C682.6 619.2 675.7 626.4 669.4 633.5 C639.4 667.2 599.3 690 555.7 700.7 C543.4 703.8 531 706.3 518.3 706.9 C492 708.2 464.4 703.6 439.3 695.7 C437.1 695 434.9 694.3 432.7 693.6 C431.8 693.4 431 693.1 430.2 692.9 C429.9 692.8 428.9 692.5 429.2 692.6 Z'/%3E%3C/g%3E%3C/svg%3E")}
 .qai-root[data-theme="dark"]{
-  --q-surface:#0d0907;--q-raise:rgba(255,255,255,.04);--q-raise2:rgba(255,255,255,.07);
+  --q-surface:#0b0b0c;--q-raise:rgba(255,255,255,.04);--q-raise2:rgba(255,255,255,.07);
   --q-line:rgba(255,255,255,.09);--q-line2:rgba(255,255,255,.15);
   --q-ink:#faf6f2;--q-ink2:rgba(250,246,242,.80);--q-ink3:rgba(250,246,242,.60);
   --q-shadow:-28px 0 64px rgba(0,0,0,.5);--q-ontint:rgba(0,0,0,.09);
@@ -20096,7 +20161,7 @@ document.addEventListener('keydown',function(e){
 .qai-ub-body{font-size:.8rem;line-height:1.45;color:var(--q-ink2);margin-bottom:9px}
 .qai-ub-row{display:flex;gap:8px;flex-wrap:wrap}
 .qai-ub-row button{font:inherit;font-size:.78rem;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;border:1px solid var(--q-line);background:transparent;color:var(--q-ink)}
-.qai-ub-row .qai-ub-go{background:#ffb020;border-color:#ffb020;color:#241600}
+.qai-ub-row .qai-ub-go{background:#ffb020;border-color:#ffb020;color:#161617}
 .qai-foot{flex-wrap:wrap;row-gap:6px;justify-content:flex-start}
 .qai-foot .qai-web{margin-right:0}
 .qai-foot .qai-mode{margin-left:0}
@@ -20139,7 +20204,7 @@ document.addEventListener('keydown',function(e){
 }
 @media (prefers-reduced-motion:reduce){.qai-sugg button,.qai-sugg button::after,.qai-fab,.qai-iconbtn{transition:none}.qai-sugg button:hover{transform:none}}
 /* ═══ Glass OFF (html[data-glass="off"]): flat AI panel — black surfaces, solid orange, no gradients / glow / translucency ═══ */
-html[data-glass="off"] .qai-root{--q-grad:var(--q-acc);--q-surface:#000;--q-raise:#000;--q-raise2:#1a0800;--q-line:rgba(var(--q-acc-rgb),.4);--q-line2:rgba(var(--q-acc-rgb),.5);--q-shadow:none;--q-ontint:transparent}
+html[data-glass="off"] .qai-root{--q-grad:var(--q-acc);--q-surface:#000;--q-raise:#000;--q-raise2:#0d0d0e;--q-line:rgba(var(--q-acc-rgb),.4);--q-line2:rgba(var(--q-acc-rgb),.5);--q-shadow:none;--q-ontint:transparent}
 html[data-glass="off"] .qai-root :is(.qai-panel,.qai-picker){background:#000;box-shadow:none;border-color:var(--q-acc)}
 html[data-glass="off"] .qai-root .qai-head{background:#000;border-bottom-color:var(--q-acc)}
 html[data-glass="off"] .qai-root .qai-head::after{background:var(--q-acc);background-size:auto;animation:none !important}
@@ -20152,10 +20217,10 @@ html[data-glass="off"] .qai-root .qai-send:disabled{background:#000;border:1px s
 html[data-glass="off"] .qai-root .qai-btn.ghost{background:#000;border:1px solid var(--q-acc);box-shadow:none}
 html[data-glass="off"] .qai-root :is(.qai-msg.bot .qai-bubble,.qai-seeing,.qai-box,.qai-sugg button,.qai-model,.qai-web,.qai-card,.qai-key,.qai-inp,.qai-file,.qai-day,.qai-pbtn,.qai-prm-play,.qai-code,.qai-plot,.qai-tw,.qai-error){background:#000;box-shadow:none}
 html[data-glass="off"] .qai-root :is(.qai-msg.bot.is-thinking .qai-bubble,.qai-msg.bot.is-streaming .qai-bubble){border-color:var(--q-acc);box-shadow:none}
-html[data-glass="off"] .qai-root :is(.qai-sugg button:hover,.qai-rowbtn:hover,.qai-opt:hover,.qai-opt:focus-visible,.qai-link:hover){background:#1a0800}
+html[data-glass="off"] .qai-root :is(.qai-sugg button:hover,.qai-rowbtn:hover,.qai-opt:hover,.qai-opt:focus-visible,.qai-link:hover){background:#0d0d0e}
 html[data-glass="off"] .qai-root :is(.qai-box:focus-within,.qai-inp:focus-within){box-shadow:none;border-color:var(--q-acc)}
-html[data-glass="off"] .qai-root :is(.qai-tw th,.qai-chip,.qai-web.is-on,.qai-pbtn[aria-pressed="true"],.qai-rbadge,.qai-gnum,.qai-file-ic,.qai-choice:not(.is-picked),.qai-prose code){background:#1a0800;box-shadow:none}
-html[data-glass="off"] .qai-root .qai-tw tbody tr:nth-child(even) td{background:#0d0400}
+html[data-glass="off"] .qai-root :is(.qai-tw th,.qai-chip,.qai-web.is-on,.qai-pbtn[aria-pressed="true"],.qai-rbadge,.qai-gnum,.qai-file-ic,.qai-choice:not(.is-picked),.qai-prose code){background:#0d0d0e;box-shadow:none}
+html[data-glass="off"] .qai-root .qai-tw tbody tr:nth-child(even) td{background:#060607}
 html[data-glass="off"] .qai-root :is(.qai-seeing i,.qai-orb,.qai-hero,.qai-title::before){box-shadow:none}
 html[data-glass="off"] .qai-root :is(.qai-hero,.qai-orb,.qai-send,.qai-launch){animation:none !important}
 html[data-glass="off"] .qai-root .qai-fab{box-shadow:none;border:1px solid var(--q-acc)}
@@ -20181,13 +20246,13 @@ html[data-glass="off"] .qai-root .qai-fab{box-shadow:none;border:1px solid var(-
                 --g-well --g-shadow --g-blur --r-panel --r-card --r-ctl --ease --glow-sm (all defined by the 2.0 pages).
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 html .qai-root[data-theme]{
-  --q-acc:var(--cx,#ff5500);
-  --q-grad:linear-gradient(135deg,var(--cx,#ff5500),var(--cx2,#ff9944));
-  --q-glow:0 3px 12px var(--cx-40,rgba(255,85,0,.4));
-  --q-head:var(--display,'Rajdhani',system-ui,sans-serif);
+  --q-acc:var(--cx,#ff7300);
+  --q-grad:linear-gradient(135deg,var(--cx,#ff7300),var(--cx2,#ff9944));
+  --q-glow:0 3px 12px var(--cx-40,rgba(255,115,0,.4));
+  --q-head:var(--display,'Space Grotesk',system-ui,sans-serif);
   --q-prose:var(--prose,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);
-  --q-mono:var(--mono,'Share Tech Mono',ui-monospace,monospace);
-  --q-surface:var(--g-surface-solid,rgba(var(--sf2-rgb,18,10,5),.92));
+  --q-mono:var(--mono,'JetBrains Mono',ui-monospace,monospace);
+  --q-surface:var(--g-surface-solid,rgba(var(--sf2-rgb,12,12,13),.92));
   --q-raise:var(--glass-bg,rgba(255,255,255,.045));
   --q-raise2:var(--glass-bg-hi,rgba(255,255,255,.075));
   --q-line:var(--g-line-soft,rgba(255,255,255,.075));
@@ -20219,7 +20284,7 @@ html .qai-root .qai-panel{
   transition:opacity .22s var(--q-ease),transform .22s var(--q-ease),width .25s var(--q-ease);
 }
 html .qai-root .qai-head{border-bottom:1px solid var(--q-line);background:transparent}
-html .qai-root .qai-head::after{background:linear-gradient(90deg,transparent,var(--cx,#ff5500),var(--cx2,#ff9944),transparent)}
+html .qai-root .qai-head::after{background:linear-gradient(90deg,transparent,var(--cx,#ff7300),var(--cx2,#ff9944),transparent)}
 html[data-theme="glass"] .qai-root .qai-head::after{background:linear-gradient(90deg,transparent,var(--cx-btn,#0071e3),var(--cx2,#5aa9ff),transparent)}
 
 /* titles and micro-labels: Ember is uppercase and tracked like .tg-h / .mchip; Glass is plain semibold */
@@ -20239,7 +20304,7 @@ html .qai-root :is(.qai-iconbtn,.qai-btn.ghost,.qai-rowbtn,.qai-chip,.qai-sugg b
   font-family:var(--q-mono);transition:background .15s var(--q-ease),border-color .15s var(--q-ease),color .15s var(--q-ease),transform .1s;
 }
 html .qai-root :is(.qai-iconbtn,.qai-btn.ghost,.qai-rowbtn,.qai-chip,.qai-sugg button,.qai-opt,.qai-pbtn,.qai-mode,.qai-web,.qai-model):hover{
-  background:var(--q-raise2);border-color:var(--cx-40,rgba(255,85,0,.4));color:var(--q-ink);box-shadow:none;filter:none;
+  background:var(--q-raise2);border-color:var(--cx-40,rgba(255,115,0,.4));color:var(--q-ink);box-shadow:none;filter:none;
 }
 html .qai-root :is(.qai-iconbtn,.qai-web,.qai-mode,.qai-pbtn,.qai-opt,.qai-rowbtn,.qai-chip):is([aria-pressed="true"],.is-on,.is-picked,.active){
   border-color:transparent;color:#fff;background:var(--q-grad);box-shadow:var(--q-glow);
@@ -20257,7 +20322,7 @@ html .qai-root :is(.qai-box,.qai-inp,.qai-composer textarea,.qai-form input,.qai
   background:var(--q-well);border:1px solid var(--q-line2);border-radius:var(--r-ctl,10px);color:var(--q-ink);font-family:var(--q-prose);
 }
 html .qai-root :is(.qai-box:focus-within,.qai-inp:focus-within,.qai-form input:focus,.qai-card input:focus){
-  border-color:var(--cx,#ff5500);box-shadow:0 0 0 3px var(--cx-18,rgba(255,85,0,.18));outline:none;
+  border-color:var(--cx,#ff7300);box-shadow:0 0 0 3px var(--cx-18,rgba(255,115,0,.18));outline:none;
 }
 html .qai-root .qai-box textarea{background:transparent;border:0;box-shadow:none}
 html .qai-root ::placeholder{color:var(--q-ink3);opacity:1}
@@ -20276,25 +20341,25 @@ html .qai-root :is(.qai-card,.qai-key,.qai-prov,.qai-gitem,.qai-file){
 html .qai-root :is(.qai-tw,.qai-code,.qai-plot){border:1px solid var(--q-line);border-radius:var(--r-card,13px);background:var(--q-well)}
 html .qai-root :is(.qai-prose a,.qai-link){color:var(--cx2,#ff9944)}
 html[data-theme="glass"] .qai-root :is(.qai-prose a,.qai-link){color:var(--cx2,#5aa9ff)}
-html .qai-root .qai-prose :not(pre)>code{background:var(--cx-08,rgba(255,85,0,.08));border:1px solid var(--q-line);border-radius:6px;font-family:var(--mono,ui-monospace,monospace)}
-html .qai-root :is(.qai-seeing,.qai-chip){background:var(--cx-08,rgba(255,85,0,.08));border:1px solid var(--cx-18,rgba(255,85,0,.18));color:var(--q-ink2)}
+html .qai-root .qai-prose :not(pre)>code{background:var(--cx-08,rgba(255,115,0,.08));border:1px solid var(--q-line);border-radius:6px;font-family:var(--mono,ui-monospace,monospace)}
+html .qai-root :is(.qai-seeing,.qai-chip){background:var(--cx-08,rgba(255,115,0,.08));border:1px solid var(--cx-18,rgba(255,115,0,.18));color:var(--q-ink2)}
 html .qai-root .qai-hero,html .qai-root .qai-orb{background:var(--q-grad);box-shadow:var(--q-glow)}
 
 /* the round launcher: same gradient / solid-blue + glow as the active tool buttons */
 html .qai-root .qai-fab{
   background:var(--q-grad);color:#fff;border:1px solid rgba(255,255,255,.18);
-  box-shadow:0 8px 24px var(--cx-40,rgba(255,85,0,.4)),inset 0 1px 0 rgba(255,255,255,.18);
+  box-shadow:0 8px 24px var(--cx-40,rgba(255,115,0,.4)),inset 0 1px 0 rgba(255,255,255,.18);
 }
 html[data-theme="glass"] .qai-root .qai-fab{box-shadow:var(--glow,0 0 22px rgba(10,132,255,.55)),inset 0 1px 0 rgba(255,255,255,.2)}
 html .qai-root .qai-fab:hover{filter:brightness(1.1)}
 
 /* scrollbars, focus and selection exactly as the tool panels */
-html .qai-root *{scrollbar-width:thin;scrollbar-color:var(--cx-40,rgba(255,85,0,.4)) transparent}
+html .qai-root *{scrollbar-width:thin;scrollbar-color:var(--cx-40,rgba(255,115,0,.4)) transparent}
 html .qai-root ::-webkit-scrollbar{width:8px;height:8px}
 html .qai-root ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:6px}
-html .qai-root ::-webkit-scrollbar-thumb:hover{background:var(--cx-40,rgba(255,85,0,.4))}
+html .qai-root ::-webkit-scrollbar-thumb:hover{background:var(--cx-40,rgba(255,115,0,.4))}
 html .qai-root :focus-visible{outline:2px solid var(--cx2,#ff9944);outline-offset:2px}
-html .qai-root ::selection{background:var(--cx-40,rgba(255,85,0,.4))}
+html .qai-root ::selection{background:var(--cx-40,rgba(255,115,0,.4))}
 
 /* phones and tablets (the pages switch to a bottom dock at 900px): the chat opens as a sheet like the Elements / Tools sheets */
 @media (max-width:900px){
@@ -20340,7 +20405,7 @@ html .qai-root .qai-prov>.qai-glink{display:inline-flex;align-items:center;margi
 
 /* one card per provider (the row), a transparent button inside it */
 html .qai-root .qai-row{margin:0 0 8px;border:1px solid var(--q-line2);border-radius:var(--r-card,13px);background:var(--q-raise);overflow:hidden;transition:border-color .15s var(--q-ease),background .15s var(--q-ease)}
-html .qai-root .qai-row:has(.qai-rowbtn[aria-expanded="true"]){border-color:var(--cx-40,rgba(255,85,0,.4));background:var(--q-raise2)}
+html .qai-root .qai-row:has(.qai-rowbtn[aria-expanded="true"]){border-color:var(--cx-40,rgba(255,115,0,.4));background:var(--q-raise2)}
 html .qai-root .qai-rowbtn{width:100%;margin:0;padding:11px 14px;min-height:60px;gap:12px;border:0;border-radius:0;background:transparent;color:var(--q-ink);font-family:var(--q-prose)}
 html .qai-root .qai-rowbtn:hover,html .qai-root .qai-rowbtn:active{background:transparent;border:0;color:var(--q-ink)}
 html .qai-root .qai-rowbtn .qai-rname{color:var(--q-ink);font-size:1rem;font-weight:600;font-family:var(--q-prose);transition:color .15s}
@@ -20349,11 +20414,11 @@ html .qai-root .qai-rowbtn>span:nth-child(2){flex:1;min-width:0}
 html .qai-root .qai-rowbtn::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;margin-right:2px;border-right:2px solid var(--q-ink3);border-bottom:2px solid var(--q-ink3);transform:rotate(-45deg);transition:transform .2s var(--q-ease),border-color .15s}
 html .qai-root .qai-rowbtn:has(.qai-rbadge)::after{margin-left:10px}
 html .qai-root .qai-rowbtn[aria-expanded="true"]::after{transform:rotate(45deg);border-color:var(--q-acc)}
-html .qai-root .qai-rowbtn .qai-rbadge{margin-left:auto;font-family:var(--q-mono);font-size:.68rem;padding:2px 9px;color:var(--q-ink);background:var(--cx-18,rgba(255,85,0,.18));border:1px solid var(--cx-40,rgba(255,85,0,.4));border-radius:999px}
+html .qai-root .qai-rowbtn .qai-rbadge{margin-left:auto;font-family:var(--q-mono);font-size:.68rem;padding:2px 9px;color:var(--q-ink);background:var(--cx-18,rgba(255,115,0,.18));border:1px solid var(--cx-40,rgba(255,115,0,.4));border-radius:999px}
 html .qai-root .qai-rowbtn[aria-expanded="true"] .qai-rname{color:var(--q-acc)}
 /* hover only where a pointer exists, so a tap never leaves a row highlighted */
 @media (hover:hover){
-  html .qai-root .qai-row:hover{border-color:var(--cx-40,rgba(255,85,0,.4))}
+  html .qai-root .qai-row:hover{border-color:var(--cx-40,rgba(255,115,0,.4))}
   html .qai-root .qai-rowbtn:hover .qai-rname{color:var(--q-acc)}
 }
 @media (hover:none){
@@ -20374,10 +20439,10 @@ html .qai-root .qai-priv{margin-top:18px;padding:14px 2px 0;border-top:1px solid
 
 /* glass off (flat black + solid orange) */
 html[data-glass="off"] .qai-root .qai-row{background:#000;border-color:var(--q-acc)}
-html[data-glass="off"] .qai-root .qai-row:has(.qai-rowbtn[aria-expanded="true"]){background:#1a0800}
+html[data-glass="off"] .qai-root .qai-row:has(.qai-rowbtn[aria-expanded="true"]){background:#0d0d0e}
 html[data-glass="off"] .qai-root .qai-iconbtn:not([aria-pressed="true"]){color:#fff}
 html[data-glass="off"] .qai-root .qai-head .qai-iconbtn[aria-pressed="true"]{background:#000;color:var(--q-acc);border:2px solid var(--q-acc);box-shadow:none}
-html[data-glass="off"] .qai-root .qai-rowbtn .qai-rbadge{background:#1a0800;border-color:var(--q-acc)}
+html[data-glass="off"] .qai-root .qai-rowbtn .qai-rbadge{background:#0d0d0e;border-color:var(--q-acc)}
 /* API-key field: one outline (the wrapper), not a second box around the <input> */
 html .qai-root .qai-inp input{background:transparent;border:0;border-radius:0;box-shadow:none;outline:0}
 html .qai-root .qai-inp input:focus{border:0;box-shadow:none}
@@ -24369,7 +24434,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
       ctx.font = '15px sans-serif'; var tm = tBox ? plLab(ctx, tBox, 16) : null, pm = pBox ? plLab(ctx, pBox, 13) : null;
       var top = tm ? pad + tm.a + tm.d + 10 : pad, H = top + cv.clientHeight + (pm ? pm.a + pm.d + 12 : 0) + pad;
       out.width = Math.round((W + pad * 2) * dpr); out.height = Math.round(H * dpr); ctx.scale(dpr, dpr);
-      ctx.fillStyle = light ? '#ffffff' : '#120c08'; ctx.fillRect(0, 0, W + pad * 2, H);
+      ctx.fillStyle = light ? '#ffffff' : '#0e0e0f'; ctx.fillRect(0, 0, W + pad * 2, H);
       ctx.fillStyle = light ? '#1c1740' : '#ffffff';
       if (tm) plLabDraw(ctx, tBox, pad, pad + tm.a, 'left');
       ctx.drawImage(cv, pad, top, W, cv.clientHeight);
@@ -24899,7 +24964,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
       if (l.text) {
         var m = plLab(ctx, l.text, 12.5), w = m.w + 10, hh = m.a + m.d + 6, lx = px + 8, ly = py - 8 - hh;
         if (lx + w > bx.l + pw) lx = px - 8 - w; if (ly < bx.t) ly = py + 8;
-        ctx.globalAlpha = 0.86; ctx.fillStyle = col.light ? '#ffffff' : '#140d09'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly, w, hh, 5); else ctx.rect(lx, ly, w, hh); ctx.fill();
+        ctx.globalAlpha = 0.86; ctx.fillStyle = col.light ? '#ffffff' : '#101011'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx, ly, w, hh, 5); else ctx.rect(lx, ly, w, hh); ctx.fill();
         ctx.globalAlpha = 1; ctx.strokeStyle = plRGBA(l.color, 0.6); ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = col.ink; plLabDraw(ctx, l.text, lx + 5, ly + 3 + m.a, 'left');
       }
@@ -27087,7 +27152,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     '.qp-row .qp-a:hover{color:var(--q-ink);border-color:rgba(var(--q-acc-rgb),.6);background:rgba(var(--q-acc-rgb),.14)}' +
     '.qp-row .qp-a:active,.qp-row .qp-a.on,.qp-row .qp-a.ok{color:var(--q-acc);border-color:var(--q-acc);background:rgba(var(--q-acc-rgb),.2)}' +
     'html:not([data-glass="off"]) .qp-row .qp-i,.qp-row .qp-a.ok .qp-i{color:var(--q-acc)}' +
-    'html[data-glass="off"] .qp-row .qp-a{background:transparent;border-color:var(--q-acc)}html[data-glass="off"] .qp-row .qp-a:hover{background:#1a0800}' +
+    'html[data-glass="off"] .qp-row .qp-a{background:transparent;border-color:var(--q-acc)}html[data-glass="off"] .qp-row .qp-a:hover{background:#0d0d0e}' +
     'html[data-lux="on"] .qp-row .qp-a{border-color:transparent;background:var(--q-raise)}html[data-lux="on"] .qp-row .qp-i{color:var(--q-ink2)}html[data-lux="on"] .qp-row .qp-a:is(:hover,:active,.on,.ok) .qp-i{color:var(--q-acc)}' +
     /* glass: duotone, soft accent fill */
     'html:not([data-glass="off"]) .qp-i .f{fill:rgba(var(--q-acc-rgb),.3)}' +
@@ -27333,7 +27398,7 @@ html:root #pg-body .pg-reset-all{display:flex;flex-direction:column;align-items:
   background:#1c1c1f;border:1px solid var(--g-line);border-bottom:0;box-shadow:0 -14px 48px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);
   color:var(--hi);font-family:var(--prose,var(--sf,system-ui));outline:none;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
 .qacp.open .qacp-sheet{transform:none}
-html[data-theme="ember"] .qacp-sheet{background:#170e09}
+html[data-theme="ember"] .qacp-sheet{background:#111112}
 .qacp [hidden]{display:none!important}
 .qacp.drag .qacp-sheet{transition:none}
 @media(min-width:901px){
@@ -27735,13 +27800,14 @@ html body .cbtn[aria-pressed="true"]{background:var(--cx-btn,var(--cx))!importan
    Nothing here adds features; it only unifies colour, glow, spacing and rhythm. */
 :root{--qa-g1:#3d8bff;--qa-g2:#ff3fb4;--qa-glow:rgba(150,110,255,.55);--qa-glow2:rgba(255,63,180,.35)}
 html[data-theme="glass"].antimatter{--qa-g1:#b45bff;--qa-g2:#ff2fa8;--qa-glow:rgba(230,80,255,.55);--qa-glow2:rgba(255,47,168,.35)}
-html[data-theme="ember"]{--qa-g1:#ff5a00;--qa-g2:#ffc04d;--qa-glow:rgba(255,110,20,.85);--qa-glow2:rgba(255,160,40,.45)}
+html[data-theme="ember"]{--qa-g1:#ff7300;--qa-g2:#ffc04d;--qa-glow:rgba(255,110,20,.85);--qa-glow2:rgba(255,160,40,.45)}
 
 /* charts: neon line glow (SVG charts mark their main curve with .qa-neon) */
-.qa-neon{filter:drop-shadow(0 0 2.5px var(--qa-glow))}
-html[data-theme="ember"] .qa-neon{filter:drop-shadow(0 0 3px var(--qa-glow)) drop-shadow(0 0 8px var(--qa-glow2))}
+/* Chart glow is drawn as a soft wider stroke under each curve, never as a CSS filter: drop-shadow on a large SVG
+   makes mobile GPUs allocate a huge offscreen layer and some Android devices paint garbage (striped noise) instead. */
+.qa-neon{filter:none}
 .lab-fig,.at-fig{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.035),transparent 70%),rgba(0,0,0,.24)!important}
-html[data-theme="ember"] .lab-fig,html[data-theme="ember"] .at-fig{box-shadow:inset 0 0 0 1px rgba(255,110,20,.12),inset 0 0 24px rgba(255,90,0,.05)}
+html[data-theme="ember"] .lab-fig,html[data-theme="ember"] .at-fig{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);border-color:rgba(255,255,255,.09)!important}
 
 /* Ember: neon orange on the things that are "on" or primary */
 html[data-theme="ember"] :is(.at-chip.on,.chip.on,.qa-c.on,.qa-p.on,.dn-chip.on,.lab-btn.pri,.btn-p,.nav-cta,.cbtn.on,.rc-go){box-shadow:0 0 0 1px rgba(255,140,40,.55),0 0 16px rgba(255,100,10,.45),0 0 34px rgba(255,90,0,.18)!important}
@@ -27753,10 +27819,310 @@ html[data-theme="ember"] :is(.lab-q b,.lab-row>b,.dstat b){text-shadow:0 0 12px 
 /* Glass: the primary accent picks up the chart gradient as a hairline so plots and controls read as one family */
 html[data-theme="glass"] :is(.at-chip.on,.lab-nav .at-chip.on){box-shadow:0 0 0 1px rgba(255,63,180,.18),0 4px 14px rgba(61,139,255,.28)}
 
+/* Ember = neon orange on ash + black. Frosted surfaces must not pull colour out of the warm 3D scene behind them
+   (high blur saturation turned the orange/pink cloud into a muddy brown), so Ember glass is desaturated, neutral ash. */
+html:not([data-theme="glass"]){--glass-blur:blur(18px) saturate(70%);--g-blur:blur(28px) saturate(70%);
+  --g-surface:linear-gradient(165deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.022) 42%,rgba(255,255,255,.012) 100%),rgba(17,17,18,.66);
+  --g-surface-solid:rgba(15,15,16,.95);--glass-border:rgba(255,255,255,.11);--border:rgba(255,255,255,.10)}
+html:not([data-theme="glass"]) :is(#toolbar,#left-panel,#dock,nav,.toolbar-toggle,#qalic>div){-webkit-backdrop-filter:blur(24px) saturate(70%)!important;backdrop-filter:blur(24px) saturate(70%)!important}
+html:not([data-theme="glass"]) :is(.etile,.mtile){background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#121213;border-color:rgba(255,255,255,.09)}
+html:not([data-theme="glass"]) .etile::before{inset:auto 8px 4px 8px;height:2px;border-radius:2px;opacity:.9}
+html:not([data-theme="glass"]) :is(.etile,.mtile):hover{border-color:rgba(255,140,30,.55);box-shadow:0 0 12px rgba(255,115,0,.18)}
+html:not([data-theme="glass"]) :is(.etile,.mtile).active{background:linear-gradient(160deg,rgba(255,122,0,.34),rgba(255,122,0,.10)),#141210;border-color:#ff8a1f;box-shadow:0 0 0 1px rgba(255,140,40,.5),0 0 16px rgba(255,115,0,.4)}
+html:not([data-theme="glass"]) :is(.etile,.mtile).active::before{opacity:0}
+
+/* ---- Ember, second pass: one neon-on-ash language ----
+   1) faint orange washes over black read as brown, so the faint wash token becomes ash;
+   2) every on / selected / pressed control shares one look: ash surface, neon-orange edge + glow, bright text. */
+html:not([data-theme="glass"]):not(.antimatter){--cx-08:rgba(255,255,255,.045);--border:rgba(255,255,255,.10);--glass-bg:rgba(255,255,255,.04)}
+html:not([data-theme="glass"]):not(.antimatter) :is(.vbtn,.btn-s,.mini-btn){background:rgba(255,255,255,.04)}
+html:not([data-theme="glass"]):not(.antimatter) :is(.dk.on,.tbtn.on,.el.sel,
+  #jump-menu .jm-list a[aria-current="location"],.nav-menu[aria-expanded="true"],#toolbar .tbtn.ctrl-head[aria-expanded="true"],.ai-chip:hover){
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03)),#141415!important;
+  box-shadow:inset 0 0 0 1px rgba(255,140,30,.8),0 0 14px rgba(255,115,0,.28),0 0 30px rgba(255,115,0,.10)!important;color:#fff!important;border-color:transparent!important}
+html:not([data-theme="glass"]):not(.antimatter) :is(.callout,.bridge,.addr,.dnote,.dhead,#data-content .dnote.exc){background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),#0d0d0e}
+html:not([data-theme="glass"]):not(.antimatter) :is(.callout){border-color:rgba(255,255,255,.11);box-shadow:inset 3px 0 0 #ff7300,inset 4px 0 14px -6px rgba(255,115,0,.6)}
+html:not([data-theme="glass"]):not(.antimatter) .bridge{border-left-color:#ff7300;box-shadow:inset 3px 0 10px -6px rgba(255,115,0,.7)}
+html:not([data-theme="glass"]):not(.antimatter) :is(.sci-mono,.kbd,.ai-chip,.rc-ico,.em-val,.ar-pill){background:#151516}
+html:not([data-theme="glass"]):not(.antimatter) :is(.etile.active,.mtile.active){color:#fff}
+
+/* ---- Ember typography: Space Grotesk (display / values) · Inter (reading + UI text) · JetBrains Mono (labels, numbers, code) ---- */
+html:not([data-theme="glass"]){--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+html:not([data-theme="glass"]) body{font-family:var(--body);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html:not([data-theme="glass"]) :is(p,li,dd,blockquote,.lab-sub,.at-sub,.dnote,.dsub,.td,details.lab-how>summary,.lab-how p,.qai-prose){font-family:var(--body)!important;letter-spacing:0!important}
+html:not([data-theme="glass"]) :is(p,li,dd){line-height:1.7}
+html:not([data-theme="glass"]) :is(h1,h2,h3,h4,.tl,.lab-hn,.dhead,.sci-name){font-family:'Space Grotesk',var(--body);letter-spacing:.01em}
+html:not([data-theme="glass"]) :is(code,pre,kbd,.kbd){font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* ---- Ember: orange-filled icon boxes (tool on / tapped) keep their fill, but the fill is a deeper orange
+   so a white icon reads clearly on it (the amber end of the gradient washed white icons out). ---- */
+html:not([data-theme="glass"]):not(.antimatter) :is(.tbtn.on,#toolbar .tbtn.flash,#toolbar .tbtn.act:active) .ti{background:linear-gradient(145deg,#ff7a00,#e05800)!important;color:#fff!important}
+html:not([data-theme="glass"]):not(.antimatter) :is(.tbtn.on,#toolbar .tbtn.flash,#toolbar .tbtn.act:active) .ti :is(svg,use){color:#fff!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
+html:not([data-theme="glass"]):not(.antimatter) :is(.tbtn.on,#toolbar .tbtn.flash,#toolbar .tbtn.act:active) svg.ti{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
+html:not([data-theme="glass"]):not(.antimatter) .cbtn:is(.flash,.rst:active){background:linear-gradient(135deg,#ff7a00,#e05800)!important;color:#fff!important}
+
+
+/* Ember: every selected chip / segment / option looks the same as the lab chips: solid neon orange, white text.
+   (A thin ring alone was too weak to tell what is selected.) */
+html:not([data-theme="glass"]):not(.antimatter) :is(.orb-chip.active,.chips-row .active,.exchip.on,.exchip[aria-pressed="true"],.cbtn.on,.vbtn.on,.ph-m.on,.hy-btn[aria-pressed="true"],.pa-chip[aria-pressed=true],.ar-fmt.on,.seg button.on,.em-seg .on,[role=radio][aria-checked="true"],[role=tab][aria-selected="true"]:not(.ptab)){
+  background:linear-gradient(145deg,#ff7a00,#e05800)!important;color:#fff!important;border-color:transparent!important;
+  box-shadow:0 0 0 1px rgba(255,150,50,.55),0 3px 14px rgba(255,115,0,.4)!important;text-shadow:none!important}
+html:not([data-theme="glass"]):not(.antimatter) :is(.exchip.on,.cbtn.on,.vbtn.on,.ph-m.on,.hy-btn[aria-pressed="true"],.pa-chip[aria-pressed=true]) :is(svg,i,small,span,b,sub,sup){color:#fff!important}
+
+/* ---- Quantum paths (Ember): play button, export buttons and value boxes on brand ---- */
+html:not([data-theme="glass"]):not(.antimatter) #pa-transport .pa-ic{background:linear-gradient(145deg,#ff7a00,#e05800);border:0;color:#fff;box-shadow:0 0 0 1px rgba(255,150,50,.5),0 3px 14px rgba(255,115,0,.4)}
+html:not([data-theme="glass"]):not(.antimatter) #pa-transport .pa-ic svg{color:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))}
+html:not([data-theme="glass"]):not(.antimatter) #pa-panel .btn.pa-fmt{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#141415;border-color:rgba(255,255,255,.1);color:var(--hi)}
+html:not([data-theme="glass"]):not(.antimatter) #pa-panel .btn.pa-fmt[data-f="pdf"]{background:linear-gradient(145deg,#ff7a00,#e05800);border-color:transparent;color:#fff;box-shadow:0 3px 14px rgba(255,115,0,.35)}
+html:not([data-theme="glass"]):not(.antimatter) #pa-panel .btn.pa-fmt[data-f="pdf"] svg{color:#fff}
+html:not([data-theme="glass"]):not(.antimatter) #pa-panel .btn:not(.pa-fmt){background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.12);color:#ffa040}
+#pa-panel .ctl input[type=number]{width:max(74px,calc(7ch + 18px))}
+
+/* ---- Ember purge of muddy orange ----
+   Faint orange over black composites to brown. In Ember: lines/borders use a bright, near-opaque orange; tinted fills are ash;
+   decorative orange washes are removed. */
+html:not([data-theme="glass"]):not(.antimatter){--cx-40:rgba(255,128,24,.72);--cx-18:rgba(255,255,255,.07)}
+html:not([data-theme="glass"]):not(.antimatter) .ver-pill{border-color:#ff7a00;color:#ff9a2e;background:rgba(255,255,255,.03)}
+html:not([data-theme="glass"]):not(.antimatter) #jump-menu{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 40%),#101011!important}
+html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-launch a{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#151516;border-color:rgba(255,255,255,.11)}
+html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-launch a:first-child{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03)),#161617;border-color:#ff7a00;box-shadow:0 0 18px rgba(255,115,0,.22),inset 0 0 0 1px rgba(255,140,40,.25)}
+html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic{background:linear-gradient(145deg,#ff7a00,#e05800);color:#fff}
+html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic svg{color:#fff}
+html:not([data-theme="glass"]):not(.antimatter) #cta::before,html:not([data-theme="glass"]):not(.antimatter) .bigyears::before,html:not([data-theme="glass"]):not(.antimatter) #quotes-wrap::after{background:none!important}
+html:not([data-theme="glass"]):not(.antimatter) :is(.vcard canvas,.vcard svg.vsvg,#v-helix,#v-nd,#v-tube,#v-wave){background:rgba(255,255,255,.025)!important}
+html:not([data-theme="glass"]):not(.antimatter) .pv-mark.pv-logo{background:rgba(255,255,255,.04)!important;border-color:#ff7a00!important;color:#ff9a2e}
+html:not([data-theme="glass"]):not(.antimatter) .ai-msg.u{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04)),#161617}
+html:not([data-theme="glass"]):not(.antimatter) .tl-card{border-color:rgba(255,255,255,.11)}
+html:not([data-theme="glass"]):not(.antimatter) .tl.now .tl-card{border-color:#ff7a00;box-shadow:0 0 16px rgba(255,115,0,.2)}
+html:not([data-theme="glass"]):not(.antimatter) :is(.etile,.mtile).active{background:linear-gradient(145deg,#ff7a00,#e05800)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,150,50,.5),0 3px 14px rgba(255,115,0,.4)!important}
+html:not([data-theme="glass"]):not(.antimatter) :is(.etile,.mtile).active :is(.z,.s){color:#fff!important}
+html:not([data-theme="glass"]):not(.antimatter) .nav-link-btn:not(.nav-cta){background:rgba(255,255,255,.04)}
+html:not([data-theme="glass"]):not(.antimatter) .st>td{background:rgba(255,255,255,.06)!important}
+html:not([data-theme="glass"]):not(.antimatter) .lab-tag.e{background:rgba(255,255,255,.05)!important;box-shadow:inset 0 0 0 1px rgba(255,179,64,.8)!important;color:#ffc24d!important}
+html:not([data-theme="glass"]):not(.antimatter) .tl::before{background:#1a1a1b;border-color:#ff7a00}
+html:not([data-theme="glass"]):not(.antimatter) .tl.on::before{background:#ff7a00;border-color:#ffa040}
+
+/* ===== Antimatter (Ember and Glass): glowing pink, never muddy =====
+   Same rule as Ember: faint pink over black reads maroon, so lines are bright near-opaque pink, tinted fills are ash,
+   every selected thing is solid glowing pink with white text, and no orange is left over from Ember. */
+html.antimatter[data-theme]{--qa-g1:#b45bff;--qa-g2:#ff2fa8;--qa-glow:rgba(230,80,255,.55);--qa-glow2:rgba(255,47,168,.35);
+  --cx-08:rgba(255,255,255,.05);--cx-18:rgba(255,255,255,.075);--cx-40:rgba(255,80,190,.78);--border:rgba(255,255,255,.10)}
+html.antimatter[data-theme] :is(.at-chip.on,.qa-c.on,.qa-p.on,.chip.on,.dn-chip.on,.lab-btn.pri,.exchip.on,.exchip[aria-pressed="true"],.cbtn.on,.vbtn.on,.ph-m.on,.hy-btn[aria-pressed="true"],
+  .pa-chip[aria-pressed=true],.ar-fmt.on,.seg button.on,.em-seg .on,[role=radio][aria-checked="true"],.etile.active,.mtile.active,.bk-b.pri,.btn-p,.nav-cta,.nav-link-btn.nav-cta,
+  #pa-seg button[aria-selected=true],#pa-panel .mini button[aria-pressed=true],#pa-panel .pchips button[aria-pressed=true],#pa-hud .pa-fab button[aria-pressed=true]){
+  background:linear-gradient(145deg,#ff3fb4,#c81e86)!important;color:#fff!important;border-color:transparent!important;
+  box-shadow:0 0 0 1px rgba(255,110,200,.55),0 3px 14px rgba(255,47,168,.45)!important;text-shadow:none!important}
+html.antimatter[data-theme] :is(.etile,.mtile).active :is(.z,.s,.n){color:#fff!important}
+html.antimatter[data-theme] :is(.etile,.mtile):not(.active){background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#121213}
+html.antimatter[data-theme] :is(.dk.on,.tbtn.on,.el.sel,#jump-menu .jm-list a[aria-current="location"],.nav-menu[aria-expanded="true"],#toolbar .tbtn.ctrl-head[aria-expanded="true"]){
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03)),#141415!important;border-color:transparent!important;
+  box-shadow:inset 0 0 0 1px rgba(255,90,195,.85),0 0 14px rgba(255,47,168,.3),0 0 30px rgba(255,47,168,.10)!important;color:#fff!important}
+html.antimatter[data-theme] :is(.tbtn.on,#toolbar .tbtn.flash,#toolbar .tbtn.act:active) .ti{background:linear-gradient(145deg,#ff3fb4,#c81e86)!important;color:#fff!important;border-color:transparent!important}
+html.antimatter[data-theme] :is(.tbtn.on,#toolbar .tbtn.flash,#toolbar .tbtn.act:active) .ti :is(svg,use){color:#fff!important}
+html.antimatter[data-theme] #toolbar-toggle svg.ti{background:rgba(255,255,255,.06)!important;border-color:rgba(255,90,195,.8)!important;color:#ff7ad0!important}
+html.antimatter[data-theme] #pa-transport .pa-ic,html.antimatter[data-theme] #pa-panel .btn.pa-fmt[data-f="pdf"]{background:linear-gradient(145deg,#ff3fb4,#c81e86)!important;border:0!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,110,200,.5),0 3px 14px rgba(255,47,168,.4)!important}
+html.antimatter[data-theme] #pa-transport .pa-ic svg,html.antimatter[data-theme] #pa-panel .btn.pa-fmt[data-f="pdf"] svg{color:#fff!important}
+html.antimatter[data-theme] #pa-panel .btn:not(.pa-fmt){background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.12)!important;color:#ff7ad0!important}
+html.antimatter[data-theme] #pa-panel .btn.pa-fmt:not([data-f="pdf"]){background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#141415!important;border-color:rgba(255,255,255,.1)!important}
+html.antimatter[data-theme] #pa-panel .pa-fmt svg{color:#ff7ad0}
+html.antimatter[data-theme] .ar-switch{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.12)!important}
+html.antimatter[data-theme] .ar-switch[aria-checked="true"]{box-shadow:inset 0 0 0 1px rgba(255,90,195,.8)!important}
+html.antimatter[data-theme] .ar-pill{background:rgba(255,255,255,.05)!important;border-color:rgba(255,90,195,.7)!important}
+html.antimatter[data-theme] :is(.dhead,.dnote,.ddet>summary.dsect,.lab-sub,.lab-eq,.lab-dm,#lab-xd,#lab-msd,#lab-req){background-color:transparent}
+html.antimatter[data-theme] :is(.dhead,.dnote,.ddet>summary.dsect){background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),#0e0e0f!important}
+html.antimatter[data-theme] :is(#lab-xd,#lab-msd,#lab-req,.lab-dm){background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.11)!important}
+html.antimatter[data-theme] .dtitle{border-color:#ff3fb4!important}
+html.antimatter[data-theme] :is(.chip>b.ob,.bk-t>b){color:#ff7ad0!important}
+html.antimatter[data-theme] .nav-link-btn:not(.nav-cta){background:rgba(255,255,255,.04)!important}
+html.antimatter[data-theme] .lab-tag.e{background:rgba(255,255,255,.05)!important;box-shadow:inset 0 0 0 1px rgba(255,179,64,.8)!important}
+html.antimatter[data-theme] .ver-pill{border-color:#ff3fb4!important;color:#ff7ad0!important;background:rgba(255,255,255,.03)!important}
+html.antimatter[data-theme] .lab-fig,html.antimatter[data-theme] .at-fig{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+
+html.antimatter[data-theme] #true-info .ti-bar.ti-n{border-color:rgba(255,90,195,.8)!important}
+html.antimatter[data-theme] :is(#toolbar-toggle,.toolbar-toggle){background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#141415!important}
+/* ---- Report status card (#qa-wait) + in-panel progress card: on brand in every theme ---- */
+html[data-theme] #qa-wait#qa-wait{font-family:var(--body,var(--sf,system-ui,-apple-system,"Segoe UI",sans-serif))}
+html[data-theme] #qa-wait#qa-wait kbd{font-family:inherit}
+html:not([data-theme="glass"]) #qa-wait#qa-wait h2{font-family:'Space Grotesk',var(--body,system-ui);letter-spacing:.01em}
+html:not([data-theme="glass"]):not(.antimatter) #qa-wait#qa-wait{--qw-a1:#ffd6a8;--qw-a2:#ffa040;--qw-a3:#ff7300;--qw-a4:#ffb366;--qw-eye:#ff8a1f;--qw-focus:#ff8a1f;
+  --qw-timeb:#ffb366;--qw-ring:rgba(255,115,0,.45);--qw-bd:rgba(255,255,255,.11);--qw-glow:rgba(255,115,0,.16);
+  --qw-c1:rgba(24,24,25,.96);--qw-c2:rgba(12,12,13,.97);--qw-b1:rgba(28,28,29,.55);--qw-b2:rgba(4,4,5,.84)}
+html.antimatter[data-theme] #qa-wait#qa-wait{--qw-a1:#ffc2e6;--qw-a2:#ff5ec4;--qw-a3:#ff2fa8;--qw-a4:#d07bff;--qw-eye:#ff7ad0;--qw-focus:#ff7ad0;
+  --qw-ink:#f5f5f7;--qw-sub:#c9c9ce;--qw-l2:#b4b4ba;--qw-meta:#9c9ca3;--qw-dim:#86868c;--qw-time:#9c9ca3;--qw-timeb:#ff9ad8;--qw-tip:#86868c;
+  --qw-ring:rgba(255,47,168,.45);--qw-bd:rgba(255,255,255,.11);--qw-glow:rgba(255,47,168,.18);
+  --qw-c1:rgba(24,24,25,.96);--qw-c2:rgba(12,12,13,.97);--qw-b1:rgba(28,28,29,.55);--qw-b2:rgba(4,4,5,.84)}
+html:not([data-theme="glass"]) #qa-wait#qa-wait{-webkit-backdrop-filter:blur(16px) saturate(.6);backdrop-filter:blur(16px) saturate(.6)}
+html:not([data-theme="glass"]) #qa-wait .qw-eye{letter-spacing:.14em}
+@media (max-width:520px){
+  #qa-wait[data-s="confirm"] .qw-foot{flex-wrap:wrap;row-gap:10px}
+  #qa-wait[data-s="confirm"] .qw-ask{flex:1 0 100%;line-height:1.4}
+  #qa-wait[data-s="confirm"] .qw-btns{flex:1 0 100%;justify-content:flex-end}
+  #qa-wait[data-s="confirm"] .qw-btns button{flex:1;justify-content:center}}
+html:root #toolbar #atom-report .ar-prog[data-state="done"]{border-color:rgba(48,209,88,.55)!important}
+html:root #toolbar #atom-report .ar-prog[data-state="error"]{border-color:rgba(255,93,108,.6)!important}
+
+html.antimatter[data-theme] #atom-report .ar-prog:not([data-state="done"]):not([data-state="error"]){--ap:#ff5ec4}
+html.antimatter[data-theme] #atom-report .ar-prog .ar-p-bar>i{background:linear-gradient(90deg,#ff2fa8,#ff9ad8)}
+html.antimatter[data-theme] #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
+html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog .ar-p-bar>i{background:linear-gradient(90deg,#ff7300,#ffb366)}
+html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
 /* rhythm: consistent spacing inside data cards */
 #data-content .at-card{padding:16px 14px 14px}
 .at-sub,.lab-sub{line-height:1.6}
 .dgrid{gap:10px}
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="qa-pdf-fonts">
+/* PDF reports and exported plots are drawn on canvas: make sure every Ember font weight they use is loaded first. */
+(function(){function go(){if(!document.fonts||!document.fonts.load)return;['400','500','600','700'].forEach(function(w){document.fonts.load(w+' 12px "Inter"').catch(function(){})});
+['500','700'].forEach(function(w){document.fonts.load(w+' 12px "Space Grotesk"').catch(function(){})});document.fonts.load('400 11px "JetBrains Mono"').catch(function(){})}
+if(document.readyState==='complete')setTimeout(go,1500);else addEventListener('load',function(){setTimeout(go,1500)});})();
+</script>
+<script id="qa-pa-presets">
+/* Quantum paths: show which preset is active. Tapping a preset marks it; changing any setting by hand clears the mark
+   (the values no longer match a preset); "Reset all" marks Default again. */
+(function(){
+  function chips(root){return root?[].slice.call(root.querySelectorAll('.presets .pa-chip')):[]}
+  function mark(btn){var box=btn&&btn.closest('.presets');if(!box)return;[].forEach.call(box.querySelectorAll('.pa-chip'),function(b){b.setAttribute('aria-pressed',b===btn?'true':'false')})}
+  function clear(panel){[].forEach.call(panel.querySelectorAll('.presets .pa-chip'),function(b){b.setAttribute('aria-pressed','false')})}
+  function init(){var panel=document.getElementById('pa-panel');if(!panel){return setTimeout(init,800)}
+    [].forEach.call(panel.querySelectorAll('.presets'),function(box){var f=box.querySelector('.pa-chip');if(f&&!box.querySelector('[aria-pressed="true"]'))mark(f)});
+    panel.addEventListener('click',function(e){var p=e.target.closest('.presets .pa-chip');if(p){mark(p);return}
+      if(e.target.closest('#pa-bReset')){[].forEach.call(panel.querySelectorAll('.presets'),function(box){mark(box.querySelector('.pa-chip'))});return}
+      if(e.target.closest('.sw,.mini button,.pchips button,.rs,#pa-bNew'))clear(panel)});
+    panel.addEventListener('input',function(e){if(e.target.closest('#pa-transport'))return;if(e.isTrusted)clear(panel)});
+    new MutationObserver(function(){[].forEach.call(panel.querySelectorAll('.presets'),function(box){var f=box.querySelector('.pa-chip');if(f&&!box.querySelector('[aria-pressed]'))mark(f)})}).observe(panel,{childList:true,subtree:true});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<style id="qa-qb2">
+/* ===== Big Bang clock card: friendly, readable, on brand ===== */
+#qb.qb{max-width:560px;padding:12px 14px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(10,10,12,.84);
+  border:1px solid rgba(255,255,255,.11);box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);-webkit-backdrop-filter:blur(14px) saturate(.8);backdrop-filter:blur(14px) saturate(.8);
+  font-family:var(--body,var(--sf,system-ui,-apple-system,sans-serif));position:relative;overflow:hidden}
+#qb.qb::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,transparent,var(--cx,#5aa9ff),transparent);opacity:.9}
+#qb .qb-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#qb .qb-k{display:inline-flex;align-items:center;gap:7px;font:700 .74rem/1.2 var(--display,inherit);letter-spacing:.04em;color:var(--cx2,#fff)}
+#qb .qb-k svg{width:15px;height:15px;color:var(--cx,#5aa9ff)}
+#qb .qb-hr{display:flex;align-items:center;gap:6px}
+#qb .qb-close{all:unset;box-sizing:border-box;pointer-events:auto;cursor:pointer;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--mid,#c9c9ce);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+#qb .qb-close:hover{color:#fff;background:rgba(255,255,255,.12)}
+#qb .qb-close:focus-visible{outline:2px solid var(--cx2,#fff);outline-offset:2px}
+#qb .qb-close svg{width:11px;height:11px}
+#qb .qb-st{font-size:.6rem;font-weight:600;padding:3px 9px;border-radius:999px;color:#fff;background:linear-gradient(145deg,var(--cx,#5aa9ff),color-mix(in srgb,var(--cx,#5aa9ff) 75%,#000));white-space:nowrap}
+#qb .qb-st.off{background:rgba(255,255,255,.08);color:var(--mid,#c9c9ce);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#qb .qb-lead{margin:8px 0 10px;font-size:.78rem;line-height:1.55;color:var(--hi,#f2f2f5)}
+#qb .qb-lead b{color:var(--cx2,#fff);font-weight:650}
+#qb .qb-tiles{gap:8px}
+#qb .qb-tiles .qb-s{padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);gap:3px}
+#qb .qb-s i{font-size:.6rem;letter-spacing:.01em;line-height:1.3;white-space:normal;color:var(--mid,#a5a5ad)}
+#qb .qb-s b{font-family:var(--display,var(--mono,monospace));font-size:.9rem;font-weight:700;color:var(--cx3,#fff);white-space:nowrap}
+#qb .qb-s small{display:block;margin-top:3px;font-size:.62rem;line-height:1.45;color:var(--mid,#a5a5ad)}
+#qb .qb-x{all:unset;box-sizing:border-box;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;min-height:36px;padding:0 12px;border-radius:11px;
+  font-size:.72rem;font-weight:600;color:var(--cx2,#fff);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#qb .qb-x:hover{background:rgba(255,255,255,.09)}
+#qb .qb-x:focus-visible{outline:2px solid var(--cx2,#fff);outline-offset:2px}
+#qb .qb-x svg{width:12px;height:12px;transition:transform .25s}
+#qb.open .qb-x svg{transform:rotate(180deg)}
+#qb.open .qb-more{display:block;margin-top:10px;max-height:min(54vh,520px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;padding-right:2px;scrollbar-width:thin}
+#qb .qb-ex{padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+#qb .qb-ex h4{margin:0 0 8px;font:700 .76rem/1.3 var(--display,inherit);color:var(--hi,#fff)}
+#qb .qb-ex ol{margin:0;padding:0;list-style:none;counter-reset:qb;display:grid;gap:9px}
+#qb .qb-ex li{counter-increment:qb;position:relative;padding-left:28px;font-size:.72rem;line-height:1.6;color:var(--mid,#c4c4ca)}
+#qb .qb-ex li::before{content:counter(qb);position:absolute;left:0;top:1px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:700 .62rem/1 var(--display,inherit);color:#fff;background:linear-gradient(145deg,var(--cx,#5aa9ff),color-mix(in srgb,var(--cx,#5aa9ff) 75%,#000))}
+#qb .qb-ex li b{color:var(--hi,#fff)}
+#qb .qb-note{margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:.7rem;line-height:1.6;color:var(--mid,#c4c4ca)}
+#qb .qb-note b{color:var(--cx2,#fff)}
+#qb .qb-note em{font-style:normal;color:var(--hi,#fff);font-weight:600}
+#qb .qb-r2{margin-top:10px;padding-top:0;border-top:0;gap:8px}
+#qb .qb-r2 .qb-s{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+#qb .qb-bar{height:5px;margin-top:5px;background:rgba(255,255,255,.09)}
+#qb .qb-bar span{background:linear-gradient(90deg,var(--cx,#5aa9ff),var(--cx2,#9cf))}
+#qb .qb-plot{margin-top:10px;padding:10px 10px 8px;border-radius:12px;background:rgba(0,0,0,.3);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+#qb .qb-ph{align-items:flex-start}
+#qb .qb-pt{display:flex;flex-direction:column;gap:3px;min-width:0}
+#qb .qb-pt b{font-size:.7rem;color:var(--hi,#fff);font-weight:650;letter-spacing:0}
+#qb .qb-pt small{font-size:.62rem;line-height:1.45;color:var(--mid,#a5a5ad);letter-spacing:0}
+#qb .qb-ch button{min-height:26px;padding:4px 9px}
+#qb .qb-ch button.on{background:linear-gradient(145deg,var(--cx,#5aa9ff),color-mix(in srgb,var(--cx,#5aa9ff) 75%,#000));border-color:transparent;color:#fff}
+#qb .qb-leg{gap:6px 14px;margin-top:6px;font-size:.64rem}
+#qb .qb-lm{margin-top:10px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);font-size:.7rem;line-height:1.6}
+#qb .qb-lm p{margin:5px 0 0}
+#qb .qb-lmh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#qb .qb-lmh b{color:var(--cx2,#fff);font-size:.74rem;letter-spacing:.01em}
+#qb .qb-tag{margin:0;padding:2px 8px;border-radius:999px;font-size:.58rem;background:linear-gradient(145deg,var(--cx,#5aa9ff),color-mix(in srgb,var(--cx,#5aa9ff) 75%,#000));color:#fff}
+#qb .qb-nx{display:block;margin-top:7px;font-size:.66rem;opacity:1;color:var(--mid,#a5a5ad)}
+#qb .qb-next{display:block;margin-top:3px;color:var(--hi,#e8e8ec)}
+#qb .qb-next b{color:var(--cx2,#fff)}
+@media (max-width:700px){
+  #qb.qb{padding:10px 11px;border-radius:14px}
+  #qb .qb-lead{font-size:.72rem;margin:6px 0 8px}
+  #qb .qb-tiles{gap:6px}
+  #qb .qb-tiles .qb-s{padding:7px 8px}
+  #qb .qb-s i{font-size:.54rem}
+  #qb .qb-s b{font-size:clamp(.66rem,3.3vw,.78rem)}
+  #qb .qb-tiles .qb-s{min-width:0}
+  #qb .qb-r2{flex-direction:column}
+  #qb.open .qb-more{max-height:min(34vh,calc(100vh - 520px));min-height:150px}}
+</style>
+<script id="qa-ladder-spread">
+/* Scale ruler: labels in the same row (above / below the track) must never run into each other or off the ends.
+   Each label keeps its tick; only the text is nudged sideways, just enough, and the row is re-laid on every resize. */
+(function(){
+  const GAP = 6;
+  function lay(){
+    const lad = document.getElementById('sh-ladder'); if(!lad || !lad.offsetWidth) return;
+    const box = lad.getBoundingClientRect();
+    ['up','dn'].forEach(row=>{
+      const items = [...lad.querySelectorAll('.sh-tick.' + row + ' > span')].map(s=>{ s.style.marginLeft = '0px'; return s; })
+        .map(s=>({ s, r:s.getBoundingClientRect() })).filter(o=>o.r.width).sort((a,b)=>a.r.left - b.r.left);
+      if(!items.length) return;
+      const L = items.map(o=>o.r.left), W = items.map(o=>o.r.width);
+      for(let i=0;i<L.length;i++){ if(i && L[i] < L[i-1] + W[i-1] + GAP) L[i] = L[i-1] + W[i-1] + GAP; }          // push right
+      const maxR = box.right; if(L[L.length-1] + W[W.length-1] > maxR) L[L.length-1] = maxR - W[W.length-1];
+      for(let i=L.length-2;i>=0;i--){ if(L[i] + W[i] + GAP > L[i+1]) L[i] = L[i+1] - GAP - W[i]; }                 // then pull back from the right edge
+      if(L[0] < box.left){ const d = box.left - L[0]; for(let i=0;i<L.length;i++) L[i] += d; }                    // and keep the first inside
+      items.forEach((o,i)=>{ const dx = Math.round(L[i] - o.r.left); if(dx) o.s.style.marginLeft = dx + 'px'; });
+    });
+  }
+  let raf = 0; const sched = ()=>{ cancelAnimationFrame(raf); raf = requestAnimationFrame(lay); };
+  addEventListener('resize', sched);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(sched);
+  const start = ()=>{ sched(); setTimeout(sched, 600); setTimeout(sched, 2000);
+    const lad = document.getElementById('sh-ladder'); if(lad && window.MutationObserver) new MutationObserver(sched).observe(lad, {childList:true});
+    const hud = document.getElementById('scale-hud'); if(hud && window.ResizeObserver) new ResizeObserver(sched).observe(hud); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<style id="qa-rad-phone">
+/* Phones in Radioactive mode: the Radioactive card owns the top of the screen and the decay products (fission fragments,
+   α, β tracks) fly through the space below it, so the pion/quark legend steps aside instead of covering them. */
+@media (max-width:820px) and (orientation:portrait){
+  body:has(#rad-card.show) #quark-legend{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+}
 </style>
 
 </body>
