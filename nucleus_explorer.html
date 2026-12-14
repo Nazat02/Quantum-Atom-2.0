@@ -10575,13 +10575,26 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   }
   function plRange(v, d) { if (Array.isArray(v) && v.length === 2) { var a = plNum(v[0], NaN), b = plNum(v[1], NaN); if (isFinite(a) && isFinite(b) && a !== b) return a < b ? [a, b] : [b, a]; } return d; }
   function plArr(v, name) { if (!Array.isArray(v) || !v.length) throw new Error('"' + name + '" must be a non-empty array'); if (v.length > 50000) throw new Error('"' + name + '" is too long'); return v.map(function (x) { return plNum(x, NaN); }); }
+    /* Theme-aware defaults: when the AI does not name a colour or a colour map, plots take the app's look.
+     Ember = neon orange, Glass = blue → pink, Antimatter = violet → pink. Named colours / maps are always honoured. */
+  function plAppTheme() { try { var d = doc.documentElement; return d.classList.contains('antimatter') ? 'anti' : (d.getAttribute('data-theme') === 'glass' ? 'glass' : 'ember'); } catch (e) { return 'ember'; } }
+  var PL_PALS = {
+    ember: ['#ff7300', '#7fd4ff', '#ffc24d', '#a3e635', '#ff5c8a', '#c084fc', '#22d3ee', '#f97316', '#94a3b8', '#facc15', '#34d399', '#fb7185'],
+    glass: ['#3d8bff', '#ff3fb4', '#22d3ee', '#a855f7', '#34d399', '#f59e0b', '#60a5fa', '#f472b6', '#94a3b8', '#facc15', '#84cc16', '#fb7185'],
+    anti: ['#ff2fa8', '#b45bff', '#6fe3ff', '#ffa8dc', '#34d399', '#fbbf24', '#e879f9', '#818cf8', '#94a3b8', '#f9a8d4', '#a3e635', '#22d3ee']
+  };
+  function plPal() { return PL_PALS[plAppTheme()] || PL_PAL; }
+  function plDefCm() { var t = plAppTheme(); return t === 'glass' ? 'qa-glass' : t === 'anti' ? 'qa-anti' : 'qa-ember'; }
   var PL_PAL = ['#ff7a1a', '#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#eab308', '#ec4899', '#64748b', '#0ea5e9', '#84cc16', '#f43f5e'];
   var PL_NAMED = { red: '#ef4444', orange: '#ff7a1a', yellow: '#eab308', green: '#22c55e', teal: '#14b8a6', cyan: '#06b6d4', blue: '#3b82f6', indigo: '#6366f1', purple: '#a855f7', violet: '#8b5cf6', pink: '#ec4899', magenta: '#d946ef', gray: '#64748b', grey: '#64748b', black: '#111827', white: '#f8fafc', brown: '#a16207', gold: '#f59e0b' };
-  function plColor(c, i) { if (typeof c === 'string') { if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c)) return c; if (PL_NAMED[c.toLowerCase()]) return PL_NAMED[c.toLowerCase()]; } return PL_PAL[i % PL_PAL.length]; }
+  function plColor(c, i) { if (typeof c === 'string') { if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c)) return c; if (PL_NAMED[c.toLowerCase()]) return PL_NAMED[c.toLowerCase()]; } var P = plPal(); return P[i % P.length]; }
   function plRGB(hex) { var h6 = hex.length === 4 ? '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3] : hex; return [parseInt(h6.slice(1, 3), 16), parseInt(h6.slice(3, 5), 16), parseInt(h6.slice(5, 7), 16)]; }
   function plRGBA(hex, a) { var c = plRGB(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
   function plDash(style) { return style === 'dashed' || style === 'dash' ? [7, 5] : style === 'dotted' || style === 'dot' ? [1.5, 4] : style === 'dashdot' ? [8, 4, 1.5, 4] : []; }
   var PL_CM = {
+    'qa-ember': ['#141416', '#4a2200', '#c75a00', '#ff8a1f', '#ffc77a', '#fff3df'],
+    'qa-glass': ['#0f1a4a', '#2563eb', '#6d7dff', '#b05cff', '#ff3fb4', '#ffd1ec'],
+    'qa-anti': ['#1a0626', '#5b1a9e', '#a855f7', '#e83fbf', '#ff7ad0', '#ffe0f3'],
     viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
     plasma: ['#0d0887', '#7e03a8', '#cc4778', '#f89540', '#f0f921'],
     turbo: ['#30123b', '#4686fb', '#1ae4b6', '#a2fc3c', '#fabb1f', '#e4460b', '#7a0403'],
@@ -10593,7 +10606,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
   };
   var plCmCache = {};
   function plCmap(name) {
-    name = PL_CM[name] ? name : 'viridis';
+    name = PL_CM[name] ? name : plDefCm();
     if (plCmCache[name]) return plCmCache[name];
     var st = PL_CM[name].map(plRGB), lut = new Uint8Array(256 * 3);
     for (var i = 0; i < 256; i++) { var q = i / 255 * (st.length - 1), k = Math.min(st.length - 2, Math.floor(q)), f = q - k; for (var c = 0; c < 3; c++) lut[i * 3 + c] = Math.round(st[k][c] + (st[k + 1][c] - st[k][c]) * f); }
@@ -11089,7 +11102,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     function fieldTex(f, g, sym) { return (sym || '\\vec{F}') + ' = \\left(' + plTex(f.ast) + ',\\ ' + plTex(g.ast) + '\\right)'; }
     function addStream(s) { // streamlines of a 2D field, evenly spaced, with arrows showing the direction
       var vf = plFnOf(env, String(s.fx), ['x', 'y']), vg = plFnOf(env, String(s.fy), ['x', 'y']), b = base(s, s.color ? 'line' : 'grad');
-      b.type = 'stream'; b.kid = 'streamplot'; b.fx = vf.f; b.fy = vg.f; b.solid = !!s.color; b.cmap = s.colormap || cmap || 'viridis';
+      b.type = 'stream'; b.kid = 'streamplot'; b.fx = vf.f; b.fy = vg.f; b.solid = !!s.color; b.cmap = s.colormap || cmap || plDefCm();
       b.density = Math.max(0.3, Math.min(3, plNum(s.density, 1))); b.arrows = s.arrows !== false; b.width = Math.min(4, Math.max(0.6, plNum(s.width, 1.5)));
       b.seeds = Array.isArray(s.seeds) ? s.seeds.slice(0, 200).map(function (p_) { return Array.isArray(p_) ? [plNum(p_[0], NaN), plNum(p_[1], NaN)] : [NaN, NaN]; }).filter(function (p_) { return isFinite(p_[0]) && isFinite(p_[1]); }) : null;
       b.box = lbl(s, fieldTex(vf, vg)); return push(b);
@@ -11157,7 +11170,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
       if ((s.z != null || s.zs) && st_ !== 'surface') {
         var zl = plFnOf(env, s.z != null ? s.z : '0', ['x', 'y']), bz = base(s, s.color ? 'line' : 'grad');
         if (st_ === 'heatmap' || st_ === 'density' || s.fill === true) { heat = heat || { zf: s.zs ? null : zl.f, zs: Array.isArray(s.zs) ? s.zs : null, n: Math.min(260, Math.max(8, Math.round(plNum(s.n, 140)))), contour: !!s.contours, levels: Math.min(30, Math.max(3, Math.round(plNum(s.contours, 10)))), cmap: s.colormap || cmap }; return; }
-        bz.type = 'contour'; bz.z = zl.f; bz.cmap = s.colormap || cmap || 'viridis'; bz.solid = !!s.color; bz.width = Math.min(4, plNum(s.width, 1.4));
+        bz.type = 'contour'; bz.z = zl.f; bz.cmap = s.colormap || cmap || plDefCm(); bz.solid = !!s.color; bz.width = Math.min(4, plNum(s.width, 1.4));
         bz.levels = Array.isArray(s.levels) ? s.levels.map(function (q) { return plNum(q, NaN); }).filter(isFinite).slice(0, 40) : Math.min(40, Math.max(1, Math.round(plNum(s.levels || s.contours, 9))));
         bz.box = lbl(s, 'z = ' + plTex(zl.ast)); return push(bz);
       }
@@ -11745,7 +11758,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     var trails = {}, flows = {}, odeC = {}, NONE3 = [];
     function newItem(it, s, kd, idx) { // the newer 3D kinds; returns true when it built the item
       var zr3 = plRange(spec.zrange, [-5, 5]), ax = plRange(s.xrange, xr0), ay = plRange(s.yrange, yr0), az = plRange(s.zrange, zr3);
-      var mapOf = function (dflt) { return s.colormap ? plCmap(s.colormap) : cmap ? lut : plCmap(dflt || 'viridis'); }, cmName = function (dflt) { return s.colormap || cmap || dflt || 'viridis'; };
+      var mapOf = function (dflt) { return s.colormap ? plCmap(s.colormap) : cmap ? lut : plCmap(dflt || plDefCm()); }, cmName = function (dflt) { return s.colormap || cmap || dflt || plDefCm(); };
       if (/^(odes?|differential(equation)?)$/.test(kd) || s.system != null || s.ode != null) {
         var key = JSON.stringify(plNoT(env.P)); if (!odeC[idx] || odeC[idx].k !== key) odeC[idx] = { k: key, sol: plOdeSolve(env, s) };
         var sol = odeC[idx].sol; if (sol.vars.length !== 3) throw new Error('a 3D ODE needs 3 equations; with 1 or 2 equations use a 2D plot');
@@ -11803,7 +11816,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
         });
         if (!SX.length) throw new Error('no streamline could be traced inside the box (is the field zero or undefined there? try other "seeds")');
         var srt = SC.filter(isFinite).sort(function (a, b) { return a - b; }), smn = srt[Math.floor(srt.length * 0.03)], smx = srt[Math.floor(srt.length * 0.97)]; it.crange = [smn, smx > smn ? smx : smn + 1]; // middle 94 %: a 1/r² field near its source would wash out every other colour
-        it.kind = 'segs'; it.arr = arr; it.X = SX; it.Y = SY; it.Z = SZ; it.C = SC; it.lut = mapOf('viridis'); it.cmap = cmName('viridis'); it.solid = !!s.color; it.swatch = s.color ? 'line' : 'grad'; it.width = Math.min(4, Math.max(0.8, plNum(s.width, 1.7))); it.cNotZ = true; it.kid = 'streamlines3d';
+        it.kind = 'segs'; it.arr = arr; it.X = SX; it.Y = SY; it.Z = SZ; it.C = SC; it.lut = mapOf(plDefCm()); it.cmap = cmName(plDefCm()); it.solid = !!s.color; it.swatch = s.color ? 'line' : 'grad'; it.width = Math.min(4, Math.max(0.8, plNum(s.width, 1.7))); it.cNotZ = true; it.kid = 'streamlines3d';
         it._auto = '\\vec{F} = \\left(' + plTex(gx.ast) + ',\\ ' + plTex(gy.ast) + ',\\ ' + plTex(gz.ast) + '\\right)';
         return true;
       }
@@ -15287,7 +15300,7 @@ html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic{background:lin
 html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic svg{color:#fff}
 html:not([data-theme="glass"]):not(.antimatter) #cta::before,html:not([data-theme="glass"]):not(.antimatter) .bigyears::before,html:not([data-theme="glass"]):not(.antimatter) #quotes-wrap::after{background:none!important}
 html:not([data-theme="glass"]):not(.antimatter) :is(.vcard canvas,.vcard svg.vsvg,#v-helix,#v-nd,#v-tube,#v-wave){background:rgba(255,255,255,.025)!important}
-html:not([data-theme="glass"]):not(.antimatter) .pv-mark.pv-logo{background:rgba(255,255,255,.04)!important;border-color:#ff7a00!important;color:#ff9a2e}
+/* provider icons keep their original brand colours in every theme */
 html:not([data-theme="glass"]):not(.antimatter) .ai-msg.u{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04)),#161617}
 html:not([data-theme="glass"]):not(.antimatter) .tl-card{border-color:rgba(255,255,255,.11)}
 html:not([data-theme="glass"]):not(.antimatter) .tl.now .tl-card{border-color:#ff7a00;box-shadow:0 0 16px rgba(255,115,0,.2)}
@@ -15363,11 +15376,63 @@ html.antimatter[data-theme] #atom-report .ar-prog .ar-p-bar>i{background:linear-
 html.antimatter[data-theme] #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
 html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog .ar-p-bar>i{background:linear-gradient(90deg,#ff7300,#ffb366)}
 html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
+/* ===== Physicist AI panel, Ember + Antimatter: no muddy tints =====
+   Faint accent fills over black read brown / maroon. Fills are ash; anything on / pressed / selected keeps a crisp accent ring
+   and accent text; borders are ash; accent lines stay bright. Glass and the panel's light mode are untouched. */
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-panel){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),#0c0c0d}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-head{background:rgba(255,255,255,.025)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-msg.bot .qai-bubble{background:rgba(255,255,255,.035)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-tw th{background:rgba(255,255,255,.07)!important;color:var(--q-acc)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-prose code{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-card,.qai-hrow,.qai-gitem){border-color:rgba(255,255,255,.1)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-chip,.qai-choice,.qai-key,.qai-file-ic,.qai-rbadge,.qai-gnum){background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-gnum{background:rgb(var(--q-acc-rgb));color:#fff}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-iconbtn:hover,.qai-chip:hover,.qai-sugg button:hover,.qai-opt:hover,.qai-opt:focus-visible,.qai-choice:hover:not(:disabled),.qai-prm-play:hover){background:rgba(255,255,255,.1)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-iconbtn[aria-pressed="true"],.qai-opt[aria-selected="true"],.qai-web.is-on,.qai-prm-play[aria-pressed="true"],.qai-pbtn[aria-pressed="true"],.qai-home.is-hot){
+  background:linear-gradient(145deg,rgb(var(--q-acc-rgb)),color-mix(in srgb,rgb(var(--q-acc-rgb)) 78%,#000));box-shadow:0 0 0 1px rgba(var(--q-acc-rgb),.5),0 3px 12px rgba(var(--q-acc-rgb),.35);color:#fff;border-color:transparent}
+
 /* rhythm: consistent spacing inside data cards */
 #data-content .at-card{padding:16px 14px 14px}
 .at-sub,.lab-sub{line-height:1.6}
 .dgrid{gap:10px}
+/* AI panel: tools/level toggle open state = solid accent, like every other pressed state */
+.qai-root .qp-a.on,.qai-root .qp-a[aria-expanded="true"]{background:linear-gradient(145deg,rgb(var(--q-acc-rgb)),color-mix(in srgb,rgb(var(--q-acc-rgb)) 78%,#000));border-color:transparent;color:#fff}
+.qai-root .qp-a.on svg,.qai-root .qp-a[aria-expanded="true"] svg{color:#fff;stroke:currentColor}
+/* ── AI composer: one clean card (input on top, controls inside along the bottom) ── */
+html .qai-root .qai-composer{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--q-line)}
+html .qai-root .qai-composer>.qai-ultrabar{grid-column:1/-1;grid-row:1}
+html .qai-root .qai-composer>.qp-bar{display:contents}
+html .qai-root .qai-composer::before{content:"";grid-column:1/-1;grid-row:3/5;align-self:stretch;border-radius:20px;border:1px solid var(--q-line2);
+  background:linear-gradient(rgba(255,255,255,.045),rgba(255,255,255,.045)),#141416;transition:border-color .15s,box-shadow .15s;pointer-events:none;z-index:0}
+html .qai-root[data-theme="light"] .qai-composer::before{background:#fff;border-color:rgba(0,0,0,.12);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+html .qai-root .qai-composer:focus-within::before{border-color:rgba(var(--q-acc-rgb),.6);box-shadow:0 0 0 3px rgba(var(--q-acc-rgb),.12)}
+html .qai-root .qai-composer .qp-tools{grid-column:1/-1;grid-row:2;margin:0 0 8px;padding:0 2px}
+html .qai-root .qai-composer .qp-menu{bottom:calc(100% + 4px);left:12px}
+html .qai-root .qai-composer .qai-box,html .qai-root .qai-composer .qai-box:focus-within{grid-column:1/-1;grid-row:3;position:relative;z-index:1;background:transparent;border:0;box-shadow:none;border-radius:20px;padding:10px 10px 2px 16px;min-height:0}
+html .qai-root .qai-composer .qai-box textarea{padding:6px 0;line-height:1.45;min-height:24px}
+html .qai-root .qai-composer .qp-tg{grid-column:1;grid-row:4;position:relative;z-index:1;margin:2px 0 10px 10px;width:32px;height:32px;min-height:32px;border-radius:50%}
+html .qai-root .qai-composer .qai-foot{grid-column:2;grid-row:4;position:relative;z-index:1;margin:2px 10px 10px 0;padding:0;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0}
+html .qai-root .qai-composer :is(.qai-model,.qai-mode){height:32px;min-height:32px;padding:0 12px;margin:0;border-radius:999px;font-family:var(--q-prose,inherit);font-size:.8rem;font-weight:500;letter-spacing:0;line-height:1;display:inline-flex;align-items:center;gap:6px;flex:none}
+html .qai-root .qai-composer .qai-model{flex:0 1 auto;min-width:0;max-width:60%}
+html .qai-root .qai-composer .qai-model b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+html .qai-root .qai-composer .qai-hint{margin-left:auto;font-size:.7rem;white-space:nowrap;opacity:.7}
+@media (max-width:600px),(pointer:coarse){html .qai-root .qai-composer .qai-hint{display:none}}
+html .qai-root .qai-composer .qai-send{width:36px;height:36px;margin-bottom:2px}
+/* ── AI guide: padded cards, compact back link, clear gap under the context pill ── */
+html .qai-root .qai-seeing{margin-bottom:8px}
+html .qai-root .qai-gitem{border-radius:14px;overflow:hidden}
+html .qai-root .qai-gitem+.qai-gitem{margin-top:8px}
+html .qai-root .qai-gitem summary{padding:14px 16px;gap:12px;line-height:1.35}
+html .qai-root .qai-gitem summary::after{flex:none;width:20px;text-align:center;color:var(--q-acc);opacity:1}
+html .qai-root .qai-gbody{padding:0 16px 16px}
+html .qai-root .qai-gitem[open] summary{padding-bottom:10px}
+html .qai-root .qai-gback,html .qai-root .qai-gback:hover{display:inline-flex;align-items:center;gap:8px;height:32px;min-height:32px;padding:0 12px 0 10px;margin:4px 0 6px;border-radius:999px;font-size:.85rem;font-weight:600;font-family:var(--q-prose,inherit);color:var(--q-ink);background:var(--q-raise);border:1px solid var(--q-line2);box-shadow:none}
+html .qai-root .qai-gback::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:3px}
 </style>
+</style>
+
+
+
 
 
 

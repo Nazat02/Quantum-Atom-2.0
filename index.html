@@ -2853,7 +2853,7 @@ html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic{background:lin
 html:not([data-theme="glass"]):not(.antimatter) #jump-menu .jm-ic svg{color:#fff}
 html:not([data-theme="glass"]):not(.antimatter) #cta::before,html:not([data-theme="glass"]):not(.antimatter) .bigyears::before,html:not([data-theme="glass"]):not(.antimatter) #quotes-wrap::after{background:none!important}
 html:not([data-theme="glass"]):not(.antimatter) :is(.vcard canvas,.vcard svg.vsvg,#v-helix,#v-nd,#v-tube,#v-wave){background:rgba(255,255,255,.025)!important}
-html:not([data-theme="glass"]):not(.antimatter) .pv-mark.pv-logo{background:rgba(255,255,255,.04)!important;border-color:#ff7a00!important;color:#ff9a2e}
+/* provider icons keep their original brand colours in every theme */
 html:not([data-theme="glass"]):not(.antimatter) .ai-msg.u{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04)),#161617}
 html:not([data-theme="glass"]):not(.antimatter) .tl-card{border-color:rgba(255,255,255,.11)}
 html:not([data-theme="glass"]):not(.antimatter) .tl.now .tl-card{border-color:#ff7a00;box-shadow:0 0 16px rgba(255,115,0,.2)}
@@ -2929,11 +2929,63 @@ html.antimatter[data-theme] #atom-report .ar-prog .ar-p-bar>i{background:linear-
 html.antimatter[data-theme] #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
 html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog .ar-p-bar>i{background:linear-gradient(90deg,#ff7300,#ffb366)}
 html:not([data-theme="glass"]):not(.antimatter) #atom-report .ar-prog:is([data-state="done"],[data-state="error"]) .ar-p-bar>i{background:var(--ap)}
+/* ===== Physicist AI panel, Ember + Antimatter: no muddy tints =====
+   Faint accent fills over black read brown / maroon. Fills are ash; anything on / pressed / selected keeps a crisp accent ring
+   and accent text; borders are ash; accent lines stay bright. Glass and the panel's light mode are untouched. */
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-panel){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),#0c0c0d}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-head{background:rgba(255,255,255,.025)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-msg.bot .qai-bubble{background:rgba(255,255,255,.035)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-tw th{background:rgba(255,255,255,.07)!important;color:var(--q-acc)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-prose code{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-card,.qai-hrow,.qai-gitem){border-color:rgba(255,255,255,.1)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-chip,.qai-choice,.qai-key,.qai-file-ic,.qai-rbadge,.qai-gnum){background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) .qai-gnum{background:rgb(var(--q-acc-rgb));color:#fff}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-iconbtn:hover,.qai-chip:hover,.qai-sugg button:hover,.qai-opt:hover,.qai-opt:focus-visible,.qai-choice:hover:not(:disabled),.qai-prm-play:hover){background:rgba(255,255,255,.1)}
+:is(html:not([data-theme="glass"]),html.antimatter) .qai-root:not([data-theme="light"]) :is(.qai-iconbtn[aria-pressed="true"],.qai-opt[aria-selected="true"],.qai-web.is-on,.qai-prm-play[aria-pressed="true"],.qai-pbtn[aria-pressed="true"],.qai-home.is-hot){
+  background:linear-gradient(145deg,rgb(var(--q-acc-rgb)),color-mix(in srgb,rgb(var(--q-acc-rgb)) 78%,#000));box-shadow:0 0 0 1px rgba(var(--q-acc-rgb),.5),0 3px 12px rgba(var(--q-acc-rgb),.35);color:#fff;border-color:transparent}
+
 /* rhythm: consistent spacing inside data cards */
 #data-content .at-card{padding:16px 14px 14px}
 .at-sub,.lab-sub{line-height:1.6}
 .dgrid{gap:10px}
+/* AI panel: tools/level toggle open state = solid accent, like every other pressed state */
+.qai-root .qp-a.on,.qai-root .qp-a[aria-expanded="true"]{background:linear-gradient(145deg,rgb(var(--q-acc-rgb)),color-mix(in srgb,rgb(var(--q-acc-rgb)) 78%,#000));border-color:transparent;color:#fff}
+.qai-root .qp-a.on svg,.qai-root .qp-a[aria-expanded="true"] svg{color:#fff;stroke:currentColor}
+/* ── AI composer: one clean card (input on top, controls inside along the bottom) ── */
+html .qai-root .qai-composer{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--q-line)}
+html .qai-root .qai-composer>.qai-ultrabar{grid-column:1/-1;grid-row:1}
+html .qai-root .qai-composer>.qp-bar{display:contents}
+html .qai-root .qai-composer::before{content:"";grid-column:1/-1;grid-row:3/5;align-self:stretch;border-radius:20px;border:1px solid var(--q-line2);
+  background:linear-gradient(rgba(255,255,255,.045),rgba(255,255,255,.045)),#141416;transition:border-color .15s,box-shadow .15s;pointer-events:none;z-index:0}
+html .qai-root[data-theme="light"] .qai-composer::before{background:#fff;border-color:rgba(0,0,0,.12);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+html .qai-root .qai-composer:focus-within::before{border-color:rgba(var(--q-acc-rgb),.6);box-shadow:0 0 0 3px rgba(var(--q-acc-rgb),.12)}
+html .qai-root .qai-composer .qp-tools{grid-column:1/-1;grid-row:2;margin:0 0 8px;padding:0 2px}
+html .qai-root .qai-composer .qp-menu{bottom:calc(100% + 4px);left:12px}
+html .qai-root .qai-composer .qai-box,html .qai-root .qai-composer .qai-box:focus-within{grid-column:1/-1;grid-row:3;position:relative;z-index:1;background:transparent;border:0;box-shadow:none;border-radius:20px;padding:10px 10px 2px 16px;min-height:0}
+html .qai-root .qai-composer .qai-box textarea{padding:6px 0;line-height:1.45;min-height:24px}
+html .qai-root .qai-composer .qp-tg{grid-column:1;grid-row:4;position:relative;z-index:1;margin:2px 0 10px 10px;width:32px;height:32px;min-height:32px;border-radius:50%}
+html .qai-root .qai-composer .qai-foot{grid-column:2;grid-row:4;position:relative;z-index:1;margin:2px 10px 10px 0;padding:0;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0}
+html .qai-root .qai-composer :is(.qai-model,.qai-mode){height:32px;min-height:32px;padding:0 12px;margin:0;border-radius:999px;font-family:var(--q-prose,inherit);font-size:.8rem;font-weight:500;letter-spacing:0;line-height:1;display:inline-flex;align-items:center;gap:6px;flex:none}
+html .qai-root .qai-composer .qai-model{flex:0 1 auto;min-width:0;max-width:60%}
+html .qai-root .qai-composer .qai-model b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+html .qai-root .qai-composer .qai-hint{margin-left:auto;font-size:.7rem;white-space:nowrap;opacity:.7}
+@media (max-width:600px),(pointer:coarse){html .qai-root .qai-composer .qai-hint{display:none}}
+html .qai-root .qai-composer .qai-send{width:36px;height:36px;margin-bottom:2px}
+/* ── AI guide: padded cards, compact back link, clear gap under the context pill ── */
+html .qai-root .qai-seeing{margin-bottom:8px}
+html .qai-root .qai-gitem{border-radius:14px;overflow:hidden}
+html .qai-root .qai-gitem+.qai-gitem{margin-top:8px}
+html .qai-root .qai-gitem summary{padding:14px 16px;gap:12px;line-height:1.35}
+html .qai-root .qai-gitem summary::after{flex:none;width:20px;text-align:center;color:var(--q-acc);opacity:1}
+html .qai-root .qai-gbody{padding:0 16px 16px}
+html .qai-root .qai-gitem[open] summary{padding-bottom:10px}
+html .qai-root .qai-gback,html .qai-root .qai-gback:hover{display:inline-flex;align-items:center;gap:8px;height:32px;min-height:32px;padding:0 12px 0 10px;margin:4px 0 6px;border-radius:999px;font-size:.85rem;font-weight:600;font-family:var(--q-prose,inherit);color:var(--q-ink);background:var(--q-raise);border:1px solid var(--q-line2);box-shadow:none}
+html .qai-root .qai-gback::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:3px}
 </style>
+</style>
+
+
+
 
 
 
