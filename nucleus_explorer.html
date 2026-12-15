@@ -15004,6 +15004,76 @@ html[data-theme] body .lab-wf.p,html body .lab-wf.p{stroke:var(--lab-pc)}html[da
 html body .lab-pl.bm{stroke:var(--lab-s1)}html body .lab-pl.bp{stroke:var(--lab-s2)}html body .lab-pl.bq{stroke:var(--lab-s5)}html body .lab-pl.br{stroke:var(--lab-s4)}
 html body .lab-fill.bm{fill:var(--lab-s1)}html body .lab-fill.bp{fill:var(--lab-s2)}html body .lab-fill.bq{fill:var(--lab-s5)}html body .lab-fill.br{fill:var(--lab-s4)}
 :is(html[data-theme="ember"],html.antimatter) body .lab-fill{fill:#fff!important;opacity:.05}
+
+/* ===== interaction states: chosen · running · calculating · done · not yet possible · out of date ===== */
+html body :is(#lab-content,#xp-modal) .lab-btn.has-ic,html body :is(#lab-content,#xp-modal) .lab-btn.busy{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+html body :is(#lab-content,#xp-modal) .lab-btn .ic{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme] body :is(#lab-content,#xp-modal) .lab-btn.has-ic.on.on::before{display:none}
+/* calculating: spinner instead of the icon, full strength (it is working, not unavailable) */
+html body :is(#lab-content,#xp-modal) .lab-btn.busy.busy{opacity:1!important;cursor:progress}
+html body :is(#lab-content,#xp-modal) .lab-btn.busy .ic{display:none}
+html body :is(#lab-content,#xp-modal) .lab-btn.busy::before{content:""!important;display:block!important;flex:none;width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;background:none!important;box-shadow:none!important;animation:labSpin .8s linear infinite!important}
+@keyframes labSpin{to{transform:rotate(360deg)}}
+/* just finished */
+html body :is(#lab-content,#xp-modal) .lab-btn.done{animation:labDone 1.3s ease-out}
+@keyframes labDone{0%{box-shadow:0 0 0 0 rgba(48,209,88,.75)}60%{box-shadow:0 0 0 8px rgba(48,209,88,0)}100%{box-shadow:none}}
+/* needs something first: greyed, but a tap explains what */
+html body :is(#lab-content,#xp-modal) .lab-btn.need.need{opacity:.42!important;border-style:dashed!important;box-shadow:none!important;cursor:help}
+.lab-hint{margin:8px 0 0;padding:9px 12px 9px 14px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid var(--lab-line);box-shadow:inset 3px 0 0 var(--lab-a);color:var(--hi);font:500 .74rem/1.4 var(--qa-f);animation:labIn .18s ease-out}
+.lab-hint.out{opacity:0;transition:opacity .25s}
+@keyframes labIn{from{opacity:0;transform:translateY(-3px)}}
+/* result updated by the last tap */
+.lab-upd{animation:labUpd .9s ease-out}
+@keyframes labUpd{0%{box-shadow:0 0 0 1.5px rgba(var(--lab-rgb),.9);background-color:rgba(var(--lab-rgb),.1)}100%{box-shadow:0 0 0 1.5px rgba(var(--lab-rgb),0);background-color:transparent}}
+.xp-res.lab-upd,#ns-res.lab-upd,#lab-rxhf.lab-upd,#lab-vxo.lab-upd,#lab-rout.lab-upd{border-radius:12px}
+/* out of date */
+#lab-vxo.stale>:not(.lab-stale){opacity:.38;filter:saturate(.4);transition:opacity .2s}
+.lab-stale{margin:10px 0 8px;padding:9px 12px 9px 14px;border-radius:11px;border:1px solid var(--lab-line);background:rgba(255,255,255,.045);box-shadow:inset 3px 0 0 #ffb340;color:var(--hi);font:500 .74rem/1.4 var(--qa-f)}
+.lab-stale b{color:#ffb340}
+/* recalculating in place */
+#lab-rxhf{position:relative;transition:opacity .15s}
+#lab-rxhf.lab-calc{opacity:.45;pointer-events:none}
+#lab-rxhf.lab-calc::after{content:"Calculating…";position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:var(--lab-tile);border:1px solid var(--lab-line);color:var(--hi);font:600 .7rem var(--qa-f)}
+/* status pill in the header of experiments that run */
+.xp-state{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:999px;font:700 .6rem/1 var(--qa-f);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--lab-line);color:var(--mid);background:transparent;flex:none}
+.xp-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.xp-state[data-s="run"]{color:#fff;border-color:transparent;background:var(--on-bg)}
+.xp-state[data-s="run"]::before{opacity:1;background:#fff;animation:labLive 1.4s ease-out infinite}
+.xp-state[data-s="pause"]{color:#ffb340;border-color:rgba(255,159,10,.5)}
+.xp-card .dsect{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+/* a chosen option carries a tick, so "chosen" never looks like "a button to press" */
+html body .xp-card .xp-sg:not(:has(>button:nth-child(4))) button.on::before,
+html body #lab-content :is(.lab-seg2,.lab-seg3) .lab-btn.on.on::before{content:""!important;display:inline-block!important;flex:none;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border-radius:0!important;box-shadow:none!important;animation:none!important;background:currentColor!important;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+html body #lab-content :is(.lab-seg2,.lab-seg3) .lab-btn.on.on{display:inline-flex;align-items:center;justify-content:center}
+/* not available for this nucleus: greyed chip; a tap says why and offers a nucleus that works */
+html body #lab-content :is(.xp-chip,.lab-nav .at-chip).na{opacity:.45;border-style:dashed!important;cursor:help}
+html body #lab-content :is(.xp-chip,.lab-nav .at-chip).na::after{content:"";display:inline-block;width:11px;height:11px;margin-left:6px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat}
+.xp-why,.lab-why{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 0;padding:11px 12px;border-radius:13px;border:1px solid var(--lab-line);background:rgba(255,255,255,.035);color:var(--mid);font:500 .75rem/1.45 var(--qa-f);animation:labIn .18s ease-out}
+.lab-why{margin:8px 0 4px}
+.xp-why[hidden],.lab-why[hidden]{display:none}
+.xp-why>div,.lab-why>div{flex:1 1 220px}
+.xp-why b,.lab-why b{color:var(--hi)}
+html body #lab-content :is(.xp-why,.lab-why) .lab-btn.lab-go{flex:0 0 auto;min-height:36px;padding:0 14px}
+/* actions: on a phone the main action gets its own full-width row, the others share the row below */
+@media (max-width:600px){
+  html body .xp-card .xp-acts{grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body .xp-card .xp-acts>.lab-btn.pri{grid-column:1/-1}
+  html body .xp-card .xp-acts>.lab-btn:not(.pri):nth-child(2):last-child{grid-column:1/-1}
+}
+/* segmented choices inside the lab cards: the chosen one is filled, exactly like the bench's segments */
+html[data-theme] body :is(#lab-content,#xp-modal) .lab-seg .lab-btn.on.on.on:not(.xp-scram){background:var(--on-bg)!important;border:1px solid transparent!important;color:#fff!important;box-shadow:var(--on-sh)!important;font-weight:700!important}
+html[data-theme] body :is(#lab-content,#xp-modal) .lab-seg .lab-btn:not(.on){background:transparent!important;color:var(--mid)!important}
+html body #lab-content :is(.lab-seg2,.lab-seg3) .lab-btn.on.on::before{width:13px!important;height:13px!important}
+.xp-hud .xp-tip{color:var(--hi)}
+.xp-hud .xp-tip b{color:var(--lab-a2,var(--lab-a))}
+/* status lines under the experiment pictures keep a fixed height, so the buttons below never jump when the text changes */
+html body :is(#lab-content,#xp-modal) .xp-stage>.xp-hud{box-sizing:border-box;min-height:calc(2.8em + 18px)}
+html body :is(#lab-content,#xp-modal) #cr-hud{min-height:calc(4.2em + 18px)}
+/* a button that is playing something shows how far it has got */
+html[data-theme] body :is(#lab-content,#xp-modal) .lab-btn.xp-prog.on.on:not(.xp-scram){background:linear-gradient(90deg,rgba(var(--lab-rgb),.42) var(--p,0%),rgba(var(--lab-rgb),.08) var(--p,0%)),linear-gradient(180deg,#1c1c1f,#121214)!important}
+#xp-sres.lab-upd,#gb-peaks.lab-upd,#gm-res.lab-upd,#gb-verdict.lab-upd,.xp-stage.lab-upd{border-radius:12px}
 </style>
 <script id="qa-nubase">
 /* NUBASE2020 (F.G. Kondev, M. Wang, W.J. Huang, S. Naimi, G. Audi, Chinese Physics C 45, 030001 (2021)); masses = AME2020 atomic mass excess (keV).
@@ -18630,9 +18700,10 @@ function gbSupports(c){ if(typeof GSOURCES === 'undefined') return false; if(Obj
 let XP_OK = null;
 function xpSupported(c){ const ok = new Set(['sc']); try{ if(gbSupports(c)) ok.add('gb'); }catch(e){} EXTRA.forEach(x=>{ try{ if(!x.supports || x.supports(c)) ok.add(x.key); }catch(e){} }); return ok; }
 function pickBlock(c){
-  let sel = XP_SEL; const el = sup(c.A) + sym(c.Z), n = XP_OK.size;
-  return '<div class="at-card xp-pick"><div class="dsect">Experiment bench</div><div class="xp-pick-sub">' + n + ' experiment' + (n === 1 ? '' : 's') + ' can be done with ' + el + '</div><div class="xp-chips" role="tablist">' +
-    XP_LIST.filter(([k])=>XP_OK.has(k)).map(([k, t])=>'<button type="button" role="tab" class="xp-chip' + (k === sel ? ' on' : '') + '" data-pick="' + k + '" aria-selected="' + (k === sel) + '">' + t + '</button>').join('') + '</div></div>';
+  let sel = XP_SEL; if(!XP_OK.has(sel)) sel = 'sc'; const el = sup(c.A) + sym(c.Z), n = XP_OK.size;
+  return '<div class="at-card xp-pick"><div class="dsect">Experiment bench</div><div class="xp-pick-sub">' + n + ' of ' + XP_LIST.length + ' experiments work with ' + el + (n < XP_LIST.length ? ' · tap a greyed one to see what it needs' : '') + '</div><div class="xp-chips" role="tablist">' +
+    XP_LIST.filter(([k])=>XP_OK.has(k)).concat(XP_LIST.filter(([k])=>!XP_OK.has(k))).map(([k, t])=>XP_OK.has(k) ? '<button type="button" role="tab" class="xp-chip' + (k === sel ? ' on' : '') + '" data-pick="' + k + '" aria-selected="' + (k === sel) + '">' + t + '</button>'
+      : '<button type="button" class="xp-chip na" aria-disabled="true" data-na="' + k + '" title="Needs another nucleus">' + t + '</button>').join('') + '</div><div class="xp-why" hidden></div></div>';
 }
 function pickApply(){
   let sel = XP_SEL;
@@ -18641,9 +18712,20 @@ function pickApply(){
   document.querySelectorAll('.xp-chip').forEach(b=>{ const on = b.dataset.pick === sel; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   setTimeout(()=>window.dispatchEvent(new Event('resize')), 20);
 }
-document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.xp-chip'); if(!b) return; XP_SEL = b.dataset.pick; try{ localStorage.setItem('qa2.xp.sel', XP_SEL); }catch(x){} pickApply(); });
+/* what an experiment needs, and a nucleus that has it */
+const XP_NEED = { gb: ['needs a γ-ray source: a radioactive nucleus whose decay gives off γ rays.', 27, 60], gm: ['needs a radioactive nucleus with a half-life between 1 second and a billion years, so its decays can be counted.', 55, 137],
+  cr: ['needs a nuclear fuel: ²³⁵U, ²³³U, ²³⁹Pu, ²⁴¹Pu, ²³⁸U or ²³²Th.', 92, 235], hf: ['needs a nucleus with spin and a known magnetic moment.', 1, 1], pet: ['needs a positron (β⁺) emitter.', 9, 18],
+  ns: ['is not available for this nucleus.', 79, 197], sc: ['is not available for this nucleus.', 79, 197] };
+document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.xp-chip'); if(!b) return;
+  const box = b.closest('.xp-pick'), w = box && box.querySelector('.xp-why');
+  if(b.dataset.na){ const r = XP_NEED[b.dataset.na] || XP_NEED.sc, t = (XP_LIST.find(q=>q[0] === b.dataset.na) || [])[1];
+    if(w){ w.innerHTML = '<div><b>' + t + '</b> ' + r[0] + '</div><button type="button" class="lab-btn lab-go" data-goto="' + r[1] + ',' + r[2] + '" data-gopick="' + b.dataset.na + '">Open ' + sup(r[2]) + sym(r[1]) + '</button>'; w.hidden = false; requestAnimationFrame(()=>w.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }
+    return; }
+  if(w) w.hidden = true;
+  XP_SEL = b.dataset.pick; try{ localStorage.setItem('qa2.xp.sel', XP_SEL); }catch(x){} pickApply(); });
 window.QAExpUtil = { T, fit, frame, curve, dots, legend, pois, row, sup, sci, sym, esc, MEAS, MODEL, EST, HBARC, ALPHA, MP, ME_KEV, niceStep };
 window.QAExp = {
+  pick: k=>{ XP_SEL = k; try{ localStorage.setItem('qa2.xp.sel', k); }catch(e){} },
   register: x=>{ if(!EXTRA.some(e=>e.key === x.key)) EXTRA.push(x); },
   blocks: c=>{ XP_OK = xpSupported(c); return pickBlock(c) + scBlock(c) + (XP_OK.has('gb') ? benchBlock(c) : '') + EXTRA.filter(x=>XP_OK.has(x.key)).map(x=>{ try{ return x.block(c); }catch(e){ console.warn(x.key, e); return ''; } }).join(''); },
   init: c=>{ try{ scInit(c); }catch(e){ console.warn('scatter', e); } try{ benchInit(c); }catch(e){ console.warn('bench', e); } EXTRA.forEach(x=>{ try{ x.init(c); }catch(e){ console.warn(x.key, e); } }); pickApply(); },
@@ -18822,7 +18904,7 @@ QAExp.register({ key: 'gm', name: 'halfLife',
     $('gm-run').addEventListener('click', ()=>{ st.run = !st.run; $('gm-run').textContent = st.run ? 'Pause' : 'Start'; $('gm-run').classList.toggle('on', st.run); go(); });
     $('gm-fit').addEventListener('click', fitIt); $('gm-clr').addEventListener('click', reset);
     reset(); new ResizeObserver(()=>draw()).observe(cd); window.addEventListener('resize', ()=>draw());
-    GM.snap = ()=>document.body.contains(cv) ? { sample: $('gm-src').value === 'me' ? sup(c.A) + sym(c.Z) : $('gm-src').value, elapsedS: +st.t.toFixed(1), counts: st.tot, intervalS: st.dtBin, running: st.run,
+    GM.snap = ()=>document.body.contains(cv) ? { sample: $('gm-src').value === 'me' ? sup(c.A) + sym(c.Z) : $('gm-src').value, elapsedS: +st.t.toFixed(1), counts: st.tot, intervals: st.bins.length, intervalS: st.dtBin, running: st.run,
       fitHalfLifeS: st.fit ? st.fit.T.map(t=>+t.toFixed(2)) : null, fitErrS: st.fit && st.fit.T.length === 1 ? +st.fit.err.toFixed(2) : null, referenceS: src().comps.map(c=>c[0]) } : null;
   },
   snapshot: ()=>GM.snap && GM.snap()
@@ -18874,6 +18956,9 @@ QAExp.register({ key: 'cr', name: 'chainReaction',
       st.T += dt*0.1*(P*3.5 - (st.T - 290));                              // fuel heats with power (≈640 °C at full power), cooled towards 290 °C, time constant ~10 s
       st.t += dt;
     };
+    /* rod position where k = 1 for the current fuel and moderator (cached; the slider is restored) */
+    let critK = '', critV = null; const crit = ()=>{ const k = $('cr-e').value + st.mod; if(k === critK) return critV; critK = k; const el = $('cr-rod'), keep = el.value, sc = st.scram; st.scram = 0;
+      el.value = 0; if(rho() < 0){ critV = null; } else { let lo = 0, hi = 100; for(let i = 0; i < 30; i++){ const m = (lo + hi)/2; el.value = m; if(rho() > 0) lo = m; else hi = m; } critV = lo; } el.value = keep; st.scram = sc; return critV; };
     const segRod = ()=>{ const ro = $('cr-rodo'); if(ro) ro.textContent = st.scram ? '100 % · SCRAM' : (+$('cr-rod').value).toFixed(1) + ' %'; $('cr-rod').disabled = !!st.scram; $('cr-scram').classList.toggle('on', !!st.scram); $('cr-scram').textContent = st.scram ? 'Reset SCRAM' : 'SCRAM'; };
     const draw = ()=>{
       if(!document.body.contains(cv)) return; const th = T(), P = st.n*100, lp = Math.max(0, Math.min(1, (Math.log10(Math.max(P, 1e-6)) + 6)/8.1));
@@ -18895,7 +18980,8 @@ QAExp.register({ key: 'cr', name: 'chainReaction',
         ctx.save(); ctx.fillStyle = ch ? '#bfe6ff' : th.warm; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 6; st.neut.forEach(q=>{ ctx.globalAlpha = q.l; ctx.beginPath(); ctx.arc(q.x*W, q.y*H, 1.7, 0, 6.283); ctx.fill(); }); ctx.restore();
         ctx.font = '600 9.5px ' + th.font; ctx.fillStyle = th.mid; ctx.textAlign = 'left'; ctx.fillText(MODS[st.mod].name + ' core · grey = control rods', 8, H - 8); }
       const kk = kinf(), r = rho(), per = st.hist.length > 4 ? (()=>{ const a = st.hist[st.hist.length - 1], b = st.hist[st.hist.length - 5]; const g = Math.log(a.P/b.P)/(a.t - b.t); return Math.abs(g) > 1e-4 ? 1/g : Infinity; })() : Infinity;
-      $('cr-hud').innerHTML = 'k<sub>eff</sub> <b>' + kk.keff.toFixed(4) + '</b> · ρ <b>' + (r*1e5).toFixed(0) + ' pcm = ' + (r/BETA).toFixed(2) + ' $</b> · power <b>' + (P < 0.01 ? P.toExponential(1) : P.toFixed(P < 10 ? 2 : 0)) + ' %</b> · fuel ' + st.T.toFixed(0) + ' °C' + (st.trip ? ' · <b style="color:#ff6b5e">' + esc(st.trip) + '</b>' : '');
+      $('cr-hud').innerHTML = 'k<sub>eff</sub> <b>' + kk.keff.toFixed(4) + '</b> · ρ <b>' + (r*1e5).toFixed(0) + ' pcm = ' + (r/BETA).toFixed(2) + ' $</b> · power <b>' + (P < 0.01 ? P.toExponential(1) : P.toFixed(P < 10 ? 2 : 0)) + ' %</b> · fuel ' + st.T.toFixed(0) + ' °C' + (st.trip ? ' · <b style="color:#ff6b5e">' + esc(st.trip) + '</b>' : '')
+        + (!st.trip && !st.scram && r < 0 ? ' · <span class="xp-tip">subcritical: ' + (crit() == null ? 'this fuel and moderator cannot reach k = 1' : 'pull the rods out to below <b>' + crit().toFixed(0) + ' %</b> to start the chain reaction') + '</span>' : '');
       { const pc = $('cr-pl'), { ctx, W, H } = fit(pc, 0.5), span = 120, t1 = Math.max(span, st.t), t0 = t1 - span, h = st.hist.filter(q=>q.t >= t0);
         const F = frame(ctx, W, H, { x0: t0, x1: t1, y0: 1e-6, y1: 1e3, ylog: true, xlabel: 'time (s)', ylabel: 'power (%)' }); F.clip();
         ctx.save(); ctx.strokeStyle = 'rgba(255,90,80,.45)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(F.X(t0), F.Y(100)); ctx.lineTo(F.X(t1), F.Y(100)); ctx.stroke(); ctx.restore();
@@ -18936,9 +19022,9 @@ const MAGIC = [8, 20, 28, 50, 82, 126];
 QAExp.register({ key: 'ns', name: 'nucleosynthesis',
   block: c=>card('ns', 'Nucleosynthesis', MEAS, 'Where do the heavy elements come from? Stars only fuse up to iron. Everything heavier was built by <b>neutron capture</b>: slowly inside old giant stars (the <b>s-process</b>), or in a few seconds when neutron stars merge (the <b>r-process</b>). Watch both on the real chart of nuclides.',
     '<div class="xp-stage xp-chart"><canvas id="ns-cv" class="xp-cv" style="touch-action:pan-y"></canvas><div class="xp-hud" id="ns-hud"></div></div>' +
-    '<div class="xp-key"><span><i style="background:#f4f4f6"></i>stable</span><span><i style="background:rgb(80,150,255)"></i>β⁻ decay</span><span><i style="background:rgb(255,95,90)"></i>β⁺ / EC</span><span><i style="background:rgb(255,200,70)"></i>α decay</span><span><i class="p"></i>process path</span></div>' +
+    '<div class="xp-key"><span><i style="background:#f4f4f6"></i>stable</span><span><i style="background:rgb(80,150,255)"></i>β⁻ decay</span><span><i style="background:rgb(255,95,90)"></i>β⁺ / EC</span><span><i style="background:rgb(255,200,70)"></i>α decay</span><span><i style="background:#4df0ff;box-shadow:0 0 8px #4df0ff;border-radius:50%"></i>process path</span><span><i style="background:#ffd34d;height:3px;border-radius:2px"></i>origin trace</span><span><i style="background:transparent;border:1.6px solid #fff;border-radius:50%"></i>this nucleus</span></div>' +
     '<div class="xp-ctl">' + seg('Process', 'nsp', [['s', 's-process'], ['r', 'r-process']]) + '</div>' +
-    '<div class="xp-acts"><button type="button" class="lab-btn pri" id="ns-go">Run again</button><button type="button" class="lab-btn" id="ns-me">Trace ' + sup(c.A) + sym(c.Z) + '</button><button type="button" class="lab-btn" id="ns-au">Trace gold</button></div>' +
+    '<div class="xp-acts"><button type="button" class="lab-btn pri" id="ns-go">Play s-process</button><button type="button" class="lab-btn" id="ns-me">Trace ' + sup(c.A) + sym(c.Z) + '</button>' + (c.Z === 79 && c.A === 197 ? '' : '<button type="button" class="lab-btn" id="ns-au">Trace gold</button>') + '</div>' +
     '<div class="xp-plot"><div class="xp-pt"><span>Heavy nuclei made by the r-process <em>mass number A</em></span></div><canvas id="ns-pl" class="xp-cv"></canvas></div><div id="ns-res" class="xp-res"></div>',
     'Chart: every nuclide in NUBASE2020; black = stable, blue = β⁻ decay, red = β⁺/electron capture, gold = α decay, dim = predicted only. s-process: starting from ⁵⁶Fe, a stable nucleus captures a neutron (every ~10 years in an AGB star); an unstable one β⁻-decays first if its half-life is shorter than that, so the path hugs the valley of stability and ends at ²⁰⁹Bi, which cycles back to lead by α decay. r-process: neutrons are so dense that each element fills up with neutrons until its neutron separation energy S<sub>n</sub> falls to ~2.5 MeV (the waiting point, from the evaluated masses, or the semi-empirical mass formula beyond them); the path stalls at the magic neutron numbers 50, 82, 126. When the neutrons run out, every nucleus β⁻-decays back along its isobar to stability, so the stalls become the r-process abundance peaks near A ≈ 80, 130 and 195. The bar chart counts the waiting-point nuclei per mass number, a schematic of the real peaks.'),
   init: c=>{
@@ -18962,6 +19048,7 @@ QAExp.register({ key: 'ns', name: 'nucleosynthesis',
     const rPath = ()=>{ const P = [], D = [], seen = new Set(); for(let Z = 26; Z <= 92; Z++){ let N = Math.round(Z*1.2); for(; N < 190; N++){ if((Sn(Z, N + 1) + Sn(Z, N + 2))/2 < 2.5) break; } P.push([Z, N]);
         if(MAGIC.includes(N) || MAGIC.includes(N + 1)) for(let z = Z + 1; z <= Z + 6; z++) P.push([z, N]); }
       for(let i = P.length - 1; i >= 0; i--){ const k = P[i].join(','); if(seen.has(k)) P.splice(i, 1); else seen.add(k); }   // stalls at magic N: several elements wait there
+      NS.rOff = P.filter(([z, n])=>n > 160).length; for(let i = P.length - 1; i >= 0; i--) if(P[i][1] > 160) P.splice(i, 1);   // the chart ends at N = 160: heavier waiting points continue off it, towards uranium
       P.forEach(([Z, N])=>{ let z = Z, n = N; const ch = [[z, n]]; for(let k = 0; k < 40 && !stable(z, n); k++){ const g = gs(z, n); if(g && mainDecay(g) === 'A'){ z -= 2; n -= 2; } else { z++; n--; } ch.push([z, n]); if(z > 95) break; } D.push(ch); });
       return { P, D }; };
     /* WHERE DOES THIS NUCLEUS COME FROM? Big Bang, cosmic rays, fusion in stars, s / r / p processes, or only in a laboratory */
@@ -19015,39 +19102,60 @@ QAExp.register({ key: 'ns', name: 'nucleosynthesis',
           if(m >= 20 && m <= Z1){ const y = geo.Y(m) + cs/2; o.beginPath(); o.moveTo(ox, y); o.lineTo(right, y); o.stroke(); } });
         o.setLineDash([]);
         NS.bg = off; }
+      const busy = st.mode === 's' || st.mode === 'r' || !!st.gold;
       ctx.drawImage(NS.bg, 0, 0, W, H);
+      if(busy){ ctx.fillStyle = 'rgba(8,8,10,.6)'; ctx.fillRect(geo.X(N0), geo.Y(Z1), geo.X(N1) + cs - geo.X(N0), oy - geo.Y(Z1)); }   // dim the squares (not the axes) under a path, so the path stands out
+      ctx.save(); ctx.beginPath(); ctx.rect(geo.X(N0), geo.Y(Z1), geo.X(N1) + cs - geo.X(N0), oy - geo.Y(Z1)); ctx.clip();
+      const PATH = '#4df0ff';
       const dotAt = (Z, N, col, r)=>{ ctx.fillStyle = col; ctx.beginPath(); ctx.arc(geo.X(N) + cs/2, geo.Y(Z) + cs/2, r || Math.max(1.6, cs*0.6), 0, 6.283); ctx.fill(); };
-      ctx.save(); ctx.shadowColor = th.acc; ctx.shadowBlur = 8;
+      ctx.save(); ctx.shadowColor = PATH; ctx.shadowBlur = 8;
       const upto = Math.floor(st.i);
-      if(st.mode === 's'){ ctx.strokeStyle = th.acc; ctx.lineWidth = Math.max(1.2, cs*0.45); ctx.lineJoin = 'round'; ctx.beginPath(); st.path.slice(0, upto + 1).forEach(([Z, N], k)=>{ const x = geo.X(N) + cs/2, y = geo.Y(Z) + cs/2; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      if(st.mode === 's'){ ctx.strokeStyle = PATH; ctx.lineWidth = Math.max(1.2, cs*0.45); ctx.lineJoin = 'round'; ctx.beginPath(); st.path.slice(0, upto + 1).forEach(([Z, N], k)=>{ const x = geo.X(N) + cs/2, y = geo.Y(Z) + cs/2; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
         const h = st.path[Math.min(upto, st.path.length - 1)]; if(h) dotAt(h[0], h[1], '#fff', Math.max(2.5, cs*0.9)); }
-      if(st.mode === 'r'){ const nP = Math.min(upto, st.path.length); st.path.slice(0, nP).forEach(([Z, N])=>dotAt(Z, N, th.acc));
+      if(st.mode === 'r'){ const nP = Math.min(upto, st.path.length); st.path.slice(0, nP).forEach(([Z, N])=>dotAt(Z, N, PATH));
         if(upto > st.path.length){ const f = Math.min(1, (upto - st.path.length)/40); ctx.strokeStyle = th.warm; ctx.lineWidth = Math.max(0.8, cs*0.25); ctx.globalAlpha = 0.65;
           st.decay.forEach(ch=>{ const m = Math.max(1, Math.round(f*(ch.length - 1))); ctx.beginPath(); ch.slice(0, m + 1).forEach(([Z, N], k)=>{ const x = geo.X(N) + cs/2, y = geo.Y(Z) + cs/2; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
           ctx.globalAlpha = 1; if(f >= 1) st.decay.forEach(ch=>{ const e = ch[ch.length - 1]; if(stable(e[0], e[1])) dotAt(e[0], e[1], '#fff', Math.max(1.8, cs*0.7)); }); } }
-      if(st.gold){ ctx.strokeStyle = '#ffd34d'; ctx.shadowColor = '#ffd34d'; ctx.lineWidth = Math.max(1.6, cs*0.6); ctx.beginPath(); st.gold.forEach(([Z, N], k)=>{ const x = geo.X(N) + cs/2, y = geo.Y(Z) + cs/2; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); const e = st.gold[st.gold.length - 1]; dotAt(e[0], e[1], '#ffd34d', Math.max(3, cs)); }
-      dotAt(c.Z, c.N, 'rgba(255,255,255,.9)', Math.max(2, cs*0.7)); ctx.restore();
+      if(st.gold){ ctx.globalAlpha = 1; ctx.strokeStyle = '#ffd34d'; ctx.shadowColor = '#ffd34d'; ctx.lineWidth = Math.max(2.6, cs); ctx.beginPath(); st.gold.forEach(([Z, N], k)=>{ const x = geo.X(N) + cs/2, y = geo.Y(Z) + cs/2; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); const e = st.gold[st.gold.length - 1]; dotAt(e[0], e[1], '#ffd34d', Math.max(3, cs)); }
+      ctx.restore(); ctx.restore();
+      /* the selected nucleus: a ring, so it is visible on any colour */
+      ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 3; ctx.beginPath(); ctx.arc(geo.X(c.N) + cs/2, geo.Y(c.Z) + cs/2, Math.max(4, cs*1.6), 0, 6.283); ctx.stroke(); ctx.restore();
       const h = st.mode === 's' ? st.path[Math.min(upto, st.path.length - 1)] : null;
-      $('ns-hud').innerHTML = st.mode === 's' ? 's-process · <b>' + (h ? sup(h[0] + h[1]) + sym(h[0]) : '') + '</b> · ' + Math.min(upto, st.path.length - 1) + ' steps (neutron captures and β⁻ decays) · one capture every ~10 years'
-        : st.mode === 'r' ? (upto <= st.path.length ? 'r-process · neutron flood: nuclei fill with neutrons in about a second' : 'freeze-out · every nucleus β⁻-decays back to stability along its isobar') : 'Choose a process below · the white dot is ' + sup(c.A) + sym(c.Z);
+      $('ns-hud').innerHTML = st.mode === 's' ? 's-process · <b>' + (h ? sup(h[0] + h[1]) + sym(h[0]) : '') + '</b> · step ' + Math.min(upto, st.path.length - 1) + ' of ' + (st.path.length - 1) + (upto >= st.path.length - 1 ? ' · done' : st.playing ? ' · tap the chart to stop' : ' · stopped')
+        : st.mode === 'r' ? (upto <= st.path.length ? 'r-process · neutron flood: nuclei fill up with neutrons in ~1 s' + (st.playing ? ' · tap the chart to stop' : ' · stopped') : (upto > st.path.length + 40 ? 'r-process done · white dots: the stable nuclei it made' : 'freeze-out · each nucleus β⁻-decays back to stability')) : 'Tap Play to watch the ' + (st.pick || 's') + '-process · ring: ' + sup(c.A) + sym(c.Z) + (st.gold ? ' · gold line: how it was made' : st.me && st.me.path.length <= 1 ? ' · ' + st.me.w.replace(/^./, m=>m.toLowerCase()) + ' (no path to draw)' : '');
       /* abundance histogram */
       { const pc = $('ns-pl'), { ctx, W: w2, H: h2 } = fit(pc, 0.4), cnt = new Map(); if(st.mode === 'r' && upto > st.path.length + 30) st.decay.forEach(ch=>{ const e = ch[ch.length - 1], A = e[0] + e[1]; if(stable(e[0], e[1])) cnt.set(A, (cnt.get(A) || 0) + 1); });
         const F = frame(ctx, w2, h2, { x0: 60, x1: 240, y0: 0, y1: Math.max(4, ...cnt.values()) + 1, xlabel: 'mass number A', ylabel: 'nuclei', ystep: 2, xstep: w2 < 420 ? 40 : 20 }); F.clip();
         const gr = ctx.createLinearGradient(0, F.Tp, 0, F.Tp + F.ph); gr.addColorStop(0, th.g2); gr.addColorStop(1, th.g1); ctx.fillStyle = gr; ctx.shadowColor = th.glow; ctx.shadowBlur = 8;
-        cnt.forEach((v, A)=>{ const x = F.X(A), y = F.Y(v); ctx.fillRect(x - 1.6, y, 3.2, F.Y(0) - y); });
+        const bw = Math.max(2.4, (F.X(61) - F.X(60))*0.8); cnt.forEach((v, A)=>{ const x = F.X(A), y = F.Y(v); ctx.fillRect(x - bw/2, y, bw, F.Y(0) - y); });
+        if(!cnt.size){ ctx.shadowBlur = 0; ctx.fillStyle = th.mid; ctx.textAlign = 'center'; ctx.font = '500 11px ' + th.font; ctx.fillText(st.mode === 'r' ? 'Filling in as the nuclei decay…' : 'Play the r-process to fill this chart', F.L + F.pw/2, F.Tp + F.ph/2); }
         ctx.shadowBlur = 0; ctx.font = '600 9.5px ' + th.font; ctx.fillStyle = th.mid; ctx.textAlign = 'center'; [[80, 'N=50'], [130, 'N=82'], [195, 'N=126']].forEach(([A, t])=>ctx.fillText(t, F.X(A), F.Tp + 10)); ctx.restore(); }
     };
-    const go = loop(cv, st, (dt, v)=>{ st.i += dt*(st.mode === 's' ? 22 : 30); if(v) draw(); return st.mode === 's' ? st.i < st.path.length + 2 : st.mode === 'r' ? st.i < st.path.length + 45 : false; });
-    const runS = ()=>{ st.mode = 's'; segSet(cd, 'nsp', 's'); st.path = sPath(); st.i = 0; st.gold = null; go();
-      $('ns-res').innerHTML = row('Path', st.path.length + ' steps from ⁵⁶Fe to ²⁰⁹Bi', 'about half the nuclei heavier than iron were made this way, over thousands of years') + row('Where', 'Asymptotic-giant-branch stars', 'neutrons from ¹³C(α,n)¹⁶O and ²²Ne(α,n)²⁵Mg; density ~10⁸ neutrons/cm³'); };
-    const runR = ()=>{ st.mode = 'r'; segSet(cd, 'nsp', 'r'); const r = rPath(); st.path = r.P; st.decay = r.D; st.i = 0; st.gold = null; go();
-      $('ns-res').innerHTML = row('Where', 'Neutron-star mergers (and rare supernovae)', 'GW170817 (2017): the kilonova glowed with freshly made r-process elements') + row('Neutron density', '~10²⁴ per cm³', 'captures every microsecond, far faster than β decay: the path runs along the neutron drip region'); };
-    cd.querySelectorAll('[data-nsp]').forEach(b=>b.addEventListener('click', ()=>b.dataset.nsp === 's' ? runS() : runR()));
-    $('ns-go').addEventListener('click', ()=>st.mode === 'r' ? runR() : runS());
-    $('ns-me').addEventListener('click', traceMe);
-    $('ns-au').addEventListener('click', ()=>{ if(st.mode !== 'r') runR(); const r = rPath(); const ch = r.D.find(q=>{ const e = q[q.length - 1]; return e[0] === 79 && e[0] + e[1] === 197; }) || (()=>{ const A = 197; let Z = 62, N = A - Z; const q = [[Z, N]]; while(!stable(Z, N) && Z < 80){ Z++; N--; q.push([Z, N]); } return q; })();
-      st.gold = ch; draw(); const s0 = ch[0]; $('ns-res').innerHTML = row('Gold-197', 'born as ' + sup(s0[0] + s0[1]) + sym(s0[0]) + ' (' + s0[1] + ' neutrons)', ch.length - 1 + ' β⁻ decays later it is gold; every gold atom you own was made this way, in a neutron-star merger before the Sun formed'); });
-    traceMe(); new ResizeObserver(()=>{ NS.bg = null; draw(); }).observe(cd); window.addEventListener('resize', ()=>{ NS.bg = null; draw(); });
+    /* one process is always chosen; the play button says which one it replays; the trace that is drawn is marked */
+    const acts = tr=>{ const m = st.pick || st.mode || 's', gt = st.playing ? 'Stop' : 'Play ' + m + '-process', gb = $('ns-go'); if(gb.textContent.trim() !== gt) gb.textContent = gt;   // only touch the label when it really changes
+      gb.classList.toggle('on', !!st.playing); gb.classList.toggle('xp-prog', !!st.playing); gb.setAttribute('aria-pressed', String(!!st.playing)); if(!st.playing) gb.style.removeProperty('--p');
+      { const o = st.me || originOf(), b = $('ns-me'), t = (o.path.length > 1 ? 'Trace ' : 'Origin of ') + sup(c.A) + sym(c.Z); if(b.textContent.trim() !== t) b.textContent = t; if(o.path.length <= 1 && tr === 'me') tr = ''; } $('ns-me').classList.toggle('on', tr === 'me'); $('ns-me').setAttribute('aria-pressed', String(tr === 'me')); if($('ns-au')){ $('ns-au').classList.toggle('on', tr === 'au'); $('ns-au').setAttribute('aria-pressed', String(tr === 'au')); }};
+    const total = ()=>st.mode === 's' ? st.path.length + 2 : st.mode === 'r' ? st.path.length + 45 : 0;
+    const go0 = loop(cv, st, (dt, v)=>{ if(!st.playing) return false; st.i += dt*(st.mode === 's' ? 22 : 30); if(v) draw(); const keep = st.i < total(); progress(); if(!keep){ st.playing = false; acts(); } return keep; });
+    const go = ()=>{ st.playing = true; acts(); go0(); };
+    const stop = ()=>{ st.playing = false; if(st.raf){ cancelAnimationFrame(st.raf); st.raf = 0; } acts(); };
+    const progress = ()=>{ const b = $('ns-go'), f = total() ? Math.min(1, st.i/total()) : 0; b.style.setProperty('--p', (f*100).toFixed(1) + '%'); };
+    const runS = ()=>{ st.pick = 's'; st.mode = 's'; segSet(cd, 'nsp', 's'); st.path = sPath(); st.i = 0; st.gold = null; go(); acts('');
+      $('ns-res').innerHTML = row('Path', (st.path.length - 1) + ' steps from ⁵⁶Fe up to ²⁰⁹Bi', 'then ²¹⁰Bi → ²¹⁰Po α-decays back to lead, closing the cycle. About half the nuclei heavier than iron were made this way, over thousands of years') + row('Where', 'Asymptotic-giant-branch stars', 'neutrons from ¹³C(α,n)¹⁶O and ²²Ne(α,n)²⁵Mg; density ~10⁸ neutrons/cm³'); };
+    const runR = ()=>{ st.pick = 'r'; st.mode = 'r'; segSet(cd, 'nsp', 'r'); const r = rPath(); st.path = r.P; st.decay = r.D; st.i = 0; st.gold = null; go(); acts('');
+      $('ns-res').innerHTML = row('Where', 'Neutron-star mergers (and rare supernovae)', 'GW170817 (2017): the kilonova glowed with freshly made r-process elements') + row('Neutron density', '~10²⁴ per cm³', 'captures every microsecond, far faster than β decay: the path runs along the neutron drip region') + (NS.rOff ? row('Heavier elements', 'Past N = 160', 'the path continues off this chart, up to thorium and uranium, until fission stops it') : ''); };
+    /* choosing a process only chooses it (and says what it is); Play runs it; Stop stops it */
+    const choose = k=>{ stop(); st.pick = k; st.mode = ''; st.path = []; st.decay = []; st.i = 0; st.gold = null; segSet(cd, 'nsp', k); acts(''); draw();
+      $('ns-res').innerHTML = k === 's' ? row('s-process', 'slow neutron capture in giant stars', 'one neutron every ~10 years: each unstable nucleus has time to β⁻-decay first, so the path hugs the stable valley from iron to bismuth. Tap Play to watch it.')
+        : row('r-process', 'rapid neutron capture in neutron-star mergers', 'neutrons arrive far faster than β decay: nuclei fill up with neutrons, then decay back to stability. Tap Play to watch it.'); };
+    cd.querySelectorAll('[data-nsp]').forEach(b=>b.addEventListener('click', ()=>{ if((st.pick || 's') !== b.dataset.nsp || st.mode) choose(b.dataset.nsp); }));
+    $('ns-go').addEventListener('click', ()=>{ if(st.playing){ stop(); return; } (st.pick || 's') === 'r' ? runR() : runS(); });
+    $('ns-me').addEventListener('click', ()=>{ stop(); traceMe(); acts('me'); });
+    cv.addEventListener('click', ()=>{ if(st.playing) stop(); });   // the chart is in view while it plays: a tap on it stops it too
+    if($('ns-au')) $('ns-au').addEventListener('click', ()=>{ stop(); const r = rPath(); const ch = r.D.find(q=>{ const e = q[q.length - 1]; return e[0] === 79 && e[0] + e[1] === 197; }) || (()=>{ const A = 197; let Z = 62, N = A - Z; const q = [[Z, N]]; while(!stable(Z, N) && Z < 80){ Z++; N--; q.push([Z, N]); } return q; })();
+      st.gold = ch; if(st.mode !== 'r'){ st.mode = ''; st.path = []; } draw(); acts('au'); const s0 = ch[0]; $('ns-res').innerHTML = row('Gold-197', 'born as ' + sup(s0[0] + s0[1]) + sym(s0[0]) + ' (' + s0[1] + ' neutrons)', ch.length - 1 + ' β⁻ decays later it is gold; every gold atom you own was made this way, in a neutron-star merger before the Sun formed'); });
+    st.playing = false; traceMe(); { const k = st.me && st.me.k; st.pick = k === 'r' ? 'r' : 's'; segSet(cd, 'nsp', st.pick); acts(st.gold ? 'me' : ''); }
+    new ResizeObserver(()=>{ NS.bg = null; draw(); }).observe(cd); window.addEventListener('resize', ()=>{ NS.bg = null; draw(); });
     NS.snap = ()=>document.body.contains(cv) ? { process: st.mode || 'none', steps: st.path.length, traced: !!st.gold, originOfSelected: st.me ? st.me.t + ' — ' + st.me.w : null } : null;
   },
   snapshot: ()=>NS.snap && NS.snap()
@@ -19722,7 +19830,7 @@ function vxBlock(c){
       fld('Irradiate', tsel('lab-vxti', 1, 'h')) + fld('Wait', tsel('lab-vxtc', 1, 'h')) + fld('Count', tsel('lab-vxtm', 30, 'min')) +
       fld('Detector', '<select id="lab-vxD"><option value="HPGe">HPGe</option><option value="NaI">NaI(Tl)</option><option value="LaBr3">LaBr₃</option></select>') +
       fld('Efficiency at 120 keV', '<input id="lab-vxF" type="number" min="0.001" max="100" step="any" value="1">', '%') + '</div>' +
-    '<button type="button" class="lab-btn dl-int" id="lab-vxgo">Run the experiment</button><div id="lab-vxo"></div></div>';
+    '<button type="button" class="lab-btn dl-int pri" id="lab-vxgo">Run the experiment</button><div id="lab-vxo"></div></div>';
 }
 function vxWire(c){
   const Q = window.QANucLab, box = $('lab-vx'); if(!box) return;
@@ -19788,7 +19896,7 @@ function rxModelBlock(c){
   const out = !(c.A >= 24 && c.A <= 209) ? '<div class="lab-sub">Outside the mass range the global potential was fitted to (A = 24–209): treat the numbers as extrapolations.</div>' : '';
   return '<div class="at-card" id="lab-rxm"><div class="dsect">Reaction model (optical + statistical) ' + MODEL + '</div>' + out +
     '<div class="lab-sub">Neutron, proton and α reactions on <b><sup>' + c.A + '</sup>' + esc(sym(c.Z)) + '</b>, calculated from scratch: no data file needed.</div>' +
-    '<button type="button" class="lab-btn dl-int" id="lab-rxgo">Run the reaction model</button><div id="lab-rxo"></div></div>';
+    '<button type="button" class="lab-btn dl-int pri" id="lab-rxgo">Run the reaction model</button><div id="lab-rxo"></div></div>';
 }
 function rxModelRun(c){
   const Q = window.QANucLab, box = $('lab-rxo'); if(!box) return;
@@ -19815,7 +19923,9 @@ function rxModelRun(c){
   const f = v=>v >= 100 ? v.toFixed(0) : v >= 1 ? v.toPrecision(3) : v > 1e-3 ? v.toPrecision(2) : v > 0 ? v.toExponential(1) : '0';
   const nuc = (z, n)=>'<sup>' + (z + n) + '</sup>' + esc(sym(z));
   const hl = (z, n)=>{ const d = Q.derived(z, n); return !d ? '' : !(d.halfLifeS > 0) ? 'stable' : 'T½ ' + time(d.halfLifeS); };
-  const hf = ()=>{ const out = $('lab-rxhf'); let r = null; try{ r = Q.hauserFeshbach(c.Z, c.N, Ecur, { proj }); }catch(e){}
+  let hfT = 0; const hf = ()=>{ const o = $('lab-rxhf'); if(!o) return; o.classList.add('lab-calc'); o.setAttribute('aria-busy', 'true'); clearTimeout(hfT);   // show that it is recalculating, then compute
+    hfT = setTimeout(()=>{ try{ hf0(); }finally{ o.classList.remove('lab-calc'); o.removeAttribute('aria-busy'); } }, 40); };
+  const hf0 = ()=>{ const out = $('lab-rxhf'); let r = null; try{ r = Q.hauserFeshbach(c.Z, c.N, Ecur, { proj }); }catch(e){}
     if(!r){ out.innerHTML = '<div class="lab-sub">No mass data for the compound nucleus: this beam cannot be modelled here.</div>'; return; }
     const top = r.products.length ? r.products[0].sigma : 0, rows = [];
     r.products.filter(p=>p.sigma >= Math.max(1e-3, 1e-3*top)).slice(0, 7).forEach(p=>{
@@ -19891,7 +20001,7 @@ function alphaSysBlock(c){
       cols: [{ key: 'Qa', label: 'Q alpha', unit: 'keV' }, { key: 'BRa', label: 'alpha branch' }, { key: 'Tpartial', label: 'partial half-life measured', unit: 's' }, { key: 'VS', label: 'Viola-Seaborg', unit: 's' }, { key: 'gamow', label: 'Gamow', unit: 's' }, { key: 'HF', label: 'measured / Viola-Seaborg' }], rows: [a], full: a }), 'Values') + '</div>';
 }
 /* ---------- layout: hero, section switcher, collapsible explanations ---------- */
-const SECS = [['ov', 'Overview', /Ground state|Isomers|Electromagnetic/], ['xp', 'Experiments', /Experiment bench|Electron scattering|Gamma detector bench|Geiger counter|Chain reaction|Nucleosynthesis|Hyperfine structure|Nuclear medicine/], ['st', 'Structure', /Shell model|Deformed shell model|sd-shell|Interacting boson/], ['ex', 'Excited', /Excited states|Measured level/], ['de', 'Decay', /Decay lab|γ-ray calculator|β-decay strength|α-decay systematics/], ['fi', 'Fission', /Fission/], ['re', 'Reactions', /Reactions|activation|Reaction model|Virtual experiment/], ['ra', 'Radiation', /Stopping|spectrometer/], ['da', 'Your data', /Data library|Neutron cross sections|Extra decay data/]];
+const SECS = [['ov', 'Overview', /Ground state|Isomers|Electromagnetic/], ['xp', 'Experiments', /Experiment bench|Electron scattering|Gamma detector bench|Geiger counter|Chain reaction|Nucleosynthesis|Hyperfine structure|Nuclear medicine/], ['st', 'Structure', /Shell model|Deformed shell model|sd-shell|Interacting boson/], ['ex', 'Excited', /Excited states|Measured level/], ['de', 'Decay', /Decay lab|Decay radiation|γ-ray calculator|β-decay strength|α-decay systematics/], ['fi', 'Fission', /Fission/], ['re', 'Reactions', /Reactions|activation|Reaction model|Virtual experiment/], ['ra', 'Radiation', /Stopping|spectrometer/], ['da', 'Your data', /Data library|Neutron cross sections|Extra decay data/]];
 let labSec = 'ov';
 function hero(c, d){
   const el = window.ELEMENT_BY_Z && window.ELEMENT_BY_Z[c.Z], nm = el ? el.name : 'Element ' + c.Z, stable = d && d.halfLife === 'stbl';
@@ -19907,14 +20017,21 @@ function sections(box){
   cards.forEach(cd=>{ const t = (cd.querySelector('.dsect') || {}).textContent || ''; const s = SECS.find(q=>q[2].test(t)); cd.dataset.sec = s ? s[0] : 'ov'; have.add(cd.dataset.sec); });
   if(!have.has(labSec)) labSec = 'ov';
   const nav = document.createElement('div'); nav.className = 'lab-nav';
-  nav.innerHTML = SECS.filter(s=>have.has(s[0])).map(s=>'<button type="button" class="at-chip' + (s[0] === labSec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>').join('');
+  const cz = cur(), NA = { fi: ['Fission is worked out for heavy nuclei (from Z = 80) and for nuclei that split on their own. ' + sup(cz.A) + sym(cz.Z) + ' is too light.', 92, 235] };
+  nav.innerHTML = SECS.filter(s=>have.has(s[0]) || NA[s[0]]).map(s=>have.has(s[0]) ? '<button type="button" class="at-chip' + (s[0] === labSec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>'
+    : '<button type="button" class="at-chip na" aria-disabled="true" data-na="' + s[0] + '" title="Not available for this nucleus">' + s[1] + '</button>').join('');
   const hero = box.querySelector('.lab-hero'); hero ? hero.after(nav) : box.prepend(nav);
   const apply = ()=>{ cards.forEach(cd=>cd.hidden = cd.dataset.sec !== labSec); nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.s === labSec));
     const on = nav.querySelector('.on'); if(on && nav.scrollWidth > nav.clientWidth + 2){ const l = on.offsetLeft - (nav.clientWidth - on.offsetWidth)/2; nav.scrollTo({ left: Math.max(0, l), behavior: 'smooth' }); }
     navEnd(); };
   const navEnd = ()=>{ nav.classList.toggle('end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4); nav.classList.toggle('l', nav.scrollLeft > 4); };
   nav.addEventListener('scroll', navEnd, { passive: true });
-  nav.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; if(labSec !== b.dataset.s && window.__nucExcite) window.__nucExcite(null); labSec = b.dataset.s; apply(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  const why = document.createElement('div'); why.className = 'lab-why'; why.hidden = true;
+  nav.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.na){ const r = NA[b.dataset.na], t = (SECS.find(q=>q[0] === b.dataset.na) || [])[1];
+      why.innerHTML = '<div><b>' + t + ' is not available here.</b> ' + r[0] + '</div><button type="button" class="lab-btn lab-go" data-goto="' + r[1] + ',' + r[2] + '" data-gosec="' + b.dataset.na + '">Open ' + sup(r[2]) + sym(r[1]) + '</button>';
+      why.hidden = false; nav.after(why); requestAnimationFrame(()=>why.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); return; }
+    why.hidden = true; if(labSec !== b.dataset.s && window.__nucExcite) window.__nucExcite(null); labSec = b.dataset.s; apply(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     const sc = box.closest('.tile-scroll'); if(sc && nav.offsetTop < sc.scrollTop) sc.scrollTop = Math.max(0, hero ? hero.offsetTop + hero.offsetHeight - 4 : 0); });
   const lg = document.createElement('div'); lg.className = 'lab-legend'; lg.innerHTML = MEAS + '<span>evaluated data</span>' + MODEL + '<span>calculated here</span>' + EST + '<span>rough estimate</span>'; box.appendChild(lg);
   { const L = window.QANucLab, m = L && L.meta ? L.meta() : null;   // which engine and which data produced every number above
@@ -19936,7 +20053,7 @@ function greekCase(box){   // uppercase headings would turn β, γ, α into Β, 
   box.querySelectorAll('.dsect, .lab-phh').forEach(h=>{ const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), ns = []; while(w.nextNode()) ns.push(w.currentNode);
     ns.forEach(n=>{ if(n.parentElement.closest('.kc, .lab-tag') || !/[α-ω]/.test(n.nodeValue)) return; const f = document.createElement('span'); f.innerHTML = esc(n.nodeValue).replace(/([α-ω]+)/g, '<span class="kc">$1</span>'); n.replaceWith(...f.childNodes); }); });
   /* a card title is a flex row: keep its words in one item, so the gap between items never splits "β-decay" */
-  box.querySelectorAll('.at-card>.dsect').forEach(h=>{ if(h.querySelector(':scope>.dt') || !h.querySelector(':scope>.kc')) return; const t = document.createElement('span'); t.className = 'dt';
+  box.querySelectorAll('.at-card>.dsect, .lab-phh').forEach(h=>{ if(h.querySelector(':scope>.dt') || !h.querySelector(':scope>.kc')) return; const t = document.createElement('span'); t.className = 'dt';
     while(h.firstChild && !(h.firstChild.nodeType === 1 && h.firstChild.classList.contains('lab-tag'))) t.appendChild(h.firstChild); h.insertBefore(t, h.firstChild); });
 }
 function tidy(box){   // long explanations fold into "How this works"
@@ -20025,7 +20142,7 @@ function sdBlock(c, live){
     (rms != null ? row('Agreement', Math.round(rms*1000) + ' keV rms', pairs.length + ' excited levels matched by spin and order (the 2nd 2⁺ with the 2nd 2⁺ …)') : '') +
     svgL +
     (c.N === 20 || c.Z === 20 ? '<div class="lab-sub dl-check">' + (c.N === 20 ? 'N' : 'Z') + ' = 20 closes the sd shell: excited states here often need a nucleon lifted into the next (fp) shell, which this model leaves out. Known cases: ³²Mg and ³⁴Si, whose first 2⁺ lies 0.6 and 1.9 MeV below this model.</div>' : '') +
-    (!live && r.from === 'table' && r.dim <= 15000 ? '<button type="button" class="lab-btn dl-int" id="lab-sdlive">Recompute here (' + r.dim.toLocaleString('en-US') + ' configurations)</button>' : '') +
+    (!live && r.from === 'table' && r.dim <= 15000 ? '<button type="button" class="lab-btn dl-int pri" id="lab-sdlive">Recompute here (' + r.dim.toLocaleString('en-US') + ' configurations)</button>' : '') +
     (live ? (()=>{ const tb = Q.sdSpectrum(c.Z, c.N), d = tb && tb.from === 'table' ? Math.max(...r.levels.map((l, i)=>tb.levels[i] ? Math.abs(l.E - tb.levels[i].E) : 0)) : null;
       return '<div class="lab-sub">Recomputed in this browser in ' + (r.ms/1000).toFixed(1) + ' s' + (d != null ? ': largest difference from the stored table ' + (d < 1e-3 ? 'below 1 keV' : (d*1000).toFixed(1) + ' keV') : '') + '.</div>'; })() : '') +
     '<div class="lab-sub">How it works: above an inert ¹⁶O core, the valence protons and neutrons fill the 0d5/2, 1s1/2 and 0d3/2 orbits in every possible way, and the USDB interaction (Brown &amp; Richter 2006, fitted to 608 measured levels) mixes all those configurations. The lowest states of that matrix are found with the Lanczos method and their spin from ⟨J²⟩. Only positive-parity states exist in this space; dashed measured levels have tentative spins. ' +
@@ -20082,10 +20199,12 @@ function shellBlock(c){
   const el = $('lab-shell'); if(!el || shown !== c.Z + ',' + c.N) return;
   if(c.Z + c.N < 5){ el.innerHTML = 'The mean-field shell model needs at least ~5 nucleons; for A = ' + (c.Z + c.N) + ' the nucleus is a few-body system (solved exactly by other methods).'; $('lab-ph').innerHTML = ''; excitedBlock(c, null); return; }
   const k = c.Z + ',' + c.N; let sh = cache.get(k); if(!sh){ sh = window.QANucLab.shell(c.Z, c.N); sh.Z = c.Z; sh.N = c.N; cache.set(k, sh); }
-  const d = window.QANucLab.derived(c.Z, c.N), meas = d && d.jp ? d.jp.replace(/[()#]/g, '').replace('-', '−') : null, agree = meas ? meas === sh.jpModel : null;
+  const d = window.QANucLab.derived(c.Z, c.N), meas = d && d.jp ? d.jp.replace(/[()#]/g, '').replace('-', '−') : null, agree = meas ? (()=>{ const m = String(sh.jpModel), pm = m.slice(-1), r = m.slice(0, -1).split('…'), q = String(meas).replace(/[()#]/g, ''), pq = q.slice(-1).replace('-', '−'), v = q.slice(0, -1);
+      const num = x=>x.includes('/') ? (+x.split('/')[0])/(+x.split('/')[1]) : +x;   // odd–odd: the model gives a range of J; any J in it with the right parity agrees
+      if(pq !== pm) return false; if(r.length < 2) return num(r[0]) === num(v); return num(v) >= num(r[0]) && num(v) <= num(r[1]); })() : null;
   el.innerHTML = diagram(sh) + '<div class="lab-sub">Single-particle levels in a Woods–Saxon well with spin–orbit (and Coulomb for protons); dots = nucleons. Tap a level for its wavefunction. Depth V = ' + sh.proton.V.toFixed(1) + ' / ' + sh.neutron.V.toFixed(1) + ' MeV (p / n), radius R = ' + sh.neutron.R.toFixed(2) + ' fm.' +
     (sh.proton.gap ? (sh.proton.gap > 1.5 ? ' Proton shell closed' : ' Proton subshell filled') + ' (gap ' + sh.proton.gap.toFixed(2) + ' MeV).' : '') + (sh.neutron.gap ? (sh.neutron.gap > 1.5 ? ' Neutron shell closed' : ' Neutron subshell filled') + ' (gap ' + sh.neutron.gap.toFixed(2) + ' MeV).' : '') + '</div>' +
-    row('Predicted ground state', sh.jpModel + (meas ? (agree ? ' ✓' : ' ✗') : ''), meas ? 'measured ' + meas + (agree === false ? ' — the simple model misses pairing/deformation here' : '') : 'extreme single-particle model') +
+    row('Predicted ground state', (String(sh.jpModel).includes('…') ? String(sh.jpModel).replace('…', ' to ') + ' <small>(odd proton and odd neutron couple to one of these)</small>' : sh.jpModel) + (meas ? (agree ? ' ✓' : ' ✗') : ''), meas ? 'measured ' + meas + (agree === false ? ' — the simple model misses pairing/deformation here' : '') : 'extreme single-particle model') +
     '<div id="lab-wave"></div>';
   el.querySelectorAll('[data-lev]').forEach(g=>g.addEventListener('click', ()=>{ selLev = g.dataset.lev; const isP = selLev[0] === 'p', i = +selLev.slice(1), Lv = (isP ? sh.proton : sh.neutron).levels[i];
     el.querySelectorAll('[data-lev]').forEach(x=>x.classList.toggle('sel', x.dataset.lev === selLev)); $('lab-wave').innerHTML = wavePlot(c.Z, c.N, isP, Lv); }));
@@ -20220,12 +20339,15 @@ function decayBlock(c, d){
   /* β */
   const bm = branchOf(d.decay, 'B-'), bp = branchOf(d.decay, 'B+') || branchOf(d.decay, 'EC') || branchOf(d.decay, 'B+EC');
   const doBeta = (sign, Q, br, lab)=>{
+    /* the spectrum of the strongest measured branch (⁶⁰Co: to the 2506 keV level, not the ground state), so it agrees with the log ft and radiation cards */
+    let top = null; try{ const bs = L.betaStrengths && L.betaStrengths(c.Z, c.N); top = bs && bs.branches.filter(x=>x.mode.includes(sign > 0 ? 'β⁻' : 'β⁺') && x.Ef != null && Q - x.Ef > 1).sort((a, b)=>b.I - a.I)[0] || null; }catch(e){}
+    if(top && top.Ef > 0) Q = Q - top.Ef;
     const sp = L.betaSpectrum(c.Z + (sign > 0 ? 1 : -1), Q, sign); if(!sp) return '';
-    const mx = Math.max(...sp.pts.map(p=>p[1])), part = d.halfLifeS > 0 && br ? d.halfLifeS/(br/100) : null, lft = part ? Math.log10(sp.f*part) : null;
+    const mx = Math.max(...sp.pts.map(p=>p[1])), part = d.halfLifeS > 0 && br ? d.halfLifeS/(br/100) : null, lft = top ? top.logft : part ? Math.log10(sp.f*part) : null;
     return '<div class="lab-phh">' + lab + ' spectrum (allowed shape) ' + EST + '</div>' + plot([{ pts: sp.pts.map(p=>[p[0], p[1]/mx]), cls: sign > 0 ? 'bm' : 'bp' }], { y0: 0, y1: 1.05, x0: 0, x1: Q, xt: [0, 0.25, 0.5, 0.75, 1].map(k=>[Q*k, (Q*k/1000).toFixed(Q > 3000 ? 1 : 2)]), xl: (sign > 0 ? 'electron' : 'positron') + ' kinetic energy (MeV)', yl: 'relative number', noY: true }) +
       row('Endpoint (Q)', kev(Q)) + row('Mean ' + (sign > 0 ? 'electron' : 'positron') + ' energy', kev(sp.mean), 'the antineutrino / neutrino carries the rest') +
       (lft != null ? row('log ft', lft.toFixed(2), lft < 3.7 ? 'superallowed / allowed (favoured)' : lft < 6 ? 'allowed' : lft < 9 ? 'first forbidden or hindered' : 'forbidden') : '') +
-      '<div class="lab-sub">Continuous energy sharing with the (anti)neutrino: N(T) ∝ F(Z′,E) p E (Q − T)² with the Fermi function F (Coulomb pull or push on the ' + (sign > 0 ? 'electron' : 'positron') + '). Branch to the ground state of the daughter; log ft uses the partial half-life.</div>';
+      '<div class="lab-sub">Continuous energy sharing with the (anti)neutrino: N(T) ∝ F(Z′,E) p E (Q − T)² with the Fermi function F (Coulomb pull or push on the ' + (sign > 0 ? 'electron' : 'positron') + '). ' + (top && top.Ef > 0 ? 'Strongest branch: to the level at ' + top.Ef.toFixed(1) + ' keV in the daughter (' + (top.I < 1 ? top.I.toPrecision(2) : top.I.toPrecision(3)) + ' per 100 decays), so the endpoint is Q minus that energy.' : 'Branch to the ground state of the daughter.') + ' log ft uses the partial half-life of that branch.</div>';
   };
   if(bm && d.Qbm > 0) h += doBeta(+1, d.Qbm, bm, 'β⁻');
   if(bp && d.Qbp > 0) h += doBeta(-1, d.Qbp, null, 'β⁺');
@@ -20551,7 +20673,7 @@ function showLive(c, out){
 }
 new MutationObserver(()=>{ const t = $('tab-lab'); if(t && t.classList.contains('active')) render(true); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
 document.addEventListener('click', e=>{ const t = e.target.closest && e.target.closest('.ptab'); if(t && t.dataset.tab !== 'lab' && window.__nucExcite) window.__nucExcite(null); });
-window.QALab = { render: ()=>render(true), cur: ()=>cur(), plot, row, cu, esc, cleared: ()=>document.querySelectorAll('#lab-content .lab-xl.sel').forEach(g=>g.classList.remove('sel')) };
+window.QALab = { render: ()=>render(true), section: k=>{ labSec = k; }, cur: ()=>cur(), plot, row, cu, esc, cleared: ()=>document.querySelectorAll('#lab-content .lab-xl.sel').forEach(g=>g.classList.remove('sel')) };
 setInterval(()=>{ const t = $('tab-lab'); if(t && t.classList.contains('active')) render(false); }, 400);
 })();
 /* keep aria-pressed / aria-selected in step with the visual "on" state of every lab toggle */
@@ -20559,6 +20681,123 @@ setInterval(()=>{ const t = $('tab-lab'); if(t && t.classList.contains('active')
   const mo = new MutationObserver(ms=>ms.forEach(m=>{ if(m.type === 'attributes' && m.target.tagName === 'BUTTON') sync(m.target); else m.addedNodes.forEach(n=>n.querySelectorAll && n.querySelectorAll('button').forEach(sync)); }));
   const start = ()=>{ const r = document.getElementById('lab-content'); if(!r) return setTimeout(start, 800); r.querySelectorAll('button').forEach(sync); mo.observe(r, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
   start(); })();
+
+/* =====================================================================
+   Lab interaction layer
+   Every control says what it does, what is chosen, what is running,
+   what is still calculating, and what is not possible yet (and why).
+   ===================================================================== */
+(function(){
+const $ = id=>document.getElementById(id);
+const SVG = p=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+const IC = {
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>',
+  fit: '<path d="M4 5c2 8 6 12 16 13"/><circle cx="7" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="17" cy="16" r="1.5" fill="currentColor" stroke="none"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4.5V9h4.5"/>',
+  trace: '<path d="M5 19c5 0 3-7 7-7s3-7 7-7"/><circle cx="5" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  jump: '<path d="M7 17L17 7M9 7h8v8"/>',
+  net: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>'
+};
+const KIND = [[/^pause/i, 'pause'], [/^stop/i, 'stop'], [/^(start|resume|run|play|calculate|compute|diagonal|integrate|work it|solve|replay)/i, 'play'], [/^(fit|find)/i, 'fit'],
+  [/^(clear|reset|new scan)/i, 'reset'], [/^trace/i, 'trace'], [/^check/i, 'check'], [/^new/i, 'plus'], [/^(jump|open)/i, 'jump'], [/(iaea|online|livechart|fetch)/i, 'net']];
+const SKIP = '.lab-seg, .xp-sg, .lab-xbar, .xp-zoom, .lab-emit, .xp-scram, .lab-emgo, .lab-gr, .dl-acts';
+const RES = '.xp-res, #lab-rout, #lab-rxhf, #lab-rxefo, #lab-vxo, #xp-sres, #gb-peaks, #gb-verdict, #gm-res, #ns-res, #lab-msd, #lab-out, #lab-aout, #lab-sout';
+const RUNNERS = ['xp-srun', 'gb-run', 'gm-run', 'cr-run', 'pet-run'];
+const inLab = el=>!!(el && el.closest && el.closest('#lab-content, #xp-modal'));
+let lastAct = 0;
+
+/* 1 · action buttons: an icon that says what a tap does; a spinner while it works; a tick when it is done */
+function decorate(b){
+  const txt = b.textContent.trim(), busy = !!(b.disabled && /…$/.test(txt));
+  if(busy !== b.classList.contains('busy')){ b.classList.toggle('busy', busy); if(busy) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+    if(!busy && b._wasBusy && !b.disabled){ b.classList.add('done'); setTimeout(()=>b.classList.remove('done'), 1400); } b._wasBusy = busy; }
+  if(b.closest(SKIP) || b.querySelector('.ic, svg, img')) return;
+  const k = (KIND.find(([r])=>r.test(txt)) || [])[1]; if(!k) return;
+  b.insertAdjacentHTML('afterbegin', SVG(IC[k])); b.classList.add('has-ic');
+}
+/* 2 · experiments that run: a status pill in the header (Ready · Running · Paused) */
+function status(){
+  RUNNERS.forEach(id=>{ const b = $(id); if(!b) return; const card = b.closest('.xp-card'), h = card && card.querySelector('.dsect'); if(!h) return;
+    let p = h.querySelector('.xp-state'); if(!p){ p = document.createElement('span'); p.className = 'xp-state'; p.setAttribute('role', 'status'); h.appendChild(p); }
+    const on = b.classList.contains('on'); if(on) card._ran = 1; else if(card._ran && card._empty) card._ran = 0;
+    const s = on ? 'run' : card._ran ? 'pause' : 'ready', t = on ? 'Running' : card._ran ? 'Paused' : 'Ready';
+    if(p.dataset.s !== s){ p.dataset.s = s; p.textContent = t; }
+    /* the main button says whether a tap starts fresh or carries on */
+    const tx = b.textContent.trim(); if(s === 'pause' && /^Start\b/.test(tx)) b.textContent = tx.replace(/^Start/, 'Resume'); else if(s === 'ready' && /^Resume\b/.test(tx)) b.textContent = tx.replace(/^Resume/, 'Start'); });
+}
+let tq = 0;
+function scan(){ tq = 0; document.querySelectorAll('#lab-content .lab-btn, #xp-modal .lab-btn').forEach(decorate); status(); gates(); }
+const later = ()=>{ if(!tq) tq = setTimeout(scan, 90); };
+
+/* 3 · results that just changed after a tap get a short highlight, so the eye finds what was updated */
+function flash(el){ const now = performance.now(); if(now - lastAct > 1600 || (el._fl && now - el._fl < 1400)) return; el._fl = now;
+  el.classList.remove('lab-upd'); void el.offsetWidth; el.classList.add('lab-upd'); setTimeout(()=>el.classList.remove('lab-upd'), 950); }
+
+/* 4 · buttons that need data first are greyed (still tappable: a tap says what to do first) */
+const snap = ()=>{ try{ return window.QAExp && QAExp.snapshot() || {}; }catch(e){ return {}; } };
+const GATES = {
+  'xp-sfit': [s=>(s.electronScattering || {}).electrons >= 30, 'Start the beam first: a fit needs scattered electrons.'],
+  'xp-sclr': [s=>(s.electronScattering || {}).electrons > 0, 'Nothing to clear yet.'],
+  'gb-ana': [s=>(s.gammaBench || {}).totalCounts >= 50, 'Start counting first: peaks need a spectrum.'],
+  'gb-clr': [s=>(s.gammaBench || {}).totalCounts > 0, 'Nothing to clear yet.'],
+  'gm-fit': [s=>(s.halfLife || {}).intervals >= 5, s=>{ const n = (s.halfLife || {}).intervals || 0; return n ? 'Keep counting: ' + n + ' of the 5 intervals the fit needs so far (a faster speed gets there sooner).' : 'Start counting first: the fit needs at least five counting intervals.'; }],
+  'gm-clr': [s=>(s.halfLife || {}).elapsedS > 0, 'Nothing to reset yet.'],
+  'pet-clr': [s=>(s.petScan || {}).coincidences > 0, 'Nothing to clear yet: start the scan first.']
+};
+let gs = null, gt = 0;
+function gates(){
+  const ids = Object.keys(GATES).filter(id=>{ const b = $(id); return b && b.offsetParent; }); if(!ids.length) return;
+  const now = performance.now(); if(!gs || now - gt > 300){ gs = snap(); gt = now; }
+  ids.forEach(id=>{ const b = $(id), ok = !!GATES[id][0](gs); if(/clr$/.test(id)){ const cd = b.closest('.xp-card'); if(cd) cd._empty = !ok; } b.classList.toggle('need', !ok); if(ok){ b.removeAttribute('aria-disabled'); b.removeAttribute('data-why'); } else { b.setAttribute('aria-disabled', 'true'); const w = GATES[id][1]; b.dataset.why = typeof w === 'function' ? w(gs) : w; } });
+}
+function hint(b, msg){ const row = b.closest('.xp-acts, .xp-acts2') || b; let h = row.nextElementSibling;
+  if(!h || !h.classList.contains('lab-hint')){ h = document.createElement('div'); h.className = 'lab-hint'; h.setAttribute('role', 'status'); row.after(h); }
+  h.textContent = msg; h.classList.remove('out'); clearTimeout(h._t); h._t = setTimeout(()=>{ h.classList.add('out'); setTimeout(()=>h.remove(), 260); }, 2800); }
+
+/* 5 · results that no longer match the inputs say so, and the run button says it will use the new settings */
+const STALE = [{ box: '#lab-vx', ins: '#lab-vx input, #lab-vx select, #lab-vxB .lab-btn, #lab-vxT .lab-btn', out: 'lab-vxo', go: 'lab-vxgo' }];
+function markStale(S){ const o = $(S.out), g = $(S.go); if(!o || !g || !o.children.length || g.disabled || o.classList.contains('stale')) return;
+  o.classList.add('stale'); const n = document.createElement('div'); n.className = 'lab-stale'; n.innerHTML = '<b>Settings changed.</b> These results are for the previous settings.'; o.prepend(n);
+  g.textContent = 'Run with the new settings'; g.classList.add('pri'); }
+
+/* --- wiring --- */
+document.addEventListener('pointerdown', e=>{ if(inLab(e.target)) lastAct = performance.now(); }, true);
+document.addEventListener('input', e=>{ if(!inLab(e.target)) return; lastAct = performance.now(); STALE.forEach(S=>{ if(e.target.matches(S.ins)) markStale(S); }); }, true);
+document.addEventListener('change', e=>{ if(!inLab(e.target)) return; lastAct = performance.now(); STALE.forEach(S=>{ if(e.target.matches(S.ins)) markStale(S); }); }, true);
+document.addEventListener('click', e=>{
+  const t = e.target.closest && e.target.closest('button'); if(!t || !inLab(t)) return; lastAct = performance.now();
+  if(t.classList.contains('need')){ e.preventDefault(); e.stopImmediatePropagation(); hint(t, t.dataset.why || 'Not possible yet.'); return; }
+  STALE.forEach(S=>{ if(t.matches(S.ins)) setTimeout(()=>markStale(S), 0); if(t.id === S.go){ const o = $(S.out); if(o) o.classList.remove('stale'); } });
+  /* every action shows its result: the picture it changes, or the results it writes. If that is scrolled out of sight (phones), bring it into view, and light it up briefly */
+  if(t.matches('.xp-card .xp-acts .lab-btn, .xp-card .xp-acts2 .lab-btn')) setTimeout(()=>{ if(!document.body.contains(t)) return;
+    if(RUNNERS.includes(t.id) && !t.classList.contains('on')) return;            // pausing: you are looking at the button, nothing new to show
+    if(t.id === 'ns-go' && !t.classList.contains('on')) return;                   // stopping the animation
+    const cd = t.closest('.xp-card'), OUT = { 'xp-sfit': '#xp-sres', 'gb-ana': '#gb-peaks', 'gm-fit': '#gm-res', 'gb-chk': '#gb-verdict', 'gb-new': '#gb-verdict' };
+    let sel = OUT[t.id] || '.xp-stage'; if(t.id === 'ns-me' && /^Origin/.test(t.textContent.trim())) sel = '#ns-res';
+    const tg = cd && cd.querySelector(sel); if(!tg || !tg.offsetParent) return;
+    let sc = tg.parentElement; while(sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+    const v = sc && sc !== document.body ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight }, r = tg.getBoundingClientRect(), seen = Math.max(0, Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top))/Math.max(1, Math.min(r.height, v.bottom - v.top));
+    if(seen < 0.6) tg.scrollIntoView({ block: r.height > (v.bottom - v.top) ? 'start' : 'nearest', behavior: 'smooth' });
+    tg.classList.remove('lab-upd'); void tg.offsetWidth; tg.classList.add('lab-upd'); setTimeout(()=>tg.classList.remove('lab-upd'), 950); }, 40);
+  if(t.dataset.goto){ const [Z, A] = t.dataset.goto.split(',').map(Number);
+    if(t.dataset.gopick && window.QAExp && QAExp.pick) QAExp.pick(t.dataset.gopick);
+    if(t.dataset.gosec && window.QALab && QALab.section) QALab.section(t.dataset.gosec);
+    if(typeof window.selectElement === 'function') window.selectElement(Z, A); }
+  later();
+}, true);
+const mo = new MutationObserver(ms=>{ let any = false; const now = new Set();
+  for(const m of ms){ const n = m.target.nodeType === 1 ? m.target : m.target.parentElement; if(!n) continue;
+    const bt = n.closest && n.closest('.lab-btn'); if(bt && inLab(bt)) now.add(bt);   // a relabelled button gets its icon back before the next paint: no blink
+    if(m.type === 'childList'){ const r = n.closest(RES); if(r) flash(r); }
+    if(n.matches && (n.matches('.lab-btn') || n.closest('.lab-btn'))) any = true; else if(m.type === 'childList' && m.addedNodes.length) any = true; }
+  now.forEach(decorate); if([...now].some(b=>RUNNERS.includes(b.id))){ status(); document.querySelectorAll('#lab-content .lab-btn, #xp-modal .lab-btn').forEach(b=>{ if(RUNNERS.includes(b.id)) decorate(b); }); } if(any) later(); });
+const start = ()=>{ if(!document.body) return setTimeout(start, 300); mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'class'] }); later(); };
+start(); setInterval(()=>{ const r = $('lab-content'); if(r && r.offsetParent){ gates(); status(); } }, 500);
+})();
 </script>
 <style id="qa-desk-ux">
 /* ===== Desktop / laptop UX layer (shared by the Atom Simulator and the Nucleus Explorer) =====
