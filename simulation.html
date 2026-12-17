@@ -626,6 +626,12 @@ input[type=range]:focus-visible{outline:none;}
 @media(prefers-reduced-transparency:reduce){
   #toolbar,#left-panel,#dock,.toolbar-toggle{background:var(--g-surface-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
+
+/* QUARK DIVE: the quark you fall into */
+#qdive{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;visibility:hidden;mix-blend-mode:screen;
+  background:radial-gradient(circle var(--qrad,40px) at var(--qx,50%) var(--qy,50%),rgba(var(--qcore,255,255,255),.98) 0%,rgba(var(--qc,255,80,80),.98) 11%,rgba(var(--qc,255,80,80),.55) 52%,rgba(var(--qc,255,80,80),.16) 78%,rgba(var(--qc,255,80,80),0) 100%),
+             radial-gradient(circle calc(var(--qrad,40px)*2.6) at var(--qx,50%) var(--qy,50%),rgba(var(--qc,255,80,80),.22) 0%,rgba(var(--qc,255,80,80),0) 100%)}
+html.hyper #qdive{display:none!important}
 </style>
 <style>
 /* ===== UI v3.2 — phone fixes (found on-device) =====
@@ -2259,6 +2265,7 @@ window.qaNotation=(function(){
   <div id="pa-hud"><div class="pa-head"><h1 id="pa-ttl"></h1><p id="pa-sub"></p><div id="pa-readout" class="pa-card" aria-live="off"></div></div><div class="pa-fab"><button id="pa-bInfo" type="button" aria-pressed="true">Info</button><button id="pa-bView" type="button">View</button><button id="pa-bSpin" type="button" aria-pressed="true">Spin</button></div><div id="pa-plotcard" class="pa-card"><div id="pa-plotl"><span id="pa-wheel"></span><span id="pa-plotlt"></span></div><canvas id="pa-plot"></canvas></div><div id="pa-msg" role="alert"></div></div>
   <div id="hint" role="note" data-desktop="DRAG TO ROTATE · SCROLL TO ZOOM · ← → CYCLE · / SEARCH · R RANDOM" data-touch="DRAG TO ROTATE · PINCH TO ZOOM">DRAG TO ROTATE · SCROLL TO ZOOM · ← → CYCLE · / SEARCH · R RANDOM</div>
   <canvas id="deep" aria-hidden="true"></canvas>
+  <div id="qdive" aria-hidden="true"></div>
   <div id="scale-hud" aria-live="off"><div class="sh-top"><span class="sh-val" id="sh-val"></span><span class="sh-name" id="sh-name"></span></div><div class="sh-cap" id="sh-cap"></div><div class="sh-ladder" id="sh-ladder"></div></div>
   <div id="hud"><div class="sym" id="hud-sym">H</div><div class="nm" id="hud-name">HYDROGEN</div><div class="nm scale" id="hud-scale"></div><div id="hud-t"></div></div>
 
@@ -4933,6 +4940,9 @@ const GLOW_TEX      = makeGlowTexture(0.18, 0.5);
 const GLOW_TEX_SOFT  = makeGlowTexture(0.26, 0.32);
 const GLOW_TEX_CORE  = makeGlowTexture(0.09, 0.55);
 const GLOW_TEX_HAZE  = makeGlowTexture(0.34, 0.22);
+const QUARK_BEAD_TEX = (()=>{ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(26, 24, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,1)'); g.addColorStop(0.62, 'rgba(255,255,255,.96)'); g.addColorStop(0.8, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI*2); x.fill(); return new THREE.CanvasTexture(c); })();   // solid shaded bead: keeps a quark's colour charge pure (stacked additive points summed to white)
 
 /* ---------- shared renderer / control helpers ---------- */
 const clock = new THREE.Clock();
@@ -6076,7 +6086,7 @@ function buildNucleus(protons, neutrons, goldCore){
 
 /* placeholder — atom/molecule assembly, UI wiring and modes continue in part 2 */
 window.__QA2 = { ELEMENTS, ELEMENT_BY_Z, computeConfig: QALicense.guard(computeConfig), configString, pal, PALETTE, isGlass, SP_, glassTint, SUBSHELL_CAP,
-  makeGlowTexture, GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE,
+  makeGlowTexture, GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE, QUARK_BEAD_TEX,
   clock, renderLoop, addDragRotate,
   subshellLayers, subshellRadiusScale, subshellOuterRadius, orbitalDefs, hundOccupancy, sampleSubshellPoints: QALicense.guard(sampleSubshellPoints), sampleVolumePoints, buildSubshellMesh, fresnelMaterial, hardApply, HARD_THEMES,
   pointsForSubshell, subshellColor, realModeColor, buildNucleus: QALicense.guard(buildNucleus), CATEGORY_LABEL,
@@ -9428,7 +9438,7 @@ module.exports = server;
 const QA_SELF_SRC = (document.currentScript && document.currentScript.textContent) || '';   // source of this script, reused to build the orbital-solver worker
 const QA2 = window.__QA2;
 const { ELEMENTS, ELEMENT_BY_Z, computeConfig, configString, PALETTE, isGlass, SP_, glassTint,
-  GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE,
+  GLOW_TEX, GLOW_TEX_SOFT, GLOW_TEX_CORE, GLOW_TEX_HAZE, QUARK_BEAD_TEX,
   clock, renderLoop, addDragRotate,
   subshellLayers, subshellOuterRadius, orbitalDefs, hundOccupancy, sampleSubshellPoints, sampleVolumePoints, buildSubshellMesh, fresnelMaterial,
   pointsForSubshell, subshellColor, realModeColor, buildNucleus, CATEGORY_LABEL, nuclearProps, nuclearRadiusFm, validateNuclides,
@@ -9869,7 +9879,8 @@ window.addEventListener('resize', fit); fit();
 canvas.addEventListener('wheel', e=>{
   e.preventDefault();
   const dy = e.deltaMode===1 ? e.deltaY*32 : e.deltaMode===2 ? e.deltaY*400 : e.deltaY;
-  zoomBy(Math.exp(Math.max(-300,Math.min(300,dy))*0.0012));
+  const atNuc = canDive() && (deepActive || camZ < NUC.nucleonR*9);   // inside the nucleus: same scroll speed as the Nucleus Explorer
+  zoomBy(Math.exp(Math.max(-300,Math.min(300,dy))*(atNuc ? 0.0018 : 0.0012)));
 },{passive:false});
 // pinch-to-zoom (basic two-finger distance tracking)
 let pinchStart=null;
@@ -10154,7 +10165,7 @@ function buildYFlux(meta, QCOL, group, JU){
         mat4 M = projectionMatrix*modelViewMatrix;
         vec3 pA = qmove(iA, iC, iH.z > 0.5 ? iC : iA, iH.x, iH.y), pB = qmove(iB, iC, iH.z > 0.5 ? iC : iB, iH.x, iH.y);
         vec4 a = M*vec4(pA, 1.0), b = M*vec4(pB, 1.0);
-        if(a.w <= 1e-5 || b.w <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        if(a.w <= 1e-12 || b.w <= 1e-12){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec2 sa = a.xy/a.w*uRes*0.5, sb = b.xy/b.w*uRes*0.5, d = sb - sa;
         float L = max(length(d), 1e-3); vec2 dir = d/L, nrm = vec2(-dir.y, dir.x);
         float W = uWpx*2.4 + uPk, k = position.x*0.5 + 0.5;     /* quad is wider than the line so the gluon packets fit */
@@ -10230,6 +10241,125 @@ function updateYFlux(Y, fade, ink, ck, off){ /* end points are computed on the G
   u.uRes.value.set(_ysv.x, _ysv.y); u.uInk.value = ink; u.uCK.value = ck; u.uWpx.value = pr*(ink === 1 ? 1.0 : ink === 2 ? 0.9 : 3.4); u.uPk.value = pr*(ink ? 16 : 30); u.uPs.value = pr*(ink ? 3.2 : 4.6);   // colour look: thicker glowing tube and bigger orbs; Hyper / IR stay hairline
   u.uJit.value = Y.stat ? 0 : NJIT.uJit.value;   // the beads' own shimmer (rigid in True mode)
 }
+const STAR_EXTENT = 9;   // quad half-width in star radii (room for corona and rays)
+function buildQuarkStars(meta, QCOL, group, radius, minPx, nucR){
+  const list = []; meta.forEach(m=>{ for(let k = 0; k < 3; k++) list.push({ m, k }); });
+  if(!list.length) return null;
+  const quad = new THREE.PlaneBufferGeometry(2, 2), geo = new THREE.InstancedBufferGeometry();
+  geo.index = quad.index; geo.setAttribute('position', quad.attributes.position);
+  const pos = new THREE.InstancedBufferAttribute(new Float32Array(list.length*3), 3), col = new Float32Array(list.length*3), seed = new Float32Array(list.length);
+  pos.setUsage(THREE.DynamicDrawUsage);
+  list.forEach((q, i)=>{ const c = new THREE.Color(QCOL[q.m.colors[q.k]]); col.set([c.r, c.g, c.b], i*3); seed[i] = (i*0.618034 % 1)*40; });
+  geo.setAttribute('iPos', pos); geo.setAttribute('iCol', new THREE.InstancedBufferAttribute(col, 3)); geo.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 1));
+  const al = new THREE.InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1); al.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iAl', al);
+  geo.instanceCount = list.length;
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{ uR:{value:radius}, uMinPx:{value:minPx}, uNucR:{value:nucR}, uH:{value:1}, uGrow:{value:1}, uTime:NJIT.uTime, uFade:{value:0}, uInk:{value:0} },
+    transparent:true, depthWrite:false, depthTest:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 iPos; attribute vec3 iCol; attribute float iSeed; attribute float iAl;
+      uniform float uR, uMinPx, uNucR, uH, uGrow, uInk;
+      varying vec2 vS; varying vec3 vCol; varying float vSeed, vPx, vAl;
+      void main(){
+        vec4 mv = modelViewMatrix*vec4(iPos, 1.0);
+        float ppu = 0.5*uH*projectionMatrix[1][1]/max(-mv.z, 1e-12);
+        /* Scale-consistent floor: the true quark size (uR) is far below a pixel, so the marker is held at a readable size, but never
+           more than ~28% of the nucleon's own on-screen radius. The old floor shrank with the mass number A instead, so the same
+           nucleon showed a different dot in different nuclei; now it depends only on nucleon size on screen (1.5 px .. uMinPx). */
+        float floorPx = clamp(0.28*uNucR*ppu, uMinPx*0.25, uMinPx);
+        float R = max(uR*uGrow, floorPx/ppu);          // uGrow: the virtual fall past the closest 3-D distance keeps the star growing
+        float cap = 0.8*uH/ppu;                       // radius at which the star fills most of the screen height
+        if(uInk < 0.5 && R > cap) R = cap*(1.0 + 0.25*log(R/cap));   // colour view: soft vignette (it hands over to the screen-space glow)
+        /* Hyper realistic / IR: no cap. The star keeps its TRUE size, so the quark you fall into really does keep getting bigger, and everything
+           drawn inside it (core, shells, texture) is laid out in the star's own units and swells with it. Only a numeric ceiling (px) remains. */
+        if(R*ppu > 3.0e5) R = 3.0e5/ppu;
+        vPx = R*ppu;
+        vec2 vP = position.xy*${STAR_EXTENT}.0;
+        vS = vP*vPx;                                  // offset from the star centre in SCREEN PIXELS: exact at any zoom (a star-radius coordinate would lose precision when the star is 10^5 px wide)
+        vCol = iCol; vSeed = iSeed; vAl = iAl;
+        mv.xy += vP*R;
+        gl_Position = projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      precision highp float;
+      uniform float uTime, uFade, uInk, uH;
+      varying vec2 vS; varying vec3 vCol; varying float vSeed, vPx, vAl;
+      float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
+      float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
+        return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      void main(){
+        vec2 vP = vS/vPx;                                     // position in the star's own radii
+        float r = length(vP), r2 = r*r;
+        float near = smoothstep(12.0, 90.0, vPx);
+        float edge = max(0.0, 1.0 - r2/36.0); edge *= edge;
+        float body = exp(-r2*0.9);                           // Gaussian falloff: no rim, no outline, at any size
+        /* Soft plasma texture, FRACTAL: the star's own texture has detail at every scale, and as you fall in the coarse features swell
+           outward while finer ones are born at the centre. Octave u runs fine<-coarse with the fall (S = log2 of how many screens wide the star is). */
+        float Rref = 0.8*uH, S = log2(vPx/Rref), Su = max(S, 0.0), tz = fract(Su), s2 = exp2(S - Su), sum = 0.0;
+        vec2 c0 = vS/Rref*s2;
+        if(body > 0.01 || uInk > 0.5) for(int o = 0; o < 5; o++){
+          float u = float(o) - tz, fq = 1.8*exp2(u);
+          float win = smoothstep(-1.0, 0.0, u)*(1.0 - smoothstep(3.0, 4.0, u));
+          float w = clamp(Rref/(s2*fq*8.0) - 0.4, 0.0, 1.0)*win;
+          if(w > 0.0) sum += 0.5*pow(0.55, u)*w*(noise(vec3(c0*fq, uTime*0.3) + vSeed) - 0.5);
+        }
+        float zk = smoothstep(0.0, 1.0, Su);                  // 0 while the whole star is still on screen, 1 once you are inside it
+        sum *= 1.0 + 2.5*smoothstep(0.0, 2.5, Su);             // contrast grows with depth so the swelling stays readable
+        /* shells: nested, log-spaced rings in the star's own radii (core, inner, outer ...): fixed physical structure that expands past you as you fall,
+           with a new, smaller shell appearing at the centre every ~1.4 octaves, so there is always an edge growing out of the middle */
+        float warp = (noise(vec3(vP*2.3, 3.7) + vSeed) - 0.5) + 0.5*(noise(vec3(vP*5.1, 8.1) + vSeed) - 0.5);   // the rings are warped in the STAR's own frame, so the whole bullseye swells with it
+        float shell = 0.5 + 0.5*cos(6.2831853*(log2(max(length(vS), 1e-3)/vPx)/1.4 + 0.9*warp));
+        float shellMod = 1.0 + zk*0.5*(2.0*shell - 1.0)*smoothstep(0.0, 0.9, 1.0 - r)*smoothstep(6.0, 20.0, length(vS));   // rings finer than a few px fade out instead of aliasing
+        float glow = (body*(1.0 + 1.3*sum) + 0.45*exp(-r*1.3) + 0.12/(1.0 + r2*0.6))*edge;
+        float core = exp(-r2*mix(2.5, 6.0, near));
+        vec2 a = abs(vP);
+        float rays = (exp(-a.y*a.y*45.0)*exp(-a.x*0.55) + exp(-a.x*a.x*45.0)*exp(-a.y*0.55))*edge*(1.0 - 0.8*near);
+        vec3 c = vCol*(glow + rays*0.7) + vec3(1.0)*(core*mix(1.5, 0.9, near) + rays*exp(-r*0.9)*0.5);
+        /* The Hyper compositor reads this buffer as light and prints brightness as ink, so ink has to be DRAWN BRIGHT here (additively):
+           a dark colour on the black buffer is 'no ink' and the dot used to vanish on the paper.
+           uInk 1 = Hyper realistic: a wide out-of-focus body with a denser centre, peaking just under the compositor's hot-core flip, so each quark is a deep, blurred dark dot.
+           uInk 2 = IR: the same dot as a hot source; the compositor turns the over-bright core into full heat and the blur levels bloom it. */
+        float ed = max(0.0, 1.0 - r2/81.0); ed *= ed;   // ink halos reach out to 9 star radii
+        float rc = 0.62*zk, rp2 = r2 + rc*rc;           // inside the star the plateau is held at a fixed ink level (a peak would pass the compositor's hot-core flip and print white); structure comes from the shells and texture
+        if(uInk > 1.5){
+          float gI = exp(-rp2*0.55)*(1.0 + 0.8*sum), hI = exp(-rp2*mix(2.0, 4.5, near)), bI = exp(-rp2*0.06);   // bI: wide blurry halo
+          gl_FragColor = vec4(vec3(1.0, 0.92, 0.82)*(0.95*gI + 3.4*hI + 0.55*bI)*shellMod*ed, uFade*vAl);
+        } else if(uInk > 0.5){
+          float gH = exp(-rp2*0.30)*(1.0 + 0.6*sum), kH = exp(-rp2*mix(1.1, 2.4, near)), bH = exp(-rp2*0.06);   // bH: wide blurry halo around a dense dark core
+          gl_FragColor = vec4(vec3(0.42*gH + 0.54*kH + 0.20*bH)*shellMod*ed, uFade*vAl);
+        }
+        else gl_FragColor = vec4((1.0 - exp(-c*1.5))*smoothstep(0.0, 0.04, edge), uFade*vAl);   // soft roll-off instead of clipping
+      }`
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.layers.enable(2); mesh.userData.qStars = true; group.add(mesh);
+  return { list, pos, al, mat, mesh, fade:1, dive:1 };   // fade: scale tail (set per frame by qdiveDraw); dive: hand-off to the screen-space quark glow
+}
+const _qso = {x:0, y:0, z:0}, _qsv = new THREE.Vector2();
+function updateQuarkStars(S, opacity, ink){
+  const u = S.mat.uniforms;
+  u.uFade.value = ink > 0 ? opacity*S.fade*(S.dive === undefined ? 1 : S.dive) : 0; S.mesh.visible = u.uFade.value > 0.005 && NJIT.uFisSplit.value <= 0.15;
+  if(!S.mesh.visible) return;
+  renderer.getDrawingBufferSize(_qsv); u.uH.value = _qsv.y;
+  u.uInk.value = ink;   // 0 normal colour, 1 Hyper realistic (dark ink), 2 IR (glow); always additive, because the Hyper compositor reads brightness
+  const a = S.pos.array;
+  const lk = QDIVE.t, zit0 = NJIT.uZit.value;
+  /* FALLING IN: the Zitterbewegung of a quark is a fixed ~0.2 nucleon-radius circle at ~8 Hz. Left as it is, the quark you are falling into keeps
+     swinging round the camera on that circle, so however deep you dive its distance never drops below ~0.2 nucleon radii: it stays the same size on screen
+     and strobes past (a flickering wash) instead of growing. For the locked quark the tremble therefore scales with the distance still left to fall,
+     so it keeps its character at every depth (always a fraction of the quark's own apparent size) and the camera really does arrive. */
+  let zk = 1;
+  if(lk && zit0 > 0 && QDIVE.k > 0.001){
+    const dist = Math.max(1e-30, deepActive ? ZOOM_MIN_Z*Math.pow(10, deepL - L0now()) : camera.position.z), A = zit0*NJIT.uZAmp.value;
+    zk = 1 - QDIVE.k*(1 - 1/Math.sqrt(1 + (A/(0.3*dist))*(A/(0.3*dist))));
+  }
+  S.list.forEach((q, i)=>{ _qso.x = _qso.y = _qso.z = 0; const mine = lk && lk[0] === q.m && lk[1] === q.k; if(mine) NJIT.uZit.value = zit0*zk; quarkPosS(q.m, q.k, _qso); if(mine) NJIT.uZit.value = zit0; a[i*3] = _qso.x; a[i*3+1] = _qso.y; a[i*3+2] = _qso.z; });
+  S.pos.needsUpdate = true;
+  const aa = S.al.array;   // falling into a quark: the locked one stays, the others fade out
+  S.list.forEach((q, i)=>{ aa[i] = (lk && lk[0] === q.m && lk[1] === q.k) ? 1 : 1 - QDIVE.k; }); S.al.needsUpdate = true;
+}
+
+
 function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
   const layout = nucleonLayout(Z, N);
   const A = layout.A;
@@ -10242,7 +10372,7 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
 
   const protonColor  = QA2.ANTIMATTER ? 0xff2ec4 : 0xff2200;
   const neutronColor = QA2.ANTIMATTER ? 0xc724ff : 0x2255ff;
-  const QCOL = QA2.ANTIMATTER ? { r:0x3ce6ff, g:0xff3fd0, b:0xffc447 } : { r:0xff3b3b, g:0x33ff77, b:0x4d9fff };
+  const QCOL = QA2.ANTIMATTER ? { r:0x19e3ff, g:0xff2bd0, b:0xffc21a } : { r:0xff2a2a, g:0x1fe86a, b:0x2f7bff };
 
   const bodyP=[], bodyN=[], holoP=[], holoN=[];
   const qPts = { r:[], g:[], b:[] }, qCore = { r:[], g:[], b:[] }, qTube = { r:[], g:[], b:[] };   // qTube: True-mode flux-tube swarms, kept apart so Hyper / IR can dim them
@@ -10341,8 +10471,10 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
     const colors = shuffle3(rng, ['r','g','b']);
     const comp = QUARK_COMPOSITION[isProton?'proton':'neutron'];
     tri.forEach((p,k)=>{
-      const pn = Math.max(4, Math.round(9*density));
-      pushBall(qPts[colors[k]], p.x,p.y,p.z, pn, nucleonR*0.16, true, rq);
+      // one opaque bead per quark keeps its colour pure: stacking many additive points of the same quark
+      // summed red/green/blue to white, so no colour charge was ever visible. A light 3-point glow sits around it.
+      tag(qCore[colors[k]], 1, curC, [p.x,p.y,p.z], curH); qCore[colors[k]].push(p.x, p.y, p.z);
+      pushBall(qPts[colors[k]], p.x,p.y,p.z, 3, nucleonR*0.1, true, rq);
     });
     gluon.push(tri[0].x,tri[0].y,tri[0].z, tri[1].x,tri[1].y,tri[1].z,
                tri[1].x,tri[1].y,tri[1].z, tri[2].x,tri[2].y,tri[2].z,
@@ -10360,7 +10492,7 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
   [ {tex:GLOW_TEX_HAZE, opacity:.42, mul:2.3}, {tex:GLOW_TEX_CORE, opacity:1, mul:0.16},
     {tex:GLOW_TEX, opacity:1, mul:0.42}, {tex:GLOW_TEX_SOFT, opacity:.75, mul:1.5} ].forEach((cfg,idx)=>{
     const spr = new THREE.Sprite(brSpritePatch(new THREE.SpriteMaterial({ map:cfg.tex, color:haloColors[idx], transparent:true, opacity:cfg.opacity, blending:THREE.AdditiveBlending, depthWrite:false }), true));
-    spr.scale.set(cfg.mul*scale, cfg.mul*scale, 1);
+    spr.scale.set(cfg.mul*scale, cfg.mul*scale, 1); spr.userData.nucHalo = true; spr.userData.op0 = cfg.opacity;
     g.add(spr);
   });
 
@@ -10391,21 +10523,36 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
   if(matP) bodyMats.push(matP); if(matN) bodyMats.push(matN);
 
   const quarkSize = nucleonR*(phys ? 0.06 : 0.34);   // True mode: the dots of the probability cloud, not a quark size
+  const PRn = renderer.getPixelRatio();
   const matR = addPoints(qPts.r, QCOL.r, quarkSize, 0, GLOW_TEX);
   const matG = addPoints(qPts.g, QCOL.g, quarkSize, 0, GLOW_TEX);
   const matB = addPoints(qPts.b, QCOL.b, quarkSize, 0, GLOW_TEX);
-  const coreMats = [];
-  if(phys) ['r','g','b'].forEach(k=>{ const m = addPoints(qCore[k], QCOL[k], 7, 0, GLOW_TEX_CORE); if(m){ m.sizeAttenuation = false; m.toneMapped = false; m.needsUpdate = true; coreMats.push(m); } });   // point markers: constant screen size, a quark itself is a point
-  const fluxMats = [], haloMats = [];
-  if(phys){
-    ['r','g','b'].forEach(c=>{ const m = addPoints(qTube[c], QCOL[c], quarkSize, 0, GLOW_TEX); if(m){ m.userData.flux = true; fluxMats.push(m); } });
-    // Hyper / IR only: a wide blurry halo round every quark marker (constant screen size, follows the quark's motion like the marker itself)
-    ['r','g','b'].forEach(k=>{ const m = addPoints(qCore[k], QCOL[k], 54, 0, GLOW_TEX_SOFT); if(m){ m.sizeAttenuation = false; m.toneMapped = false; m.userData.hyHalo = true; m.needsUpdate = true; haloMats.push(m); } });
-  }
+  [matR, matG, matB].forEach(m=>{ if(m){ m.userData.qHalo = true; m.color.convertSRGBToLinear(); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0x9a9aa2).convertSRGBToLinear(); } });   // hex colours are sRGB: linearise, or the sRGB output turns red into pink
+  // a cloud dot never grows past a few screen pixels, however far you zoom in (live uniform, follows the pixel ratio)
+  const capPx = (m, css)=>{ if(m){ m.userData.maxPxCss = css; m.userData.maxPxU = { value:css*PRn }; } };
+  // solid colour beads (normal blending: never washes out to white, reads on dark and on the white Hyper page)
+  const coreMat = (arr, col)=>{ if(!arr.length) return null; const m = addPoints(arr, col, nucleonR*0.36, 0, QUARK_BEAD_TEX); g.children[g.children.length - 1].layers.enable(2); m.blending = THREE.NormalBlending; m.depthWrite = false; m.toneMapped = false; m.color.convertSRGBToLinear(); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0xeeeef2).convertSRGBToLinear(); m.userData.qCore = true; return m; };
+  const cR = coreMat(qCore.r, QCOL.r), cG = coreMat(qCore.g, QCOL.g), cB = coreMat(qCore.b, QCOL.b);
+  // GLOW: a wide soft corona in the quark's colour behind each bead, and a hot near-white heart on top (both additive, so they bloom)
+  const glowMat = (arr, col, size, tex, heat, kind)=>{ if(!arr.length) return null; const m = addPoints(arr, col, size, 0, tex); m.toneMapped = false; m.color.convertSRGBToLinear();
+    if(kind === 'qGlow') g.children[g.children.length - 1].layers.enable(2); if(heat) m.color.lerp(new THREE.Color(1, 1, 1), heat); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0xd8d8e0).convertSRGBToLinear(); m.userData[kind] = true; return m; };
+  const gR = glowMat(qCore.r, QCOL.r, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow'), gG = glowMat(qCore.g, QCOL.g, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow'), gB = glowMat(qCore.b, QCOL.b, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow');
+  const hR = glowMat(qCore.r, QCOL.r, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart'), hG = glowMat(qCore.g, QCOL.g, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart'), hB = glowMat(qCore.b, QCOL.b, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart');
   const matGluon = addLines(gluon, QA2.ANTIMATTER?0xe6c8ff:0xffe8c8, 0);
+  const extra = [];   // True mode only: flux-tube swarms (rigid: they must not shimmer away from the Y line)
+  if(phys){
+    ['r','g','b'].forEach(c=>{ const m = addPoints(qTube[c], QCOL[c], quarkSize, 0, GLOW_TEX); if(!m) return;
+      m.color.convertSRGBToLinear(); Object.assign(m.userData, { qHalo:true, rigid:true, flux:true, qC:m.color.clone(), qN:new THREE.Color(0x9a9aa2).convertSRGBToLinear() }); capPx(m, 7); extra.push(m); });
+    if(matGluon){ matGluon.userData.rigid = true; matGluon.visible = false; }
+  }
   const jmats = [];
-  if(phys && junc.length){ const jm = addPoints(junc, 0xffffff, 11, 0, GLOW_TEX_CORE); if(jm){ jm.sizeAttenuation = false; jm.toneMapped = false; jm.color.convertSRGBToLinear(); jm.userData.qHeart = true; jm.userData.qC = jm.color.clone(); jm.userData.qN = new THREE.Color(0xd8d8e0).convertSRGBToLinear(); jm.needsUpdate = true; jmats.push(jm); } }
-  const gp = null, yl = buildYFlux(meta, QCOL, g, NJIT);   // gluon packets live in the Y-line shader
+  if(phys && junc.length){ const jm = addPoints(junc, 0xffffff, 11, 0, GLOW_TEX_CORE); if(jm){ jm.sizeAttenuation = false; jm.toneMapped = false; jm.color.convertSRGBToLinear(); jm.userData.rigid = true; jm.userData.qHeart = true; jm.userData.junc = true; jm.userData.qC = jm.color.clone(); jm.userData.qN = new THREE.Color(0xd8d8e0).convertSRGBToLinear(); jm.needsUpdate = true; jmats.push(jm); } }
+  if(phys) [matR, matG, matB].forEach(m=>capPx(m, 4));
+  const gp = null, yl = buildYFlux(meta, QCOL, g, NJIT); if(matGluon) matGluon.visible = false;   // gluon packets live in the Y-line shader
+  const stars = phys ? buildQuarkStars(meta, QCOL, g, 0.2*fmScale, PRn*14, nucleonR) : null;
+  // True mode: the whole nucleon (clouds, flux swarm, junction, Y line, stars) moves as ONE rigid body. The per-point shimmer is switched off for
+  // every layer, so no glow can vibrate on its own and drift off the Y; only the shared nucleon motion (vibration, breathing, Zitterbewegung) remains.
+  if(phys) g.traverse(o=>{ if(o.material && (o.isPoints || o.isLineSegments)) o.material.userData.rigid = true; });   // True mode: each quark is a procedural star, sharp at any zoom
 
 
   const light = new THREE.PointLight(SP_().point, 2.0, scale*9);
@@ -10415,7 +10562,7 @@ function buildNucleusGroup(Z, N, mode, density, unitsPerFm){
   g.add(rim);
 
   return { group:g, nucRadius, nucleonR, fmScale, lenScale:fmScale*LOOSE, A, meta, real:phys,
-    quarkMats: [matR, matG, matB, ...coreMats, ...jmats, ...fluxMats, ...haloMats].filter(Boolean), gluonMat: matGluon, gp, yl, bodyMats };
+    quarkMats: [matR, matG, matB, gR, gG, gB, cR, cG, cB, hR, hG, hB, ...jmats, ...extra].filter(Boolean), gluonMat: matGluon, gp, yl, stars, bodyMats };
 }
 
 
@@ -10450,9 +10597,13 @@ function fisAdd(c, o){
   const sp=s1+(s2-s1)*v, kr=rk+(k2-rk)*v;
   o.x+=a.x*sp+rx*kr-c[0]; o.y+=a.y*sp+ry*kr-c[1]; o.z+=a.z*sp+rz*kr-c[2];
 }
+const NO_SHIMMER = Object.freeze({ value:0 });
 function nucJitterPatch(mat){
   mat.onBeforeCompile = sh=>{
     Object.assign(sh.uniforms, NJIT);
+    sh.uniforms.uMaxPx = mat.userData.maxPxU || { value:4096 };   // largest on-screen dot (px): no balloons when zoomed in
+    sh.vertexShader = 'uniform float uMaxPx;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n gl_PointSize = min(gl_PointSize, uMaxPx);');
+    if(mat.userData.rigid) sh.uniforms.uJit = NO_SHIMMER;   // structure (flux swarm, junction) must not split away from the Y line
     sh.vertexShader = 'uniform float uJit;\nuniform float uTime;\nuniform float uDyn;\nuniform float uAmp;\nuniform float uZit;\nuniform float uZAmp;\nattribute vec3 aC;\nattribute vec3 aQ;\nattribute float aH;\nuniform float uFisOn;\nuniform float uFisSplit;\nuniform float uFisEps;\nuniform vec3 uFisAxis;\nuniform vec4 uFisShape;\nuniform vec4 uFisBall;\nuniform vec4 uFisHeavy;\nuniform vec4 uFisLight;\nuniform vec3 uFisGone['+FIS_MAXN+'];\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       float _ph = dot(position, vec3(12.9898,78.233,37.719));
@@ -12101,10 +12252,10 @@ function buildAtom(Z){
   NUC.group.traverse(o=>{ if(o.material && (o.isPoints||o.isLineSegments)) nucJitterPatch(o.material); });   // same living shimmer as the Nucleus Explorer
   g.add(NUC.group);
   buildPions();
-  NJIT.uAmp.value = NUC.nucleonR*0.7; NJIT.uZAmp.value = NUC.nucleonR*0.22; syncNucJit();
+  NJIT.uAmp.value = NUC.nucleonR*0.7; NJIT.uZAmp.value = NUC.nucleonR*(NUC.real ? 0.66 : 0.22); syncNucJit();
 
   if(nucUPF > 0){
-    REAL_M_PER_UNIT = 1e-15/nucUPF; ZOOM_MIN_Z = Math.min(ZOOM_MIN_STD, NUC.nucleonR*0.0138);   // same quark-level depth as before, relative to the real nucleon
+    REAL_M_PER_UNIT = 1e-15/nucUPF; ZOOM_MIN_Z = Math.min(ZOOM_MIN_STD, NUC.nucleonR*(0.00008/0.0085));   // same quark-level depth as before, relative to the real nucleon
     const rf = NUC.nucRadius/NUC.fmScale, rm = nuclearRadiusFm(el.Z, shownN(el));
     const rmTxt = rm.measured ? ' (measured charge radius ' + rm.rmsCharge.toFixed(3) + (rm.unc ? ' ± ' + rm.unc.toFixed(3) : '') + ' fm, Angeli & Marinova 2013)' : ' (1.2·A^⅓ fm)';
     window.QA_SCALE_NOTE = 'Real scale: nucleus R = ' + rf.toFixed(2) + ' fm' + rmTxt + ', about 1 : ' + Math.round(Math.max(...subs.map(s=>subshellOuterRadius(s.n,s.l)))/NUC.nucRadius).toLocaleString('en-US') + ' of the cloud edge. Zoom in to reach it.';
@@ -12600,6 +12751,7 @@ function fdCloneNucleus(src, timeU){
   for(let i=0; i<from.length && i<to.length; i++){
     const m = from[i].material; if(!m) continue;
     to[i].material = Array.isArray(m) ? m.map(dup) : dup(m);
+    if(from[i].userData && from[i].userData.qStars) to[i].visible = false;   // ghosts keep the glow only, not the live quark stars
   }
   lights.forEach(l=>l.parent && l.parent.remove(l));   // a clone must not add scene lights
   return { group:grp, links };
@@ -14457,27 +14609,115 @@ function stepDive(dt){
   } else setDeepL(nL, true);
 }
 
+/* QUARK DIVE (same as the Nucleus Explorer): below nucleon scale the view locks onto the quark nearest the middle of the screen and falls into it */
+const QDIVE = { t:null, k:0, big:0, nuc:null, own:false }, _qdv = new THREE.Vector3();
+function quarkWorld(m, k){   // quark position after the nucleus' rotation, without mainGroup's own offset
+  const z = NJIT.uZit.value; NJIT.uZit.value = 0;   // steady position: the quark keeps trembling in front of the camera, as in the Explorer
+  const o = quarkPosS(m, k, {x:0, y:0, z:0}); NJIT.uZit.value = z;
+  return _qdv.set(o.x, o.y, o.z).applyMatrix4(NUC.group.matrixWorld).sub(mainGroup.position);
+}
+function quarkLock(dt){
+  if(!NUC || !NUC.meta || !NUC.meta.length || !canDive() || state.fourD){
+    QDIVE.t = null; QDIVE.k = QDIVE.big = 0;
+    if(QDIVE.own){ mainGroup.position.set(0, 0, 0); QDIVE.own = false; }
+    return;
+  }
+  if(QDIVE.nuc !== NUC){ QDIVE.nuc = NUC; QDIVE.t = null; }
+  const nr = NUC.nucleonR, zc = camera.position.z;
+  const want = deepActive ? 1 : sstepD(nr*5.5, nr*1.3, zc);
+  if(want < 0.01 && !QDIVE.t && !QDIVE.own){ QDIVE.k = 0; return; }
+  NUC.group.updateWorldMatrix(true, false);
+  if(want > 0.02 && !QDIVE.t){
+    let bd = Infinity;
+    for(const m of NUC.meta){ if(!m.q) continue; for(let k = 0; k < 3; k++){
+      const v = quarkWorld(m, k); v.add(mainGroup.position);
+      if(v.z > zc*0.9) continue;
+      const d = Math.hypot(v.x, v.y)/(zc - v.z);   // distance from the middle of the screen
+      if(d < bd){ bd = d; QDIVE.t = [m, k]; }
+    } }
+  }
+  if(want < 0.01 && !deepActive) QDIVE.t = null;
+  QDIVE.k += (want - QDIVE.k)*(1 - Math.exp(-dt*6));
+  let tx = 0, ty = 0, tz = 0;
+  if(QDIVE.t && QDIVE.k > 0.001){
+    const v = quarkWorld(QDIVE.t[0], QDIVE.t[1]), kk = Math.min(1, QDIVE.k*2.2), e = kk*kk*(3 - 2*kk);
+    tx = -v.x*e; ty = -v.y*e; tz = -v.z*e;
+  }
+  zitTarget = NJITK > 0 ? Math.max(Math.pow(NJITK, 0.8), Math.pow(0.25, 0.8)*QDIVE.k) : 0;   // falling into a quark: at least the Nucleus Explorer's default tremble, so the quark sweeps past you instead of sitting in its own glow (slider Off stays off)
+  const f = QDIVE.t && QDIVE.k > 0.04 ? 1 : 1 - Math.exp(-dt*5), P = mainGroup.position;
+  P.x += (tx - P.x)*f; P.y += (ty - P.y)*f; P.z += (tz - P.z)*f;
+  QDIVE.own = true;
+  if(!QDIVE.t && P.length() < nr*1e-4){ P.set(0, 0, 0); QDIVE.own = false; }
+  mainGroup.updateMatrixWorld(true);
+}
+/* the locked quark, drawn in screen space so it can keep growing past the 3-D limit (same as the Nucleus Explorer) */
+const qdiveEl = document.getElementById('qdive'); let _qdOn = false;
+function qdiveDraw(L){
+  const off = ()=>{ if(_qdOn){ _qdOn = false; qdiveEl.style.visibility = 'hidden'; qdiveEl.style.opacity = 0; } };
+  if(!NUC || !canDive()){ QDIVE.big = 0; off(); return; }
+  const L1 = L0now(), dist = Math.max(1e-30, deepActive ? ZOOM_MIN_Z*Math.pow(10, deepL - L1) : camera.position.z);
+  const hyperOn = document.documentElement.classList.contains('hyper');
+  const tail = L < L1 ? 1 - sstepD(L1 - 0.1, L1 - 0.95, L) : 1;   // the 3-D scene's tail: everything 3-D fades out once the vacuum takes over
+  const S = NUC.stars;   // True mode: each quark is a real-size 3-D star
+  let starBig = 0;
+  if(S){
+    S.fade = tail; S.dive = 1; S.mat.uniforms.uGrow.value = L < L1 ? Math.pow(10, Math.min(12, L1 - L)) : 1;   // virtual distance below the camera's closest point
+    const dg = Math.hypot(canvas.clientWidth, canvas.clientHeight);
+    starBig = QDIVE.k*sstepD(0.03*dg, 0.3*dg, 0.2*NUC.fmScale*canvas.clientHeight*camera.projectionMatrix.elements[5]/(2*dist));   // virtual distance: keeps growing during the deep dive
+    if(hyperOn){ QDIVE.big = starBig; off(); return; }   // Hyper realistic draws the star itself as ink: no screen-space glow there
+  }
+  if(!QDIVE.t || QDIVE.k < 0.01 || hyperOn){ QDIVE.big = 0; off(); return; }
+  const [m, k] = QDIVE.t, rect = canvas.getBoundingClientRect(), diag = Math.hypot(rect.width, rect.height);
+  const r = 0.36*NUC.nucleonR*(rect.height || 1)/(4*dist)*0.9;
+  const p = quarkWorld(m, k).add(mainGroup.position).project(camera), inFront = p.z < 1;
+  const qx = inFront ? (p.x*0.5 + 0.5)*100 : 50, qy = inFront ? (-p.y*0.5 + 0.5)*100 : 50;
+  const c0 = _qdv.set(0, 0, 0).project(camera), cx0 = (c0.x*0.5 + 0.5)*100, cy0 = (-c0.y*0.5 + 0.5)*100;
+  const ctr = deepActive ? 1 : sstepD(0.08*diag, 0.4*diag, r);
+  const qr0 = qdiveEl.getBoundingClientRect(), qw = qr0.width || rect.width, qh = qr0.height || rect.height;
+  const x = ((rect.left - qr0.left) + (qx + (cx0 - qx)*ctr)/100*rect.width)/qw*100, y = ((rect.top - qr0.top) + (qy + (cy0 - qy)*ctr)/100*rect.height)/qh*100;
+  const op = sstepD(14, 60, r)*QDIVE.k*tail;
+  const bigN = sstepD(0.12*diag, 0.45*diag, r);
+  QDIVE.big = bigN;
+  // True mode: the camera stops at its closest 3-D distance and the rest of the fall is virtual, so a 3-D star would freeze at full-screen size
+  // (a flat pink-white wash). Hand it over to the same growing, centred, colour-pure glow the normal dive uses, as that glow reaches the star's own size.
+  const rd = Math.min(r, diag*1.15), heat = 0.7*(1 - sstepD(0.08*diag, 0.45*diag, r));
+  const pal = QA2.ANTIMATTER ? { r:[25,227,255], g:[255,43,208], b:[255,194,26] } : { r:[255,42,42], g:[31,232,106], b:[47,123,255] };
+  const c = pal[m.colors[k]];
+  if(!_qdOn){ _qdOn = true; qdiveEl.style.visibility = 'visible'; }
+  qdiveEl.style.opacity = (op*(1 - 0.32*bigN)).toFixed(3);
+  qdiveEl.style.setProperty('--qrad', rd.toFixed(1) + 'px'); qdiveEl.style.setProperty('--qx', x.toFixed(2) + '%'); qdiveEl.style.setProperty('--qy', y.toFixed(2) + '%');
+  qdiveEl.style.setProperty('--qc', c.join(',')); qdiveEl.style.setProperty('--qcore', c.map(v=>Math.round(v + (255 - v)*heat)).join(','));
+}
+
 /* nucleus, every frame: same motion, quark reveal, gluon pulse and pions as the Nucleus Explorer */
-let nucLastNear = 0, cloudBase = new WeakMap(), lastLabel = '';
+let nucLastNear = 0, cloudBase = new WeakMap(), lastLabel = '', qColK = 1;
 renderLoop.push(dt=>{
   NJIT.uTime.value += dt;
   zitCur += (zitTarget-zitCur)*(1-Math.exp(-dt*5)); NJIT.uZit.value = zitCur<0.002 ? 0 : zitCur;
   if(deepActive && camZ > ZOOM_MIN_Z*1.6) deepActive = false;       // reset / slider / new element ends the deep view
+  quarkLock(dt);
   if(NUC){
     updatePions(dt);
     if(NUC && NUC.gp) updateGluonPulses(NUC, NJIT.uTime.value, NJIT.uAmp.value, NJIT.uDyn.value, NJIT.uFisSplit.value > 0.15);
     const reveal = revealAt(camera.position.z);
     const hyQ = document.documentElement.classList.contains('hyper'), irQ = document.documentElement.classList.contains('ir');
+    // colour charge: always shown in the colour views; Hyper realistic keeps every quark as dark ink (IR: glowing heat)
+    qColK += ((hyQ ? 0 : 1) - qColK)*(1 - Math.exp(-dt*5));
+    const vz = NUC.real ? 1 - QDIVE.k : 1,   /* True mode colour views: probability clouds, flux swarm, junction and Y line vanish as you fall in; only the quark colour remains */
+      _pul = 0.8 + 0.2*Math.sin(NJIT.uTime.value*3.2), _hyp = hyQ && !irQ, _prn = renderer.getPixelRatio();
     NUC.quarkMats.forEach(m=>{ if(!m) return; const u = m.userData || {};
-      if(u.hyHalo) m.opacity = hyQ ? reveal*(irQ ? 0.55 : 0.75) : 0;                    // blurry halo: Hyper / IR only
-      else if(u.flux) m.opacity = reveal*0.95*(hyQ ? 0.3 : 1);                           // thick swarm steps back so the thin Y reads
-      else m.opacity = reveal*0.95;
-      if(m.sizeAttenuation === false && !u.hyHalo && m.size !== undefined && NUC.real){ const sz = m.userData.size0 || (m.userData.size0 = m.size); m.size = hyQ ? sz*1.9 : sz; } });   // Hyper / IR: a larger, denser quark core
-    // flux line: native 1 px line = a hairline Y. Steady and strong in Hyper / IR, pulsing in colour mode
-    if(NUC.yl){ updateYFlux(NUC.yl, reveal*0.95, hyQ ? (irQ ? 2 : 1) : 0, 1, NJIT.uFisSplit.value > 0.15); }   // Y flux + gluon packets, in every mode
+      if(u.qGlow && u.hyp !== _hyp){ u.hyp = _hyp; m.blending = _hyp ? THREE.NormalBlending : THREE.AdditiveBlending; m.needsUpdate = true; }   // on white paper a colour wash, not light
+      if(u.maxPxU) u.maxPxU.value = u.maxPxCss*_prn;
+      m.opacity = u.qCore ? ((NUC.real && hyQ) ? 0 : reveal*(1 - 0.95*QDIVE.big)) :   /* True + Hyper: the beads are GPU point sprites, which the hardware caps at a fixed size (a dark dot that stops growing); Hyper keeps the growing procedural quark instead */
+       u.qGlow ? (hyQ ? 0 : reveal*(0.28 + 0.5*qColK)*_pul) : u.qHeart ? (hyQ ? 0 : reveal*(0.55 + 0.45*qColK)*(u.junc ? vz : 1)) : reveal*vz*(NUC.real ? (u.flux ? (1 - 0.6*QDIVE.big)*(hyQ ? 0.3 : 1) : 0.95*(NUC.stars ? 1 - QDIVE.big : 1)*(1 - 0.8*QDIVE.k)) : 0.45);   // the corona breathes; on white paper only the beads are drawn
+      if(u.qC) m.color.copy(u.qN).lerp(u.qC, qColK); });
+    // True mode: each quark is a procedural star; the Y flux + gluon packets are drawn in every mode
+    if(NUC.stars) updateQuarkStars(NUC.stars, reveal, hyQ ? (irQ ? 2 : 1) : 0);
+    if(NUC.yl) updateYFlux(NUC.yl, reveal*(NUC.stars ? NUC.stars.fade : 1)*(1 - 0.75*QDIVE.big)*(NUC.real ? 1 - QDIVE.k : 1), hyQ ? (irQ ? 2 : 1) : 0, NUC.real ? 1 : qColK, NJIT.uFisSplit.value > 0.15);
     if(NUC.gluonMat) NUC.gluonMat.visible = false;   // True mode: the Y line replaces the 1 px gluon lines
     if(NUC.gluonMat) NUC.gluonMat.opacity = reveal*(hyQ ? 0.95 : (0.35+0.2*Math.sin(NJIT.uTime.value*7)));
-    NUC.bodyMats.forEach(m=>{ if(m) m.opacity = 0.55 * (1 - 0.7*reveal); });
+    NUC.bodyMats.forEach(m=>{ if(m) m.opacity = 0.55 * (1 - 0.7*reveal) * (NUC.stars ? 1 - QDIVE.big : 1); });
+    for(const o of NUC.group.children) if(o.userData && o.userData.nucHalo) o.material.opacity = o.userData.op0*(1 - 0.92*reveal);   // deep inside, the nucleus glow no longer floods the quarks white
   }
   // the electron cloud fades away as you dive into the core, and the near plane follows the camera
   const zc = camera.position.z, fade = 1 - sstepD(fitZ*0.03, fitZ*0.002, zc), root = mainGroup.children[0];
@@ -14513,7 +14753,7 @@ renderLoop.push(()=>{
   if(!NUC || !NUC.group || !NUC.meta || !NUC.meta.length || deepActive) return;
   const m = NUC.meta, n = Math.min(m.length, 64), t = NJIT.uTime.value, amp = NJIT.uAmp.value, dyn = NJIT.uDyn.value;
   let x = 0, y = 0, z = 0;
-  const jit = NJIT.uJit.value;
+  const jit = NUC.real ? 0 : NJIT.uJit.value;   // True mode: the nucleon is one rigid body (no per-point shimmer on the GPU), so the glow must not add one either
   for(let i = 0; i < n; i++){
     const c = m[i]; nucOffset(c.center, c.h, t, amp, dyn, _locOff);
     const ph = c.center[0]*12.9898 + c.center[1]*78.233 + c.center[2]*37.719;   // the GPU jitter: at real scale it moves a whole nucleon (and its quarks) together
@@ -14530,7 +14770,7 @@ renderLoop.push(dt=>{
     if(deepT >= L0now()-1e-6 && deepL > L0now()-0.02){ deepActive = false; camZ = ZOOM_MIN_Z; } }   // finished gliding back up: hand over to the 3-D view
   const dive = canDive();
   const L = dive ? (deepActive ? deepL : zToL(Math.max(ZOOM_MIN_Z, camera.position.z))) : 0;
-  const a = deepActive ? (t=>t*t*t*(t*(t*6-15)+10))(Math.min(1,Math.max(0,(L0now()-L)/2.2))) : 0;   // quintic cross-fade over 2.2 decades
+  const a = deepActive ? sstepD(L0now(), L0now()-1.1, L) : 0;   // same cross-fade as the Nucleus Explorer
   if(a > 0.004){ deepCanvas.style.visibility='visible'; deepCanvas.style.opacity=a; deepView.resize(); {
     if(state.fourD){   // 4D: the vacuum runs on the 4D clock; continuous mode adds shutter blur (4 samples ~ 80 ms of motion)
       const blur = FOURD.kind==='continuous' && FOURD.blur && FOURD.running && Math.abs(FOURD.speed) > 0;
@@ -14543,6 +14783,7 @@ renderLoop.push(dt=>{
   document.getElementById('hud').style.opacity = 1 - 0.85*a;
   const hs = document.getElementById('hud-scale');
   if(dive){ if(showHud > 0.5){ if(hs.textContent) hs.textContent=''; } else { const txt = 'VIEW ' + fmtView(L) + (camera.position.z < 4 ? ' · KEEP ZOOMING INTO THE CORE' : ''); if(txt !== hs.textContent) hs.textContent = txt; } } else if(hs.textContent) hs.textContent='';
+  qdiveDraw(L);
   if(dive) updateScaleHud(L);
   const surfaceL = zToL(clampZ(fitZ)), lbl = (dive && L < surfaceL - 3) ? 'SURFACE' : 'DIVE TO PLANCK';
   if(lbl !== lastLabel){ lastLabel = lbl; document.getElementById('dive-label').textContent = lbl; }
@@ -14589,7 +14830,7 @@ const RINGS = (function(){
     let gx = 0, gy = 0, gz = 0;
     for(let i=0;i<n;i++){
       const c = m[i]; nucOffset(c.center, c.h, t, amp, dyn, _off);
-      const px = c.center[0] + _off.x, py = c.center[1] + _off.y, pz = c.center[2] + _off.z, ph = c.center[0]*12.9898 + c.center[1]*78.233 + c.center[2]*37.719, jt = NJIT.uJit.value;
+      const px = c.center[0] + _off.x, py = c.center[1] + _off.y, pz = c.center[2] + _off.z, ph = c.center[0]*12.9898 + c.center[1]*78.233 + c.center[2]*37.719, jt = current.real ? 0 : NJIT.uJit.value;   // True mode: the nucleon is one rigid body (no GPU shimmer), so its rings must not shimmer either or they slide off it
       gx += px + Math.sin(t*1.7 + ph)*jt; gy += py + Math.sin(t*1.3 + ph*1.7 + 2.1)*jt; gz += pz + Math.sin(t*2.1 + ph*0.6 + 4.2)*jt;
       aC.setXYZ(i, px + Math.sin(t*1.7 + ph)*jt, py + Math.sin(t*1.3 + ph*1.7 + 2.1)*jt, pz + Math.sin(t*2.1 + ph*0.6 + 4.2)*jt);   // + the GPU jitter, so each ring stays on its moving nucleon
       aD.setXYZ(i, current.nucleonR, (c.h*0.7) % 1, 0);
