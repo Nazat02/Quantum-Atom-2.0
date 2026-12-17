@@ -3241,7 +3241,7 @@ function nuclearProps(Z, N, real){
 
 const TAU = Math.PI*2;
 /* =====================================================================
-   QUARK MODEL — illustrative, not a physical simulation. Real nucleons are
+   QUARK MODEL — the standard view is illustrative; True mode uses the fitted ensemble QCD3Q below. Real nucleons are
    not made of three little balls in a fixed triangle; quarks are described
    by quantum fields with no classical position. This is a standard teaching
    simplification: one point per quark, positioned to show composition and
@@ -3263,10 +3263,309 @@ function shuffle3(rng, arr){
    how many nucleons it has.
    mode: 'cloud' | 'holo' | 'volumetric'
    ===================================================================== */
+
+/* =====================================================================
+   QUARK MODEL, True mode — a fitted three-quark ensemble, not a drawing.
+   Quarks are point particles (no size has ever been measured). What has a size is where they are likely to be, so each
+   quark is a probability cloud with a point marker at one sampled position.
+   Joint density: Gaussian in the Jacobi modes of three equal-mass quarks with the centre of mass held at the nucleon
+   centre (the harmonic-oscillator constituent-quark form, with separate widths for the like-flavour pair and the odd quark).
+   The two widths are not free: isospin symmetry + the two MEASURED numbers fix them exactly.
+     proton  <r^2>_ch = (4/3)a - (1/3)b = r_p^2      (r_p = 0.8414 fm)
+     neutron <r^2>_ch = -(2/3)a + (2/3)b = -0.1161 fm^2
+   a = <r^2> of a quark in the like-flavour pair (u,u in p; d,d in n), b = <r^2> of the odd quark (d in p; u in n).
+   Result: a = r_p^2 + RN2/2 , b = a + 1.5 RN2  (the odd quark sits inside the pair, which is why the neutron's charge radius is negative).
+   This is a model fitted to two measurements, not a QCD calculation. Gluon flux is drawn as the Y-junction (Fermat point) that
+   lattice QCD finds for three static quarks (Takahashi et al., PRL 86, 18, 2001). Animation of quark positions is not drawn. */
+const QCD3Q = (()=>{
+  const RP = 0.8414, RN2 = -0.1161;
+  const A = RP*RP + 0.5*RN2, B = A + 1.5*RN2;           // <r^2> per quark, fm^2
+  const sa = A/3, sb = B/3, c = (B - 2*A)/6;             // per-axis variance of a pair quark / odd quark, and their covariance
+  const gauss = rng=>{ let u = 0; while(u < 1e-12) u = rng(); return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307179586*rng()); };
+  function sample(rng, isProton){
+    const P = [[0,0,0],[0,0,0],[0,0,0]], sp = Math.sqrt(sa + c), sm = Math.sqrt(sa - c);
+    for(let ax = 0; ax < 3; ax++){
+      const u = sp*gauss(rng), v = sm*gauss(rng), x1 = (u + v)*Math.SQRT1_2, x2 = (u - v)*Math.SQRT1_2;
+      P[0][ax] = x1; P[1][ax] = x2; P[2][ax] = -(x1 + x2);   // centre of mass exactly at the nucleon centre
+    }
+    return { pos:P, sigma:[Math.sqrt(sa), Math.sqrt(sa), Math.sqrt(sb)], comp: isProton ? ['u','u','d'] : ['d','d','u'] };
+  }
+  function junction(P){                                   // Fermat point: minimises the total flux-tube length (Weiszfeld)
+    let x = (P[0][0]+P[1][0]+P[2][0])/3, y = (P[0][1]+P[1][1]+P[2][1])/3, z = (P[0][2]+P[1][2]+P[2][2])/3;
+    for(let it = 0; it < 40; it++){
+      let wx = 0, wy = 0, wz = 0, ws = 0;
+      for(let k = 0; k < 3; k++){ const d = Math.max(1e-9, Math.hypot(P[k][0]-x, P[k][1]-y, P[k][2]-z)), w = 1/d; wx += w*P[k][0]; wy += w*P[k][1]; wz += w*P[k][2]; ws += w; }
+      x = wx/ws; y = wy/ws; z = wz/ws;
+    }
+    return [x, y, z];
+  }
+  return { RP, RN2, A, B, sa, sb, c, gauss, sample, junction };
+})();
+
+
+/* Gluon exchange along the Y flux tubes (True mode): comet-shaped pulses run between each quark and the junction, and their colour
+   passes from the emitting quark's colour to the next one's, which is what a gluon does (it carries colour-anticolour and recolours the quarks).
+   Geometry = the sampled Y of that nucleon; the pulse speed and count are illustrative. */
+function buildGluonPulses(meta, QCOL, group){
+  const arms = [];
+  meta.forEach(m=>{ if(!m.J) return; for(let k = 0; k < 3; k++) for(let s = 0; s < 2; s++) arms.push({ m, k, ph:Math.random(), sp:0.45 + 0.5*Math.random(), dir:s ? 1 : -1 }); });
+  if(!arms.length) return null;
+  const TR = 3, N = arms.length*TR, pos = new Float32Array(N*3), col = new Float32Array(N*3), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({ size:5, map:GLOW_TEX_CORE, vertexColors:true, transparent:true, opacity:0, depthWrite:false, sizeAttenuation:false, blending:THREE.AdditiveBlending });
+  mat.toneMapped = false;
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts);
+  const rgb = ['r','g','b'].map(c=>{ const o = new THREE.Color(QCOL[c]); o.convertSRGBToLinear(); return [Math.min(1,o.r*1.5), Math.min(1,o.g*1.5), Math.min(1,o.b*1.5)]; });
+  return { arms, TR, pos, col, geo, mat, rgb };
+}
+const _gpo = {x:0,y:0,z:0};
+function updateGluonPulses(X, t, amp, dyn, off){
+  const gp = X.gp; if(!gp) return;
+  const op = off ? 0 : Math.min(1, (X.gluonMat ? X.gluonMat.opacity : 0)*2.6);
+  gp.mat.opacity = op; gp.mat.visible = op > 0.01; if(op <= 0.01) return;
+  const LI = {r:0,g:1,b:2}; let o = 0;
+  for(const a of gp.arms){
+    const m = a.m; nucOffset(m.center, m.h, t, amp, dyn, _gpo); excAdd(m.center, _gpo);
+    const J = m.J, P = m.q[a.k], c0 = gp.rgb[LI[m.colors[a.k]]], c1 = gp.rgb[LI[m.colors[(a.k + 1)%3]]];
+    const f = (a.ph + t*a.sp)%1;
+    for(let j = 0; j < gp.TR; j++, o++){
+      const fj = f - j*0.03, p3 = o*3;
+      if(fj < 0){ gp.col[p3] = gp.col[p3+1] = gp.col[p3+2] = 0; continue; }
+      const s = a.dir > 0 ? fj : 1 - fj, br = Math.pow(1 - j/gp.TR, 1.7)*Math.sqrt(Math.sin(Math.PI*Math.min(1, f)));
+      gp.pos[p3] = P[0] + (J[0]-P[0])*s + _gpo.x; gp.pos[p3+1] = P[1] + (J[1]-P[1])*s + _gpo.y; gp.pos[p3+2] = P[2] + (J[2]-P[2])*s + _gpo.z;
+      gp.col[p3] = (c0[0] + (c1[0]-c0[0])*fj)*br; gp.col[p3+1] = (c0[1] + (c1[1]-c0[1])*fj)*br; gp.col[p3+2] = (c0[2] + (c1[2]-c0[2])*fj)*br;
+    }
+  }
+  gp.geo.attributes.position.needsUpdate = true; gp.geo.attributes.color.needsUpdate = true;
+}
+
+/* Quark stars (True mode). One instanced, camera-facing quad per quark, shaded procedurally so it stays sharp at any zoom:
+   far away a white-hot point with a coloured bloom and soft rays; up close a churning sphere whose finer surface detail
+   appears as it grows. A visual marker only: no quark size has ever been measured. */
+const STAR_EXTENT = 9;   // quad half-width in star radii (room for corona and rays)
+/* THE Y + GLUON EXCHANGE: one soft screen-space line per flux-tube arm, from each quark to the junction (the Fermat point lattice QCD finds for
+   three static quarks), drawn as instanced quads with a Gaussian cross-profile so it keeps the same hairline width at any zoom. Two gluon packets
+   run along every arm (one each way); a packet leaves in the emitting quark's colour and arrives in the next quark's colour (a gluon carries
+   colour-anticolour and recolours the quarks). Packets are drawn in the same shader as the line, so they are visible whenever the Y is. */
+function buildYFlux(meta, QCOL, group, JU){
+  const segs = []; meta.forEach(m=>{ if(m.q) for(let k = 0; k < 3; k++) segs.push({ m, k }); });   // True mode: Y arms quark -> junction; normal mode: the triangle's edges quark -> next quark
+  if(!segs.length) return null;
+  const yq = new THREE.PlaneBufferGeometry(2, 2), yg = new THREE.InstancedBufferGeometry();
+  yg.index = yq.index; yg.setAttribute('position', yq.attributes.position);
+  const n = segs.length, ia = new THREE.InstancedBufferAttribute(new Float32Array(n*3), 3), ib = new THREE.InstancedBufferAttribute(new Float32Array(n*3), 3), yc = new Float32Array(n*3), yc2 = new Float32Array(n*3), ys = new Float32Array(n), yt = new Float32Array(n);
+  const yC = new Float32Array(n*3), yH = new Float32Array(n*3);   // nucleon centre; (phase h, proton flag, static flag): everything the bead shader needs
+  segs.forEach((sg, i)=>{ const c = new THREE.Color(QCOL[sg.m.colors[sg.k]]), c2 = new THREE.Color(QCOL[sg.m.colors[(sg.k + 1)%3]]); yc.set([c.r, c.g, c.b], i*3); yc2.set([c2.r, c2.g, c2.b], i*3); ys[i] = (i*0.754877 % 1)*6.2832; yt[i] = sg.m.J ? 0 : 1; const m = sg.m, A0 = m.q[sg.k], B0 = m.J || m.q[(sg.k + 1)%3]; ia.array.set(A0, i*3); ib.array.set(B0, i*3); yC.set(m.center, i*3); yH.set([m.h, m.isProton ? 1 : 0, m.stat ? 1 : 0], i*3); });
+  yg.setAttribute('iC', new THREE.InstancedBufferAttribute(yC, 3)); yg.setAttribute('iH', new THREE.InstancedBufferAttribute(yH, 3)); yg.setAttribute('iA', ia); yg.setAttribute('iB', ib); yg.setAttribute('iCol', new THREE.InstancedBufferAttribute(yc, 3)); yg.setAttribute('iCol2', new THREE.InstancedBufferAttribute(yc2, 3)); yg.setAttribute('iSeed', new THREE.InstancedBufferAttribute(ys, 1)); yg.setAttribute('iTri', new THREE.InstancedBufferAttribute(yt, 1));
+  yg.instanceCount = n;
+  const ym = new THREE.ShaderMaterial({
+    uniforms:Object.assign({ uRes:{value:new THREE.Vector2(1, 1)}, uWpx:{value:3}, uPk:{value:16}, uCK:{value:1}, uPs:{value:2.5}, uFade:{value:0}, uInk:{value:0} }, JU, { uJit:{value:0} }),
+    transparent:true, depthWrite:false, depthTest:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 iA; attribute vec3 iB; attribute vec3 iCol; attribute vec3 iCol2; attribute float iSeed; attribute float iTri;
+      uniform vec2 uRes; uniform float uWpx, uPk;
+      uniform float uJit, uTime, uDyn, uAmp, uZit, uZAmp, uExQ, uExM, uExO, uExR, uExDR, uExEps, uFisOn, uFisSplit, uFisEps;
+      uniform vec3 uExD, uExI, uExP, uFisAxis; uniform vec4 uFisShape, uFisBall, uFisHeavy, uFisLight; uniform vec3 uFisGone[10];
+      attribute vec3 iC; attribute vec3 iH;
+      /* Exactly the motion the quark beads get (the body of jitterPatch: nucleon vibration, orbit, Zitterbewegung, fission, excitation), run on the
+         line's two end points, so the line cannot drift off its vertices. A static (True mode) vertex has aQ = aC, like its points do. */
+      vec3 qmove(vec3 position, vec3 aC, vec3 aQ, float aH, float aT){
+        vec3 transformed = position;
+      float _ph = dot(position, vec3(12.9898,78.233,37.719));
+      vec3 _w = vec3(sin(uTime*1.7+_ph), sin(uTime*1.3+_ph*1.7+2.1), sin(uTime*2.1+_ph*0.6+4.2));
+      transformed += _w * uJit;
+      // whole-nucleon vibration + slow collective breathing (mirrored on the CPU by nucOffset())
+      vec3 _n = vec3(sin(uTime*1.1+aH*6.2832), sin(uTime*0.9+aH*17.0+1.3), sin(uTime*1.3+aH*29.0+2.6));
+      transformed += (_n*uAmp + aC*0.05*sin(uTime*1.4)) * uDyn;
+      // quarks orbit the nucleon centre on a tilted axis while their radius pulses
+      vec3 _d = aQ - aC;
+      vec3 _ax = normalize(vec3(sin(aH*7.1), cos(aH*3.7), sin(aH*11.3)+1.6));
+      float _a = uTime*(2.4+fract(aH*13.0)*1.8)*(0.25+1.25*uDyn);
+      float _cs = cos(_a), _sn = sin(_a);
+      vec3 _r = _d*_cs + cross(_ax,_d)*_sn + _ax*dot(_ax,_d)*(1.0-_cs);
+      _r *= 1.0 + 0.22*sin(uTime*4.0+aH*5.0);
+      transformed += (_r - _d) * step(0.001, uDyn);
+      // ZITTERBEWEGUNG: fast helical trembling from positive/negative-energy interference. Amplitude ~ 1/mass, so the
+      // light quarks tremble far more than the nucleon as a whole; a slow beat modulates the amplitude.
+      vec3 _rf = abs(_ax.y) < 0.9 ? vec3(0.0,1.0,0.0) : vec3(1.0,0.0,0.0);
+      vec3 _e1 = normalize(cross(_ax,_rf)); vec3 _e2 = cross(_ax,_e1);
+      float _bt = 0.75 + 0.25*cos(uTime*3.1 + aH);
+      float _w1 = uTime*38.0 + aH*40.0;
+      transformed += uZit*uZAmp*_bt*0.35*(cos(_w1)*_e1 + sin(_w1)*_e2);
+      float _isQ = step(1e-12, dot(_d,_d));
+      vec3 _dn = _d / max(length(_d), 1e-6);
+      float _w2 = uTime*49.0 + dot(_dn, vec3(12.9898,78.233,37.719));
+      transformed += _isQ*uZit*uZAmp*_bt*(cos(_w2)*_e1 + sin(_w2)*_e2);
+      if(uFisOn > 0.5){                       // fission deformation, twin of fisAdd()
+        float _s = dot(aC, uFisAxis); vec3 _rad = aC - uFisAxis*_s;
+        float _k = (_s - uFisShape.x)/uFisShape.w;
+        float _rk = (1.0 - uFisShape.z*exp(-_k*_k))/sqrt(uFisShape.y);
+        bool _hv = _s < uFisShape.x;
+        vec4 _f = _hv ? uFisHeavy : uFisLight; float _Rf = _hv ? uFisBall.z : uFisBall.w;
+        float _x = clamp(_s/uFisBall.x, -0.999, 0.999), _F = (2.0 + 3.0*_x - _x*_x*_x)/4.0;
+        float _q = clamp(_hv ? _F/uFisBall.y : (_F - uFisBall.y)/(1.0 - uFisBall.y), 0.0, 1.0);
+        float _y = 2.0*sin(asin(2.0*_q - 1.0)/3.0);
+        float _k2 = min(2.5, _Rf*sqrt(max(0.0, 1.0 - _y*_y))/(uFisBall.x*sqrt(1.0 - _x*_x)))*_f.z;
+        float _sp = mix(_s*uFisShape.y, _f.x + _Rf*_y*_f.y, uFisSplit);
+        transformed += uFisAxis*_sp + _rad*mix(_rk, _k2, uFisSplit) - aC;
+        if(uFisSplit > 0.0) for(int i=0;i<10;i++) if(distance(aC, uFisGone[i]) < uFisEps) transformed = vec3(1e6);
+      }
+      // NUCLEAR LAB EXCITATION: each nucleon moves rigidly (twin of excAdd): quadrupole (volume-conserving to first order),
+      // monopole breathing, octupole (pear), isovector dipole (protons against neutrons, centre of mass fixed), one promoted nucleon
+      {
+        vec3 _ec = aC; float _eR = max(uExR, 1e-6);
+        vec3 _ed = vec3(-0.5*_ec.x, _ec.y, -0.5*_ec.z)*uExQ + _ec*uExM;        // symmetry axis = screen vertical (y), so the shape change is seen
+        _ed.y += uExO*(_ec.y*_ec.y/_eR - _eR*0.3333);
+        _ed += aT > 0.5 ? uExD : -uExD*uExDR;
+        if(distance(_ec, uExI) < uExEps) _ed += uExP;
+        transformed += _ed;
+      }
+    
+        return transformed;
+      }
+      varying float vS, vL, vY, vSeed, vW, vTri; varying vec3 vCol, vCol2;
+      void main(){
+        mat4 M = projectionMatrix*modelViewMatrix;
+        vec3 pA = qmove(iA, iC, iH.z > 0.5 ? iC : iA, iH.x, iH.y), pB = qmove(iB, iC, iH.z > 0.5 ? iC : iB, iH.x, iH.y);
+        vec4 a = M*vec4(pA, 1.0), b = M*vec4(pB, 1.0);
+        if(a.w <= 1e-5 || b.w <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec2 sa = a.xy/a.w*uRes*0.5, sb = b.xy/b.w*uRes*0.5, d = sb - sa;
+        float L = max(length(d), 1e-3); vec2 dir = d/L, nrm = vec2(-dir.y, dir.x);
+        float W = uWpx*2.4 + uPk, k = position.x*0.5 + 0.5;     /* quad is wider than the line so the gluon packets fit */
+        float s = k*L + position.x*W;
+        vec2 sp = sa + dir*s + nrm*position.y*W;
+        float t = clamp(s/L, 0.0, 1.0), w = mix(a.w, b.w, t), z = mix(a.z, b.z, t);
+        gl_Position = vec4(sp/(uRes*0.5)*w, z, w);
+        vS = s; vL = L; vY = position.y; vW = W; vTri = iTri; vSeed = iSeed; vCol = iCol; vCol2 = iCol2;
+      }`,
+    fragmentShader:`
+      precision highp float;
+      uniform float uTime, uFade, uInk, uWpx, uPs, uCK;
+      varying float vS, vL, vY, vSeed, vW, vTri; varying vec3 vCol, vCol2;
+      void main(){
+        vec3 k1 = mix(vec3(0.8), vCol, uCK), k2 = mix(vec3(0.8), vCol2, uCK);       /* colour charge shown only when colours are on */
+        float u = clamp(vS/vL, 0.0, 1.0);                                         /* 0 at the quark, 1 at the junction */
+        float cy = vY*vW, yl = cy/(uWpx*2.4);                                      /* cross distance in px, and in line-widths */
+        float prof = uInk > 0.5 ? exp(-yl*yl*7.0) : 0.50*exp(-yl*yl*14.0) + 0.38*exp(-yl*yl*2.2) + 0.20*exp(-yl*yl*0.30);   /* colour look: a glowing tube, bright core + wide soft glow */
+        float over = max(0.0, max(-vS, vS - vL));
+        float cap = exp(-over*over/(0.0035*vL*vL + 6.0));
+        float pulse = 0.86 + 0.14*sin(6.2832*(u*1.6 - uTime*0.55) + vSeed);
+        float heat = mix(0.80, 1.18, smoothstep(0.35, 1.0, u));
+        float I = prof*cap*pulse*heat*(uInk > 0.5 ? 1.12 : 1.0);
+        /* gluon packets: two per arm, one running quark -> junction, one junction -> quark */
+        float pa = fract(uTime*0.34 + vSeed*0.159), pb = 1.0 - fract(uTime*0.27 + vSeed*0.318 + 0.5);
+        float ea = sin(3.14159*pa), eb = sin(3.14159*(1.0 - pb));
+        float da = vS - pa*vL, db = vS - pb*vL, s2 = 2.0*uPs*uPs;
+        float ga = (exp(-(da*da + cy*cy)/s2) + 0.30*exp(-(da*da + cy*cy)/(s2*6.0)))*ea, gb = (exp(-(db*db + cy*cy)/s2) + 0.30*exp(-(db*db + cy*cy)/(s2*6.0)))*eb, g = min(1.3, max(ga, gb));   /* bright core + soft halo */
+        vec3 pc = ga >= gb ? mix(k1, k2, pa) : mix(k2, k1, pb);           /* recolours on the way */
+        vec3 outc;
+        if(uInk > 1.5)      outc = vec3(1.0, 0.86, 0.70)*(0.55*I + 2.3*pow(I, 3.0) + 1.6*g + 2.0*pow(g, 3.0));
+        else if(uInk > 0.5) outc = vec3(min(1.15, 0.98*(I + 0.95*g)));
+        else {
+          vec3 c = vTri > 0.5 ? mix(k1, k2, u) : mix(k1, vec3(1.0), smoothstep(0.30, 1.0, u)*0.85);   /* normal mode edge: one quark's colour into the next; True-mode Y: into white at the junction */
+          outc = c*I*1.35 + vec3(0.30)*pow(I, 3.0) + (pc*1.7 + vec3(0.30))*g + vec3(0.9, 0.9, 0.9)*pow(g, 2.5);   /* colour look: glowing orbs in the passing colour with a white-hot heart */
+        }
+        gl_FragColor = vec4(outc, uFade);
+      }`
+  });
+  const ymesh = new THREE.Mesh(yg, ym); ymesh.frustumCulled = false; ymesh.renderOrder = 4; ymesh.layers.enable(2); group.add(ymesh);
+  return { segs, ia, ib, mat:ym, mesh:ymesh, stat:!!(segs[0] && segs[0].m.stat) };
+}
+function buildQuarkStars(meta, QCOL, group, radius, minPx, nucR){
+  const list = []; meta.forEach(m=>{ for(let k = 0; k < 3; k++) list.push({ m, k }); });
+  if(!list.length) return null;
+  const quad = new THREE.PlaneBufferGeometry(2, 2), geo = new THREE.InstancedBufferGeometry();
+  geo.index = quad.index; geo.setAttribute('position', quad.attributes.position);
+  const pos = new THREE.InstancedBufferAttribute(new Float32Array(list.length*3), 3), col = new Float32Array(list.length*3), seed = new Float32Array(list.length);
+  pos.setUsage(THREE.DynamicDrawUsage);
+  list.forEach((q, i)=>{ const c = new THREE.Color(QCOL[q.m.colors[q.k]]); col.set([c.r, c.g, c.b], i*3); seed[i] = (i*0.618034 % 1)*40; });
+  geo.setAttribute('iPos', pos); geo.setAttribute('iCol', new THREE.InstancedBufferAttribute(col, 3)); geo.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 1));
+  geo.instanceCount = list.length;
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{ uR:{value:radius}, uMinPx:{value:minPx}, uNucR:{value:nucR}, uH:{value:1}, uTime:JIT.uTime, uFade:{value:0}, uInk:{value:0} },
+    transparent:true, depthWrite:false, depthTest:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 iPos; attribute vec3 iCol; attribute float iSeed;
+      uniform float uR, uMinPx, uNucR, uH;
+      varying vec2 vP; varying vec3 vCol; varying float vSeed, vPx;
+      void main(){
+        vec4 mv = modelViewMatrix*vec4(iPos, 1.0);
+        float ppu = 0.5*uH*projectionMatrix[1][1]/max(-mv.z, 1e-7);
+        /* Scale-consistent floor: the true quark size (uR) is far below a pixel, so the marker is held at a readable size, but never
+           more than ~28% of the nucleon's own on-screen radius. The old floor shrank with the mass number A instead, so the same
+           nucleon showed a different dot in different nuclei; now it depends only on nucleon size on screen (1.5 px .. uMinPx). */
+        float floorPx = clamp(0.28*uNucR*ppu, uMinPx*0.25, uMinPx);
+        float R = max(uR, floorPx/ppu);
+        vP = position.xy*${STAR_EXTENT}.0; vCol = iCol; vSeed = iSeed; vPx = R*ppu;
+        mv.xy += vP*R;
+        gl_Position = projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      precision highp float;
+      uniform float uTime, uFade, uInk;
+      varying vec2 vP; varying vec3 vCol; varying float vSeed, vPx;
+      float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
+      float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
+        return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      void main(){
+        float r = length(vP), r2 = r*r;
+        float near = smoothstep(12.0, 90.0, vPx);
+        float edge = max(0.0, 1.0 - r2/36.0); edge *= edge;
+        float body = exp(-r2*0.9);                           // Gaussian falloff: no rim, no outline, at any size
+        float sum = 0.0, amp = 0.5, fq = 1.8;
+        if(body > 0.01 || uInk > 0.5) for(int o = 0; o < 4; o++){          // soft plasma texture, finer octaves appear on approach
+          float w = clamp(vPx/(fq*8.0) - 0.4, 0.0, 1.0);
+          if(w > 0.0) sum += amp*w*(noise(vec3(vP*fq, uTime*0.15*float(o + 1)) + vSeed) - 0.5);
+          amp *= 0.55; fq *= 2.0;
+        }
+        float glow = (body*(1.0 + 1.3*sum) + 0.45*exp(-r*1.3) + 0.12/(1.0 + r2*0.6))*edge;
+        float core = exp(-r2*mix(2.5, 6.0, near));
+        vec2 a = abs(vP);
+        float rays = (exp(-a.y*a.y*45.0)*exp(-a.x*0.55) + exp(-a.x*a.x*45.0)*exp(-a.y*0.55))*edge*(1.0 - 0.8*near);
+        vec3 c = vCol*(glow + rays*0.7) + vec3(1.0)*(core*mix(1.5, 0.9, near) + rays*exp(-r*0.9)*0.5);
+        /* The Hyper compositor reads this buffer as light and prints brightness as ink, so ink has to be DRAWN BRIGHT here (additively):
+           a dark colour on the black buffer is 'no ink' and the dot used to vanish on the paper.
+           uInk 1 = Hyper realistic: a wide out-of-focus body with a denser centre, peaking just under the compositor's hot-core flip, so each quark is a deep, blurred dark dot.
+           uInk 2 = IR: the same dot as a hot source; the compositor turns the over-bright core into full heat and the blur levels bloom it. */
+        float ed = max(0.0, 1.0 - r2/81.0); ed *= ed;   // ink halos reach out to 9 star radii
+        if(uInk > 1.5){
+          float gI = exp(-r2*0.55)*(1.0 + 0.8*sum), hI = exp(-r2*mix(2.0, 4.5, near)), bI = exp(-r2*0.06);   // bI: wide blurry halo
+          gl_FragColor = vec4(vec3(1.0, 0.92, 0.82)*(0.95*gI + 3.4*hI + 0.55*bI)*ed, uFade);
+        } else if(uInk > 0.5){
+          float gH = exp(-r2*0.30)*(1.0 + 0.6*sum), kH = exp(-r2*mix(1.1, 2.4, near)), bH = exp(-r2*0.06);   // bH: wide blurry halo around a dense dark core
+          gl_FragColor = vec4(vec3(0.42*gH + 0.54*kH + 0.20*bH)*ed, uFade);
+        }
+        else gl_FragColor = vec4((1.0 - exp(-c*1.5))*smoothstep(0.0, 0.04, edge), uFade);   // soft roll-off instead of clipping
+      }`
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.layers.enable(2); group.add(mesh);
+  return { list, pos, mat, mesh, fade:1 };
+}
+const _so = {x:0, y:0, z:0}, _yo = {x:0, y:0, z:0}, _sv = new THREE.Vector2();
+function updateQuarkStars(S, opacity, ink){
+  const u = S.mat.uniforms;
+  u.uFade.value = opacity*S.fade; S.mesh.visible = u.uFade.value > 0.005 && JIT.uFisSplit.value <= 0.15;
+  if(!S.mesh.visible) return;
+  renderer.getDrawingBufferSize(_sv); u.uH.value = _sv.y;
+  u.uInk.value = ink;   // 0 normal colour, 1 Hyper realistic (dark ink), 2 IR (glow); always additive, because the Hyper compositor reads brightness
+  const a = S.pos.array;
+  S.list.forEach((q, i)=>{ _so.x = _so.y = _so.z = 0; quarkPos(q.m, q.k, _so); a[i*3] = _so.x; a[i*3+1] = _so.y; a[i*3+2] = _so.z; });
+  S.pos.needsUpdate = true;
+}
+
+const _yq = {x:0,y:0,z:0}, _yj = {x:0,y:0,z:0}, _ysv = new THREE.Vector2();
+function updateYFlux(Y, fade, ink, ck, off){ /* end points are computed on the GPU (see qmove) */
+  const u = Y.mat.uniforms; u.uFade.value = fade; Y.mesh.visible = fade > 0.005 && !off; if(!Y.mesh.visible) return;
+  renderer.getDrawingBufferSize(_ysv); const pr = renderer.getPixelRatio();
+  u.uRes.value.set(_ysv.x, _ysv.y); u.uInk.value = ink; u.uCK.value = ck; u.uWpx.value = pr*(ink === 1 ? 1.0 : ink === 2 ? 0.9 : 3.4); u.uPk.value = pr*(ink ? 16 : 30); u.uPs.value = pr*(ink ? 3.2 : 4.6);   // colour look: thicker glowing tube and bigger orbs; Hyper / IR stay hairline
+  u.uJit.value = Y.stat ? 0 : JIT.uJit.value;   // the beads' own shimmer (rigid in True mode)
+}
+
+
 function buildNucleusGroup(Z, N, mode, density, real){
   const layout = nucleonLayout(Z, N, undefined, !!real);
   const A = layout.A;
-  const phys = !!real;                      // True mode: real scale (1 fm = TRUE_UPF units), nucleons at their real spacing
+  const phys = !!real; const qStatic = phys;                      // True mode: real scale (1 fm = TRUE_UPF units), nucleons at their real spacing
   const LOOSE = phys ? 1 : 1.35;            // visual spacing: nucleons are not drawn packed shoulder-to-shoulder (standard view only)
   const baseR = phys ? TRUE_UPF*layout.R : 0.022 + 0.0045*Math.cbrt(Math.max(1,A));
   const fmScale = phys ? TRUE_UPF : baseR/layout.R;
@@ -3282,12 +3581,14 @@ function buildNucleusGroup(Z, N, mode, density, real){
   const qPts = { r:[], g:[], b:[] }, qCore = { r:[], g:[], b:[] };   // qCore: one solid bead per quark (its colour charge); qPts: its faint glow
   const gluon = [];
   const meta = [];
+  const cloudHeat = new Map(), junc = [];
+  const qTube = { r:[], g:[], b:[] };   // True mode: flux-tube swarms   // True mode: per-point brightness (density grade) for the clouds, and the flux-tube junction knots
 
   let curC=[0,0,0], curH=0, curT=0;   // curT: 1 = proton, 0 = neutron (attribute aT, for isovector excitations)
   const dynAttr = new Map();
   function tag(arr, n, C, Q, h){
     let d = dynAttr.get(arr); if(!d){ d={c:[],q:[],h:[],t:[]}; dynAttr.set(arr,d); }
-    for(let k=0;k<n;k++){ d.c.push(C[0],C[1],C[2]); d.q.push(Q[0],Q[1],Q[2]); d.h.push(h); d.t.push(curT); }
+    for(let k=0;k<n;k++){ d.c.push(C[0],C[1],C[2]); if(qStatic) d.q.push(C[0],C[1],C[2]); else d.q.push(Q[0],Q[1],Q[2]); d.h.push(h); d.t.push(curT); }
   }
   function setDynAttrs(geo, arr){
     const d = dynAttr.get(arr);
@@ -3337,6 +3638,28 @@ function buildNucleusGroup(Z, N, mode, density, real){
       pushBall(isProton?bodyP:bodyN, cx,cy,cz, baseN, nucleonR*1.3, false, rb);
     }
 
+    if(phys){   // True mode: sampled three-quark ensemble (QCD3Q), clouds + point markers, Y-shaped flux; nothing is drawn as a ball of real size
+      const s = QCD3Q.sample(rq, isProton), cols = shuffle3(rng, ['r','g','b']);
+      const P = s.pos.map(p=>[cx + p[0]*fmScale, cy + p[1]*fmScale, cz + p[2]*fmScale]);
+      P.forEach((p,k)=>{
+        tag(qCore[cols[k]],1,curC,p,curH); qCore[cols[k]].push(p[0],p[1],p[2]);
+        const sd = s.sigma[k]*fmScale, nC = Math.max(120, Math.round(560*density*Math.min(1, Math.sqrt(8/A)))), arr = qPts[cols[k]];
+        tag(arr, nC, curC, [cx,cy,cz], curH);
+        let hh = cloudHeat.get(arr); if(!hh){ hh = []; cloudHeat.set(arr, hh); }
+        for(let j=0;j<nC;j++){ const gx = QCD3Q.gauss(rq), gy = QCD3Q.gauss(rq), gz = QCD3Q.gauss(rq); arr.push(cx + sd*gx, cy + sd*gy, cz + sd*gz); const b = 0.3 + 0.7*Math.exp(-0.18*(gx*gx + gy*gy + gz*gz)); hh.push(b,b,b); }   // brighter where |psi|^2 is higher
+      });
+      const J = QCD3Q.junction(s.pos).map(v=>v*fmScale); J[0] += cx; J[1] += cy; J[2] += cz;
+      P.forEach((p,k)=>{   // flux tube: a glowing swarm along each Y arm, in that quark's colour (visual width 0.045 fm per axis; the geometry is the lattice Y, the swarm width is illustrative)
+        const arr = qTube[cols[k]]; cloudHeat.has(arr) || cloudHeat.set(arr, []);
+        const nT = Math.max(90, Math.round(380*density*Math.min(1, Math.sqrt(8/A)))), st = 0.10*fmScale;
+        tag(arr, nT, curC, [cx,cy,cz], curH);
+        for(let j=0;j<nT;j++){ const u = Math.pow(rq(), 0.8), hb = 0.35 + 0.65*(1 - 0.6*u); cloudHeat.get(arr).push(hb,hb,hb); arr.push(J[0] + (p[0]-J[0])*u + st*QCD3Q.gauss(rq), J[1] + (p[1]-J[1])*u + st*QCD3Q.gauss(rq), J[2] + (p[2]-J[2])*u + st*QCD3Q.gauss(rq)); }
+      });
+      tag(junc,1,curC,J,curH); junc.push(J[0],J[1],J[2]);
+      P.forEach(p=>{ gluon.push(J[0],J[1],J[2], p[0],p[1],p[2]); tag(gluon,1,curC,J,curH); tag(gluon,1,curC,p,curH); });
+      meta.push({ i, isProton, center:[cx,cy,cz], colors:cols, comp:s.comp, h:curH, q:P, J:J, stat:true });
+      continue;
+    }
     // three quarks — a random-oriented triangle in local space, one colour charge each
     // plane normal n drawn uniformly on the sphere (cosθ uniform, not θ), then two orthonormal in-plane axes u, v
     const ny = 2*rng()-1, ph = rng()*TAU, sn = Math.sqrt(Math.max(0, 1-ny*ny));
@@ -3363,6 +3686,7 @@ function buildNucleusGroup(Z, N, mode, density, real){
                tri[1].x,tri[1].y,tri[1].z, tri[2].x,tri[2].y,tri[2].z,
                tri[2].x,tri[2].y,tri[2].z, tri[0].x,tri[0].y,tri[0].z);
     [tri[0],tri[1],tri[1],tri[2],tri[2],tri[0]].forEach(p=>tag(gluon,1,curC,[p.x,p.y,p.z],curH));
+    // gluon packets run along the triangle's edges (buildYFlux); the Y belongs to True mode only
     meta.push({ i, isProton, center:[cx,cy,cz], colors, comp, h:curH, q: tri.map(p=>[p.x, p.y, p.z]) });
   }
 
@@ -3385,6 +3709,7 @@ function buildNucleusGroup(Z, N, mode, density, real){
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
     setDynAttrs(geo, arr);
     const mat = new THREE.PointsMaterial({ color, map:tex||GLOW_TEX, size, transparent:true, opacity, depthWrite:false, sizeAttenuation:true, blending:THREE.AdditiveBlending });
+    { const hc = cloudHeat.get(arr); if(hc){ geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(hc), 3)); mat.vertexColors = true; } }
     g.add(new THREE.Points(geo, mat));
     return mat;
   }
@@ -3403,20 +3728,33 @@ function buildNucleusGroup(Z, N, mode, density, real){
   const matN = mode==='holo' ? addLines(holoN, neutronColor, 0.55) : addPoints(bodyN, neutronColor, bodySize, mode==='volumetric'?0.85:0.55, GLOW_TEX_SOFT);
   if(matP) bodyMats.push(matP); if(matN) bodyMats.push(matN);
 
-  const quarkSize = nucleonR*0.34;
+  const quarkSize = nucleonR*(phys ? 0.06 : 0.34);   // True mode: the dots of the probability cloud, not a quark size
   const matR = addPoints(qPts.r, QCOL.r, quarkSize, 0, GLOW_TEX);
   const matG = addPoints(qPts.g, QCOL.g, quarkSize, 0, GLOW_TEX);
   const matB = addPoints(qPts.b, QCOL.b, quarkSize, 0, GLOW_TEX);
   [matR, matG, matB].forEach(m=>{ if(m){ m.userData.qHalo = true; m.color.convertSRGBToLinear(); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0x9a9aa2).convertSRGBToLinear(); } });   // hex colours are sRGB: linearise, or the sRGB output turns red into pink
   // solid colour beads (normal blending: never washes out to white, reads on dark and on the white Hyper page)
-  const coreMat = (arr, col)=>{ if(!arr.length) return null; const m = addPoints(arr, col, nucleonR*0.36, 0, QUARK_BEAD_TEX); g.children[g.children.length - 1].layers.enable(2); m.blending = THREE.NormalBlending; m.depthWrite = false; m.toneMapped = false; m.color.convertSRGBToLinear(); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0xeeeef2).convertSRGBToLinear(); m.userData.qCore = true; return m; };
+  const coreMat = (arr, col)=>{ if(!arr.length || phys) return null; const m = addPoints(arr, col, nucleonR*0.36, 0, QUARK_BEAD_TEX); g.children[g.children.length - 1].layers.enable(2); m.blending = THREE.NormalBlending; m.depthWrite = false; m.toneMapped = false; m.color.convertSRGBToLinear(); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0xeeeef2).convertSRGBToLinear(); m.userData.qCore = true; return m; };
   const cR = coreMat(qCore.r, QCOL.r), cG = coreMat(qCore.g, QCOL.g), cB = coreMat(qCore.b, QCOL.b);
   // GLOW: a wide soft corona in the quark's colour behind each bead, and a hot near-white heart on top (both additive, so they bloom)
-  const glowMat = (arr, col, size, tex, heat, kind)=>{ if(!arr.length) return null; const m = addPoints(arr, col, size, 0, tex); m.toneMapped = false; m.color.convertSRGBToLinear();
+  const glowMat = (arr, col, size, tex, heat, kind)=>{ if(!arr.length || phys) return null; const m = addPoints(arr, col, size, 0, tex); m.toneMapped = false; m.color.convertSRGBToLinear();
     if(kind === 'qGlow') g.children[g.children.length - 1].layers.enable(2); if(heat) m.color.lerp(new THREE.Color(1, 1, 1), heat); m.userData.qC = m.color.clone(); m.userData.qN = new THREE.Color(0xd8d8e0).convertSRGBToLinear(); m.userData[kind] = true; return m; };
   const gR = glowMat(qCore.r, QCOL.r, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow'), gG = glowMat(qCore.g, QCOL.g, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow'), gB = glowMat(qCore.b, QCOL.b, nucleonR*1.15, GLOW_TEX_SOFT, 0, 'qGlow');
   const hR = glowMat(qCore.r, QCOL.r, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart'), hG = glowMat(qCore.g, QCOL.g, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart'), hB = glowMat(qCore.b, QCOL.b, nucleonR*0.2, GLOW_TEX_CORE, 0.55, 'qHeart');
   const matGluon = addLines(gluon, PL.gluon, 0);
+  const extra = [];   // True mode only: flux-tube swarms and the layered vertex glow
+  if(phys){
+    ['r','g','b'].forEach(c=>{ const m = addPoints(qTube[c], QCOL[c], quarkSize, 0, GLOW_TEX); if(!m) return;
+      m.color.convertSRGBToLinear(); Object.assign(m.userData, { qHalo:true, rigid:true, flux:true, maxPx:7*renderer.getPixelRatio(), qC:m.color.clone(), qN:new THREE.Color(0x9a9aa2).convertSRGBToLinear() }); extra.push(m); });
+    if(matGluon){ matGluon.userData.rigid = true; matGluon.visible = false; }
+  }
+  const jmats = [];
+  if(phys && junc.length){ const jm = addPoints(junc, 0xffffff, 11, 0, GLOW_TEX_CORE); if(jm){ jm.sizeAttenuation = false; jm.toneMapped = false; jm.color.convertSRGBToLinear(); jm.userData.rigid = true; jm.userData.qHeart = true; jm.userData.qC = jm.color.clone(); jm.userData.qN = new THREE.Color(0xd8d8e0).convertSRGBToLinear(); jm.needsUpdate = true; jmats.push(jm); } }
+  if(phys) [matR, matG, matB].forEach(m=>{ if(m) m.userData.maxPx = 4*renderer.getPixelRatio(); });
+  const gp = null;   // gluon packets are drawn inside the Y-line shader (buildYFlux)
+  const yfl = buildYFlux(meta, QCOL, g, JIT); if(matGluon) matGluon.visible = false;   // the glowing edges / Y replace the 1 px lines   // Y flux + gluon packets, in every mode
+  const stars = phys ? buildQuarkStars(meta, QCOL, g, 0.06*fmScale, renderer.getPixelRatio()*6, nucleonR) : null;
+
 
   const light = new THREE.PointLight(PL.point, 2.0, scale*9);
   g.add(light);
@@ -3425,7 +3763,7 @@ function buildNucleusGroup(Z, N, mode, density, real){
   g.add(rim);
 
   return { group:g, nucRadius, nucleonR, fmScale, lenScale:fmScale*LOOSE, A, meta, real:phys,
-    quarkMats: [matR, matG, matB, gR, gG, gB, cR, cG, cB, hR, hG, hB].filter(Boolean), gluonMat: matGluon, bodyMats };
+    quarkMats: [matR, matG, matB, gR, gG, gB, cR, cG, cB, hR, hG, hB, ...jmats, ...extra].filter(Boolean), gluonMat: matGluon, gp, stars, yfl, bodyMats };
 }
 
 /* =====================================================================
@@ -3557,9 +3895,13 @@ function fisAdd(c, o){
   o.x+=a.x*sp+rx*kr-c[0]; o.y+=a.y*sp+ry*kr-c[1]; o.z+=a.z*sp+rz*kr-c[2];
 }
 let zitTarget = 0, zitCur = 0;     // Zitterbewegung strength, driven by the Jitter slider (setJit); eased so it never pops
+const NO_SHIMMER = Object.freeze({ value:0 });
 function jitterPatch(mat){
   mat.onBeforeCompile = sh=>{
     Object.assign(sh.uniforms, JIT);
+    sh.uniforms.uMaxPx = { value: mat.userData.maxPx || 4096 };
+    sh.vertexShader = 'uniform float uMaxPx;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n gl_PointSize = min(gl_PointSize, uMaxPx);');
+    if(mat.userData.rigid) sh.uniforms.uJit = NO_SHIMMER;   // structure (flux Y, quark vertices) must not split apart
     sh.vertexShader = 'uniform float uJit;\nuniform float uTime;\nuniform float uDyn;\nuniform float uAmp;\nuniform float uZit;\nuniform float uZAmp;\nattribute vec3 aC;\nattribute vec3 aQ;\nattribute float aH;\nattribute float aT;\nuniform float uExQ;\nuniform float uExM;\nuniform float uExO;\nuniform float uExR;\nuniform vec3 uExD;\nuniform float uExDR;\nuniform vec3 uExI;\nuniform vec3 uExP;\nuniform float uExEps;\nuniform float uFisOn;\nuniform float uFisSplit;\nuniform float uFisEps;\nuniform vec3 uFisAxis;\nuniform vec4 uFisShape;\nuniform vec4 uFisBall;\nuniform vec4 uFisHeavy;\nuniform vec4 uFisLight;\nuniform vec3 uFisGone['+FIS_MAXN+'];\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       float _ph = dot(position, vec3(12.9898,78.233,37.719));
@@ -3616,16 +3958,28 @@ function jitterPatch(mat){
 }
 const _off = {x:0,y:0,z:0};
 /* CPU twin of a quark's motion in jitterPatch (nucleon vibration + orbit about the tilted axis + radius pulse), so the dive can lock onto one quark */
+/* CPU twin of the quark-specific Zitterbewegung in the vertex shader (the fast heavy tremble), so lines and packets stay on the vertices */
+function zitQ(h, dx, dy, dz, o){
+  const zt = JIT.uZit.value; if(!(zt > 0) || dx*dx + dy*dy + dz*dz < 1e-24) return o;
+  let ax = Math.sin(h*7.1), ay = Math.cos(h*3.7), az = Math.sin(h*11.3)+1.6; const L = Math.hypot(ax, ay, az); ax/=L; ay/=L; az/=L;
+  const rx = Math.abs(ay) < 0.9 ? 0 : 1, ry = Math.abs(ay) < 0.9 ? 1 : 0;
+  let e1x = ay*0 - az*ry, e1y = az*rx - ax*0, e1z = ax*ry - ay*rx; const M = Math.hypot(e1x, e1y, e1z); e1x/=M; e1y/=M; e1z/=M;
+  const e2x = ay*e1z - az*e1y, e2y = az*e1x - ax*e1z, e2z = ax*e1y - ay*e1x;
+  const t = JIT.uTime.value, dl = Math.max(Math.hypot(dx, dy, dz), 1e-6), w2 = t*49 + (dx/dl*12.9898 + dy/dl*78.233 + dz/dl*37.719), k = zt*JIT.uZAmp.value*(0.75 + 0.25*Math.cos(t*3.1 + h)), cw = Math.cos(w2)*k, sw = Math.sin(w2)*k;
+  o.x += cw*e1x + sw*e2x; o.y += cw*e1y + sw*e2y; o.z += cw*e1z + sw*e2z; return o;
+}
+const _yz = {x:0,y:0,z:0};
 function quarkPos(m, k, o){
   const t = JIT.uTime.value, dyn = JIT.uDyn.value, h = m.h, c = m.center, q = m.q[k];
   nucOffset(c, h, t, JIT.uAmp.value, dyn, o); excAdd(c, o);
   let dx = q[0]-c[0], dy = q[1]-c[1], dz = q[2]-c[2];
-  if(dyn > 0.001){
+  if(dyn > 0.001 && !m.stat){
     let ax = Math.sin(h*7.1), ay = Math.cos(h*3.7), az = Math.sin(h*11.3)+1.6; const L = Math.hypot(ax, ay, az); ax/=L; ay/=L; az/=L;
     const fr = (h*13) - Math.floor(h*13), a = t*(2.4 + fr*1.8)*(0.25 + 1.25*dyn), cs = Math.cos(a), sn = Math.sin(a), dt = ax*dx + ay*dy + az*dz;
     let rx = dx*cs + (ay*dz - az*dy)*sn + ax*dt*(1-cs), ry = dy*cs + (az*dx - ax*dz)*sn + ay*dt*(1-cs), rz = dz*cs + (ax*dy - ay*dx)*sn + az*dt*(1-cs);
     const pu = 1 + 0.22*Math.sin(t*4 + h*5); dx = rx*pu; dy = ry*pu; dz = rz*pu;
   }
+  if(!m.stat) zitQ(h, q[0]-c[0], q[1]-c[1], q[2]-c[2], o);   // the heavy quark tremble, same as the shader (static True-mode points have none)
   o.x += c[0] + dx; o.y += c[1] + dy; o.z += c[2] + dz; return o;
 }
 /* CPU twin of the NUCLEAR LAB EXCITATION block in jitterPatch(): rings, halo, pions and the focus marker stay on their nucleons */
@@ -3638,6 +3992,8 @@ function excAdd(c, o){
   const t = EXC_T.get(c); if(t === 1){ o.x += D.x; o.y += D.y; o.z += D.z; } else if(t === 0){ const k = JIT.uExDR.value; o.x -= D.x*k; o.y -= D.y*k; o.z -= D.z*k; }
   if(Math.hypot(c[0] - I.x, c[1] - I.y, c[2] - I.z) < JIT.uExEps.value){ o.x += P.x; o.y += P.y; o.z += P.z; }
 }
+/* Evaluate a CPU position twin without Zitterbewegung: what the camera follows. */
+function steady(fn){ const z = JIT.uZit.value; JIT.uZit.value = 0; fn(); JIT.uZit.value = z; }
 function nucOffset(c, h, t, amp, dyn, o){          // CPU twin of the nucleon-motion GLSL above
   const b = 0.05*Math.sin(t*1.4);
   o.x = (Math.sin(t*1.1+h*6.2832)*amp + c[0]*b)*dyn;
@@ -4344,7 +4700,7 @@ function rebuild(opts){
     focusedIdx = -1; hideFocusPanel(); focusZoomed = false;
   }
   JIT.uAmp.value = current.nucleonR*0.7;
-  JIT.uZAmp.value = current.nucleonR*0.22;
+  JIT.uZAmp.value = current.nucleonR*(current.real ? 0.66 : 0.22);   // True mode: visible tremble of the whole flux Y
   setJit(+jitEl.value);          // shimmer amplitude scales with nucleon size, so refresh it for every new nucleus
   syncZoomUI();
   updateHud();
@@ -4367,7 +4723,7 @@ function updateFocusMarker(){
   const m = focusedIdx>=0 ? current.meta[focusedIdx] : null;
   if(!m){ mk.visible = false; return; }
   const t = JIT.uTime.value;
-  nucOffset(m.center, m.h, t, JIT.uAmp.value, JIT.uDyn.value, _off);   // ride along with the nucleon's vibration
+  steady(()=>nucOffset(m.center, m.h, t, JIT.uAmp.value, JIT.uDyn.value, _off));   // ride the slow vibration, not the tremble
   mk.position.set(m.center[0]+_off.x, m.center[1]+_off.y, m.center[2]+_off.z);
   const s = current.nucleonR*(4.2 + 0.5*Math.sin(t*5));
   mk.scale.set(s, s, 1); mk.visible = true;
@@ -4396,8 +4752,18 @@ function buildPions(){
   const lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   pts.frustumCulled=false; lines.frustumCulled=false;      // positions are rewritten every frame; the initial bounds are meaningless
   current.group.add(lines); current.group.add(pts);
+  let cl = null;
+  if(current.real){   // True mode: each virtual pion is a dense 3-D wave packet (a cloud of ~220 points), not one glowing dot
+    pts.material.size = current.nucleonR*0.35;
+    const PM = 220, NP = P*PM, cpos = new Float32Array(NP*3), ccol = new Float32Array(NP*3), sd = new Float32Array(NP*4), cg = new THREE.BufferGeometry();
+    const gs = ()=>{ let u = 0; while(u < 1e-9) u = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307179586*Math.random()); };
+    for(let i=0;i<NP;i++){ sd[i*4] = gs(); sd[i*4+1] = gs(); sd[i*4+2] = gs(); sd[i*4+3] = Math.random()*6.2832; }
+    cg.setAttribute('position',new THREE.BufferAttribute(cpos,3)); cg.setAttribute('color',new THREE.BufferAttribute(ccol,3));
+    const cp = new THREE.Points(cg,new THREE.PointsMaterial({size:current.nucleonR*0.085,map:GLOW_TEX,vertexColors:true,transparent:true,depthWrite:false,sizeAttenuation:true,blending:THREE.AdditiveBlending}));
+    cp.frustumCulled = false; current.group.add(cp); cl = {PM,cpos,ccol,sd,cg};
+  }
   const st=[]; for(let k=0;k<P;k++){ const s={}; spawnPion(s,pairs,m,true); st.push(s); }
-  current.pions={st,pairs,pos,col,lpos,lcol,pg,lg};
+  current.pions={st,pairs,pos,col,lpos,lcol,pg,lg,cl};
 }
 function spawnPion(s,pairs,m,initial){
   const p=pairs[Math.floor(Math.random()*pairs.length)], flip=Math.random()<0.5;
@@ -4423,8 +4789,22 @@ function updatePions(dt){
     pn.pos[k*3]=x; pn.pos[k*3+1]=y; pn.pos[k*3+2]=z;
     pn.lpos[k*6]=ax; pn.lpos[k*6+1]=ay; pn.lpos[k*6+2]=az; pn.lpos[k*6+3]=x; pn.lpos[k*6+4]=y; pn.lpos[k*6+5]=z;
     for(let q=0;q<3;q++){ pn.col[k*3+q]=s.c[q]*I; pn.lcol[k*6+q]=s.c[q]*I*0.12; pn.lcol[k*6+3+q]=s.c[q]*I*0.6; }
+    if(pn.cl){   // wave packet: Gaussian along the path, pinched at the nucleons, ballooning between them; fronts travel with the pion
+      const cl=pn.cl, bx=B.center[0]+_o2.x, by=B.center[1]+_o2.y, bz=B.center[2]+_o2.z;
+      let dx=bx-ax, dy=by-ay, dz=bz-az; const len=Math.max(1e-9,Math.hypot(dx,dy,dz)); dx/=len; dy/=len; dz/=len;
+      let e1x=dy*0-dz*1, e1y=dz*0-dx*0, e1z=dx*1-dy*0; if(Math.abs(dy)>0.9){ e1x=dy*0-dz*0; e1y=dz*1-dx*0; e1z=dx*0-dy*1; }
+      const e1l=Math.hypot(e1x,e1y,e1z)||1; e1x/=e1l; e1y/=e1l; e1z/=e1l;
+      const e2x=dy*e1z-dz*e1y, e2y=dz*e1x-dx*e1z, e2z=dx*e1y-dy*e1x;
+      for(let j=0;j<cl.PM;j++){
+        const o=(k*cl.PM+j)*4, al=u+cl.sd[o]*0.16, ac=Math.max(0,Math.min(1,al)), env=0.38+0.62*Math.sin(Math.PI*ac);
+        const sg=len*0.15*env, g1=cl.sd[o+1]*sg, g2=cl.sd[o+2]*sg, p3=(k*cl.PM+j)*3;
+        cl.cpos[p3]=ax+dx*len*al+e1x*g1+e2x*g2; cl.cpos[p3+1]=ay+dy*len*al+e1y*g1+e2y*g2; cl.cpos[p3+2]=az+dz*len*al+e1z*g1+e2z*g2;
+        const fr=0.5+0.5*Math.cos(al*17.0-t*9.0+cl.sd[o+3]*0.35), w=I*(0.25+0.75*fr)*Math.exp(-0.5*cl.sd[o]*cl.sd[o]*0.25)*(al<-0.05||al>1.05?0.25:1)*0.42;
+        cl.ccol[p3]=s.c[0]*w; cl.ccol[p3+1]=s.c[1]*w; cl.ccol[p3+2]=s.c[2]*w;
+      }
+    }
   }
-  ['position','color'].forEach(a=>{ pn.pg.attributes[a].needsUpdate=true; pn.lg.attributes[a].needsUpdate=true; });
+  ['position','color'].forEach(a=>{ pn.pg.attributes[a].needsUpdate=true; pn.lg.attributes[a].needsUpdate=true; if(pn.cl) pn.cl.cg.attributes[a].needsUpdate=true; });
 }
 
 /* True mode distance cue: a ruler in real femtometres at the nucleus' depth, and how far the camera is from its centre. */
@@ -4482,6 +4862,7 @@ renderLoop.push(dt=>{
   JIT.uTime.value += dt;
   zitCur += (zitTarget-zitCur)*(1-Math.exp(-dt*5)); JIT.uZit.value = zitCur<0.002 ? 0 : zitCur;
   if(current && current.pions) updatePions(dt);
+  if(current && current.gp) updateGluonPulses(current, JIT.uTime.value, JIT.uAmp.value, JIT.uDyn.value, JIT.uFisSplit.value > 0.15);
   if(current) updateFocusMarker();
   // tapped nucleon: glide it to the centre of the view (and keep it there while the nucleus turns) so its three quarks fill the screen
   { let tx = 0, ty = 0, tz = 0;
@@ -4498,7 +4879,7 @@ renderLoop.push(dt=>{
       }
       if(want < 0.01 && !deepActive) QDIVE.t = null;
       QDIVE.k += (want - QDIVE.k)*(1 - Math.exp(-dt*6));
-      if(QDIVE.t && QDIVE.k > 0.001){ const [m, k] = QDIVE.t; _qo.x = _qo.y = _qo.z = 0; quarkPos(m, k, _qo); _fv.set(_qo.x, _qo.y, _qo.z).applyQuaternion(mainGroup.quaternion);
+      if(QDIVE.t && QDIVE.k > 0.001){ const [m, k] = QDIVE.t; _qo.x = _qo.y = _qo.z = 0; steady(()=>quarkPos(m, k, _qo)); _fv.set(_qo.x, _qo.y, _qo.z).applyQuaternion(mainGroup.quaternion);
         const kk = Math.min(1, QDIVE.k*2.2), e = kk*kk*(3 - 2*kk);   /* fully centred well before the quark grows large */ tx += (-_fv.x - tx)*e; ty += (-_fv.y - ty)*e; tz += (-_fv.z - tz)*e; }
     }
     const k = QDIVE.k > 0.04 ? 1 : 1 - Math.exp(-dt*5); mainGroup.position.x   /* a locked quark is followed exactly (its weight already eases in), so it never drifts off centre */ += (tx - mainGroup.position.x)*k; mainGroup.position.y += (ty - mainGroup.position.y)*k; mainGroup.position.z += (tz - mainGroup.position.z)*k; }
@@ -4510,13 +4891,15 @@ renderLoop.push(dt=>{
     const _pul = 0.8 + 0.2*Math.sin(JIT.uTime.value*3.2), _hyp = document.documentElement.classList.contains('hyper') && !document.documentElement.classList.contains('ir');
     current.quarkMats.forEach(m=>{ if(!m) return; const u = m.userData;
       if(u.qGlow && u.hyp !== _hyp){ u.hyp = _hyp; m.blending = _hyp ? THREE.NormalBlending : THREE.AdditiveBlending; m.needsUpdate = true; }   // on white paper a colour wash, not light
-      m.opacity = u.qCore ? reveal*(1 - 0.95*QDIVE.big) : u.qGlow ? (_hyAll ? 0 : reveal*(0.28 + 0.5*qColK)*_pul) : u.qHeart ? (_hyAll ? 0 : reveal*(0.55 + 0.45*qColK)) : reveal*0.45;   // the corona breathes; on white paper only the beads are drawn
+      m.opacity = u.qCore ? reveal*(1 - 0.95*QDIVE.big) : u.qGlow ? (_hyAll ? 0 : reveal*(0.28 + 0.5*qColK)*_pul) : u.qHeart ? (_hyAll ? 0 : reveal*(0.55 + 0.45*qColK)) : reveal*(current.real ? (u.flux ? (1 - 0.6*QDIVE.big)*(_hyAll ? 0.3 : 1) : 0.95*(current.stars ? 1 - QDIVE.big : 1)) : 0.45);   // the corona breathes; on white paper only the beads are drawn
       if(u.qC) m.color.copy(u.qN).lerp(u.qC, qColK); });
+    if(current.stars) updateQuarkStars(current.stars, reveal, _hyAll ? (document.documentElement.classList.contains('ir') ? 2 : 1) : 0);
+    if(current.yfl) updateYFlux(current.yfl, reveal*(current.stars ? current.stars.fade : 1)*(1 - 0.75*QDIVE.big), _hyAll ? (document.documentElement.classList.contains('ir') ? 2 : 1) : 0, current.real ? 1 : qColK, JIT.uFisSplit.value > 0.15);
     if(current.gluonMat) current.gluonMat.opacity = reveal*(0.35+0.2*Math.sin(JIT.uTime.value*7));   // flux tubes pulse
     // zoomed onto a tapped nucleon: the whole-nucleus glow and the nucleon clouds step back so the three colour charges read clearly
     focusK += ((focusZoomed && focusedIdx >= 0 ? 1 : 0) - focusK)*(1 - Math.exp(-dt*4));
     { const hk = 1 - 0.92*Math.max(focusK, reveal); for(const o of current.group.children) if(o.userData && o.userData.nucHalo) o.material.opacity = o.userData.op0*hk; }   // deep inside the nucleus its glow no longer floods the view white
-    current.bodyMats.forEach(m=>{ if(m) m.opacity = (state.mode==='volumetric'?0.85:0.55) * (1 - 0.7*reveal) * (1 - 0.6*focusK); });
+    current.bodyMats.forEach(m=>{ if(m) m.opacity = (state.mode==='volumetric'?0.85:0.55) * (1 - 0.7*reveal) * (1 - 0.6*focusK) * (current.stars ? 1 - QDIVE.big : 1); });
     legendEl.classList.toggle('q', reveal>0.08);
     legendEl.classList.toggle('show', reveal>0.08 || !!current.pions);   // never show an empty box (lone proton, quarks not yet resolved)
   }
@@ -5239,6 +5622,14 @@ let deepActive = false, deepL = 0, diveAnim = null, intro = null, exitAcc = 0, l
 const qdiveEl = document.getElementById('qdive'); let _qdOn = false;
 const _qcssRGB = k=>{ const v = getComputedStyle(document.documentElement).getPropertyValue(k).trim().replace('#',''); const n = parseInt(v.length === 3 ? v.split('').map(c=>c+c).join('') : v, 16); return isNaN(n) ? [255,255,255] : [(n>>16)&255, (n>>8)&255, n&255]; };
 function qdiveDraw(L){
+  if(current && current.stars){
+    const L1 = L0now();
+    current.stars.fade = L < L1 ? 1 - sstepD(L1 - 0.1, L1 - 0.95, L) : 1;   // hands over to the vacuum, as the old glow did
+    const d = Math.max(1e-12, deepActive ? LToZ(deepL) : camera.position.z), diag = Math.hypot(canvas.clientWidth, canvas.clientHeight);
+    QDIVE.big = QDIVE.k*sstepD(0.03*diag, 0.3*diag, 0.06*current.fmScale*canvas.clientHeight*camera.projectionMatrix.elements[5]/(2*d));
+    if(_qdOn){ _qdOn = false; qdiveEl.style.visibility = 'hidden'; qdiveEl.style.opacity = 0; }
+    return;
+  }
   if(!current || !QDIVE.t || QDIVE.k < 0.01 || document.documentElement.classList.contains('hyper')){ QDIVE.big = 0; if(_qdOn){ _qdOn = false; qdiveEl.style.visibility = 'hidden'; qdiveEl.style.opacity = 0; } return; }
   const [m, k] = QDIVE.t, rect = canvas.getBoundingClientRect(), Hc = rect.height || 1, diag = Math.hypot(rect.width, rect.height);
   const dist = Math.max(1e-12, deepActive ? LToZ(deepL) : camera.position.z);
@@ -9841,6 +10232,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "- TOOLS panel, Scale: Dive to Planck flies from the atom through the nucleus and quarks down to the Planck length (about 1.6×10⁻³⁵ m) with a live scale readout; 3D vacuum switches the vacuum view between a 2D picture and a 3D flight. View (Cloud & zoom): Quality (AUTO, ECO, LOW, MED, HIGH, ULTRA), cloud density, jitter, brightness with a centre glare limiter, zoom, FIT and RESET. Reset view re-centres the model.",
     "- Nucleus Explorer: the selected element's real nucleus as a live 3D cluster of its actual protons and neutrons. Radius: measured rms charge radii where they exist (many hundreds of nuclei), otherwise r₀·A^(1/3) with r₀ = 1.2 fm. Shape: spherical for closed-shell nuclei, prolate for mid-shell rare earths and actinides, pear-shaped near ²²⁴Ra, from β₂ and β₃ values; isotopes without data are drawn round, which means no data, not a claim. Binding energy: measured values for the lightest nuclei, the Bethe–Weizsäcker formula otherwise (unreliable below A ≈ 20). Magic numbers 2, 8, 20, 28, 50, 82, 126. Zoom in through nucleons to up and down quarks (u +⅔e, d −⅓e) with gluon flux, and on down to the Planck length.",
     "- Nucleus Explorer: tapping (clicking) a proton or neutron glides it to the centre and zooms onto it, so its three valence quarks show as solid beads in their colour charge (red, green, blue; anti-red cyan, anti-green magenta, anti-blue yellow in Antimatter), joined by gluon flux lines; the focus card lists the flavours (proton uud, neutron udd) coloured the same way. By default quarks are only coloured while a nucleon is tapped (elsewhere, and while zooming or diving to the Planck length, they are neutral white beads); the Tools → Scene toggle 'Quark colours' (btn-qcol) shows colour charge everywhere, including all the way down the dive. The colours stay visible in every mode, including Hyper realistic. Tap the nucleon again, tap empty space, press ✕ or Escape to zoom back out. Colour charge is a quantum label, not a real colour, and the three colours always add to colour-neutral.",
+    "- Gluons in the nucleon view (the in-app drawing of how the three quarks stay together): between the three quarks of every proton and neutron small glowing packets run back and forth along glowing flux lines. Each packet is a gluon being exchanged: it leaves in one quark's colour and arrives in the next quark's colour, because a gluon carries a colour and an anticolour and so recolours the quarks it passes between (the constant colour exchange is the strong force, and it is what binds the three into a colour-neutral nucleon). In the standard view the lines are the triangle's edges, quark to quark, with the packets running along them. In True mode the flux is the Y-shaped one: three arms from the quarks meeting at a junction (the Fermat point), the shape lattice QCD finds for three static quarks (Takahashi et al., PRL 86, 18, 2001), and the packets run along those arms. In Hyper realistic the lines are hairlines printed as dark ink and the packets dark beads; in IR they glow hot. Lines and packets are always attached to the quarks, however hard the quarks tremble (Zitterbewegung from the Jitter slider). It is shown once you zoom in far enough, or tap a nucleon, to resolve the quarks. Honest limits: gluons are not little balls travelling along lines; this is an illustration of colour exchange, and the packet speed and number are not measured, while the Y geometry is the lattice-QCD one.",
     "- Nucleus Explorer toolbar: Holo mode, Volumetric mode, Hyper realistic, IR mode, Antimatter, True mode (one physical scale for every nucleus, 1 fm fixed), Radioactive mode, EM field, Dive to Planck, 3D vacuum, Cloud & zoom (density, jitter, a dynamics slider, zoom, FIT, RESET). Tapping a nucleon opens a focus panel; Esc clears it.",
     "- Honest limits: clouds are |ψ|² samples of a model; N-D, the Planck-scale views, quark and gluon motion and the artistic render styles are illustrations, not measurements. Ground-state configurations follow the Madelung rule with the known exceptions; the heaviest elements are predictions. Say so when it matters.",
     "- The app runs fully in the browser; settings stay in this browser's storage. Performance adapts to the device (the Quality control).",
