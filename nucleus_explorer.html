@@ -3777,6 +3777,19 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+/* DARK BLOCKS FIX. The canvas is transparent (alpha:true) and the page shows through it. three.js blends every glow with SRC_ALPHA, so each
+   additive sprite / point also ADDS ITS ALPHA to the canvas, while the colour that goes with it is tone-mapped and sRGB-encoded (always less than
+   that alpha). Where many glows or solid quark beads overlap, the canvas ends up with a lot of alpha and little colour: the browser composites it as
+   black over the page, which shows up as dark, pixel-edged rectangles and polygons around the glow (square point sprites, True mode) and around the
+   quark triangle (Ember). Colour is blended exactly as before; alpha is simply left untouched (stays 0), so a glow is always pure added light.
+   Not used in Hyper realistic: it draws into its own buffers and flattens them itself. */
+(function(){
+  const gl = renderer.getContext(), bfs = gl.blendFuncSeparate.bind(gl), root = document.documentElement;
+  const keepAlpha = () => !root.classList.contains('hyper');
+  gl.blendFunc = function(s, d){ keepAlpha() ? bfs(s, d, gl.ZERO, gl.ONE) : bfs(s, d, s, d); };
+  gl.blendFuncSeparate = function(s, d, sa, da){ keepAlpha() ? bfs(s, d, gl.ZERO, gl.ONE) : bfs(s, d, sa, da); };
+  try{ let was = keepAlpha(); new MutationObserver(()=>{ const now = keepAlpha(); if(now !== was){ was = now; renderer.state.reset(); } }).observe(root, { attributes:true, attributeFilter:['class'] }); }catch(e){}   // three caches the blend state: drop it when Hyper turns on / off
+})();
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x050302, 0.02);
 const camera = new THREE.PerspectiveCamera(50,1,0.00002,300);
