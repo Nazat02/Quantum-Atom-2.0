@@ -2252,6 +2252,7 @@ window.qaNotation=(function(){
   <a class="brand" href="index.html" aria-label="Quantum Atom 2.0 home"><svg class="brand-mark" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs><linearGradient id="qaOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--cx3)"/><stop offset=".5" style="stop-color:var(--cx2)"/><stop offset="1" style="stop-color:var(--cx)"/></linearGradient><radialGradient id="qaCore" cx="38%" cy="34%" r="70%"><stop offset="0" style="stop-color:#fff"/><stop offset=".45" style="stop-color:var(--cx2)"/><stop offset="1" style="stop-color:var(--cx)"/></radialGradient></defs><g fill="none" stroke="url(#qaOrb)" stroke-width="10" stroke-linecap="round"><ellipse cx="100" cy="100" rx="88" ry="32"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="88" ry="32" transform="rotate(120 100 100)"/></g><circle cx="188" cy="100" r="12" style="fill:var(--cx3)"/><g transform="rotate(60 100 100)"><circle cx="12" cy="100" r="12" style="fill:var(--cx2)"/></g><g transform="rotate(120 100 100)"><circle cx="100" cy="68" r="12" style="fill:var(--cx)"/></g><circle cx="100" cy="100" r="24" fill="url(#qaCore)"/></svg>QUANTUM ATOM <span class="ver-pill" id="ver-pill">2.0</span></a>
   <div class="nav-right">
     <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-checked="true" aria-label="Glass theme"><span class="tt-label">Glass</span><span class="sw" aria-hidden="true"></span></button>
+    <button type="button" class="nav-link-btn qa-vr-nav" data-qa-vr aria-label="View in VR">VR</button>
     <a class="nav-home" href="index.html">HOME</a>
     <a class="nav-link-btn nav-cta" id="btn-nucleus" href="nucleus_explorer.html" aria-label="Nucleus Explorer"><span class="lbl">NUCLEUS EXPLORER</span><span class="lbl-s">NUCLEUS</span> <span class="arr">▸</span></a>
     <a class="nav-link-btn" href="https://nazat02.github.io/Quantum-Atom/index_dark.html" aria-label="Classic Edition"><span class="lbl">CLASSIC EDITION</span><span class="lbl-s">CLASSIC</span> <span class="arr">↗</span></a>
@@ -2446,6 +2447,7 @@ window.qaNotation=(function(){
     <button class="tbtn tg only4d on" id="btn-4d-blur" type="button"><svg class="ti" aria-hidden="true"><use href="#i-layers"/></svg><span class="tl">Motion blur</span><small class="td">Continuous: quarks to vacuum</small><span class="dot"></span></button>
     <button class="tbtn act only4d" id="btn-4d-speed" type="button"><svg class="ti" aria-hidden="true"><use href="#i-ff"/></svg><span class="tl">Time speed 1×</span><small class="td">Tap to cycle speed</small></button>
     <div class="tg-h">Scale</div>
+    <button class="tbtn act hero" id="btn-vr" type="button" data-qa-vr><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4.2a2 2 0 0 1-1.7-1l-.9-1.5a1.4 1.4 0 0 0-2.4 0L9.9 17a2 2 0 0 1-1.7 1H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="7.5" cy="12" r="1.8"/><circle cx="16.5" cy="12" r="1.8"/></svg><span class="tl">View in VR</span><small class="td">Headset or phone viewer</small></button>
     <button class="tbtn act hero" id="btn-dive" type="button"><svg class="ti" aria-hidden="true"><use href="#i-dive"/></svg><span class="tl" id="dive-label">Dive to Planck</span><small class="td">Fly to 1.6×10⁻³⁵ m</small></button>
     <button class="tbtn tg" id="btn-vac3d" type="button"><svg class="ti" aria-hidden="true"><use href="#i-layers"/></svg><span class="tl">3D vacuum</span><small class="td">2D view or 3D flight</small><span class="dot"></span></button><button class="tbtn tg on" id="btn-bbclock" type="button" aria-pressed="true"><svg class="ti" aria-hidden="true"><use href="#i-clock"/></svg><span class="tl">Big Bang clock</span><small class="td">Info card while you zoom</small><span class="dot"></span></button>
     <div class="tg-h">View</div>
@@ -2542,6 +2544,7 @@ window.qaNotation=(function(){
     <button class="dk" id="dock-el" type="button" aria-pressed="false"><svg class="ti" aria-hidden="true"><use href="#i-elements"/></svg><span class="dl">ELEMENTS</span></button>
     <button class="dk" id="dock-tools" type="button" aria-pressed="false"><svg class="ti" aria-hidden="true"><use href="#i-tools"/></svg><span class="dl">TOOLS</span><b class="badge" id="dock-badge"></b></button>
     <button class="dk" id="dock-reset" type="button"><svg class="ti" aria-hidden="true"><use href="#i-reset"/></svg><span class="dl">RESET VIEW</span></button>
+    <button class="dk" id="dock-vr" type="button" data-qa-vr><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4.2a2 2 0 0 1-1.7-1l-.9-1.5a1.4 1.4 0 0 0-2.4 0L9.9 17a2 2 0 0 1-1.7 1H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="7.5" cy="12" r="1.8"/><circle cx="16.5" cy="12" r="1.8"/></svg><span class="dl">VR</span></button>
   </div>
 </div>
 
@@ -2806,6 +2809,540 @@ if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mo
 </script>
 <div id="em-legend" role="status" aria-live="polite" style="display:none"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- QA-VR · keep this block identical in all three pages -->
+<style id="qa-vr-css">
+#qa-vr-dlg,#qa-vr-hud{--qv-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--qv-head:var(--display,var(--qv-font));--qv-r:13px;}
+html[data-theme="glass"] :is(#qa-vr-dlg,#qa-vr-hud){--qv-font:var(--sf,system-ui);--qv-head:var(--sf,system-ui);--qv-r:21px;}
+#qa-vr-dlg{box-sizing:border-box;width:min(544px,calc(100vw - 26px));max-height:calc(100dvh - 26px);margin:auto;padding:21px;border:1px solid var(--glass-border,rgba(255,255,255,.14));border-radius:21px;background:#111113;color:#f5f5f7;font:400 15px/1.5 var(--qv-font);letter-spacing:0;overflow:auto;box-shadow:0 34px 89px rgba(0,0,0,.6);}
+#qa-vr-dlg::backdrop{background:rgba(0,0,0,.66);}
+#qa-vr-dlg *{box-sizing:border-box;}
+#qa-vr-dlg .qv-top{display:flex;align-items:center;justify-content:space-between;gap:13px;margin:0 0 5px;}
+#qa-vr-dlg h2{margin:0;font:700 21px/1.3 var(--qv-head);letter-spacing:.04em;color:#fff;text-transform:uppercase;}
+#qa-vr-dlg p{margin:0;font-size:14px;line-height:1.5;color:rgba(245,245,247,.72);max-width:none;text-align:left;}
+#qa-vr-dlg .qv-x{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;border-radius:50%;background:none;color:rgba(245,245,247,.72);font-size:20px;line-height:1;cursor:pointer;}
+#qa-vr-dlg .qv-x:hover{background:rgba(255,255,255,.08);color:#fff;}
+#qa-vr-dlg .qv-opt{display:grid;grid-template-columns:34px 1fr;gap:3px 13px;width:100%;min-height:89px;margin-top:13px;padding:13px 21px 13px 13px;align-content:center;text-align:left;border:1px solid rgba(255,255,255,.14);border-radius:var(--qv-r);background:rgba(255,255,255,.05);color:#f5f5f7;font:inherit;cursor:pointer;}
+#qa-vr-dlg .qv-opt svg{grid-row:1/3;width:34px;height:34px;align-self:center;color:var(--cx2,#ff9a3a);}
+#qa-vr-dlg .qv-opt b{font:700 16px/1.4 var(--qv-head);letter-spacing:.04em;text-transform:uppercase;color:#fff;}
+html[data-theme="glass"] #qa-vr-dlg :is(h2,.qv-opt b){letter-spacing:0;text-transform:none;}
+#qa-vr-dlg .qv-opt.go{border-color:var(--cx2,#ff9a3a);background:linear-gradient(135deg,var(--cx-18,rgba(255,115,0,.18)),rgba(255,255,255,.04) 70%);}
+#qa-vr-dlg .qv-opt span{font-size:14px;line-height:1.45;color:rgba(245,245,247,.72);}
+#qa-vr-dlg .qv-opt:hover:not(:disabled){border-color:var(--cx2,#ff9a3a);background:rgba(255,255,255,.09);}
+#qa-vr-dlg .qv-opt:disabled{cursor:default;background:none;}
+#qa-vr-dlg .qv-opt:disabled b,#qa-vr-dlg .qv-opt:disabled svg{color:rgba(245,245,247,.6);}
+#qa-vr-dlg :focus-visible{outline:2px solid var(--cx2,#ff9a3a);outline-offset:2px;}
+#qa-vr-dlg details{margin-top:13px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px;}
+#qa-vr-dlg summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600;color:#fff;}
+#qa-vr-dlg dl{display:grid;grid-template-columns:auto 1fr;gap:8px 21px;margin:0;font-size:14px;}
+#qa-vr-dlg dt{color:rgba(245,245,247,.72);} #qa-vr-dlg dd{margin:0;color:#f5f5f7;}
+#qa-vr-dlg .qv-err{margin-top:13px;color:#ffb4a8;}
+#qa-vr-dlg .qv-err:empty{display:none;}
+#qa-vr-hud{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;color:#fff;font:600 14px/1.4 var(--qv-font);z-index:2147483647;}
+#qa-vr-hud .qv-bar{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:5px;border-radius:var(--qv-r);background:rgba(20,20,22,.94);border:1px solid rgba(255,255,255,.16);pointer-events:auto;white-space:nowrap;transition:opacity .25s;}
+#qa-vr-hud.quiet .qv-bar{opacity:0;pointer-events:none;}
+#qa-vr-hud button{min-width:44px;height:44px;padding:0 13px;border:0;border-radius:calc(var(--qv-r) - 5px);background:none;color:#fff;font:inherit;cursor:pointer;}
+#qa-vr-hud .qv-gap button{padding:0;font-size:20px;line-height:1;background:rgba(255,255,255,.1);color:#fff;}
+@media(hover:hover){#qa-vr-hud .qv-gap button:hover{background:rgba(255,255,255,.2);}}
+#qa-vr-hud .qv-gap button:active{background:rgba(255,255,255,.28);}
+#qa-vr-hud button:focus-visible{outline:2px solid var(--cx2,#ff9a3a);outline-offset:-2px;}
+#qa-vr-hud .qv-bar [data-x]{background:linear-gradient(135deg,var(--cx-btn,var(--cx,#ff7300)),var(--cx-btn,var(--cx,#ff7300)));}
+#qa-vr-hud .qv-gap{display:flex;align-items:center;gap:13px;margin-right:8px;color:rgba(255,255,255,.78);}
+#qa-vr-hud .qv-turn{padding:0 8px 0 13px;color:rgba(255,255,255,.86);font-weight:500;}
+#qa-vr-hud .qv-turn[hidden]{display:none;}
+#dock-vr .ti{width:24px;}
+.qa-vr-nav{cursor:pointer;}
+@media(max-width:1000px){html:root nav .nav-right .qa-vr-nav{display:none!important;}}
+@media(max-width:900px){html:root #dock .dk .dl{white-space:nowrap;letter-spacing:.06em;}}
+</style>
+<script id="qa-vr">
+/* QA-VR · virtual reality for every 3D scene in Quantum Atom.
+   ---------------------------------------------------------------------------------------------
+   Two ways in, one renderer path:
+     · headset  WebXR immersive-vr (standalone and PC headsets), with controllers, hands or gaze
+     · stereo   the screen split left / right for a phone in a Cardboard-style viewer (or a preview on a computer)
+   The scene is never touched. The page keeps running its own loop with its own camera; when it calls renderer.render()
+   the picture is drawn once per eye instead. Scene units differ wildly between modes (an atom, a nucleus, a quark), so
+   the viewer is scaled, not the scene: the page's camera distance always equals DIST metres. Zooming therefore grows
+   the object around you, and depth stays comfortable at every scale. Eye positions are converted to scene units and the
+   view matrix itself carries no scale, so billboards, fog and point sprites keep their correct size.
+     QAVR.register({ THREE, renderer, raw, camera, el, active, target, rotate, zoom, info, menu, step, pick, overlay })
+   Must load after three.js and before any renderer is created. */
+(function(){
+'use strict';
+if(window.QAVR) return;
+const DIST = 1.6, IPD = 0.063, LIFT = 0.17;                        // metres; LIFT raises the model above eye level so the panel below never covers it
+const S = {
+  title:'View in VR', lead:'Step inside the scene and look around it in real 3D.',
+  hs:'VR headset', hsOk:'Ready. Put the headset on, then press here.',
+  hsNo:'No headset found. Open this page in the headset’s own browser, or connect the headset to this computer.',
+  hsSec:'Headsets need a secure (https) address. Open the published page instead of a local file.',
+  ph:'Phone in a VR viewer', phSub:'Splits the screen for a Cardboard-style viewer. Turn your head to look around.',
+  pv:'Side-by-side preview', pvSub:'Shows the left-eye and right-eye pictures on this screen. No headset needed.',
+  how:'Controls', close:'Close', exit:'Exit VR', turn:'Turn sideways for VR', gap:'Lens gap', less:'Narrower lens gap', more:'Wider lens gap',
+  errStart:'The headset did not start VR. Check that it is awake and connected, then try again.',
+  errGone:'The scene is not ready yet. Wait for it to load, then try again.',
+  recentre:'Recentre', hide:'Hide', set:'Settings', back:'Back', undo:'Undo changes', of:'of', show:'Show controls', prev:'Previous', next:'Next', zin:'Zoom in', zout:'Zoom out', fit:'Fit'
+};
+const tr = k => { try{ if(window.QA_I18N && QA_I18N.en && window.qaT && QA_I18N.en('vr.'+k)) return qaT('vr.'+k); }catch(e){} return S[k]; };
+const $ = id => document.getElementById(id), clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const store = { get(k,d){ try{ const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k, v); }catch(e){} } };
+
+/* ---------- 1 · frames: inside a headset session the page's own requestAnimationFrame stops, so callbacks are fed from the session ---------- */
+const nRAF = window.requestAnimationFrame.bind(window), nCAF = window.cancelAnimationFrame.bind(window), queue = new Map();
+let seq = 1, xrPump = false, loose = false;                        // loose: a WebXR emulator or polyfill is running, which itself needs the page's requestAnimationFrame
+function arm(id, e){ e.nid = nRAF(t=>{ if(queue.delete(id)) e.cb(t); }); }
+window.requestAnimationFrame = function(cb){ const id = seq++, e = { cb, nid:0 }; queue.set(id, e); if(!xrPump) arm(id, e); return id; };
+window.cancelAnimationFrame = function(id){ const e = queue.get(id); if(!e) return; queue.delete(id); if(e.nid) nCAF(e.nid); };
+function pumpOn(){ xrPump = true; queue.forEach(e=>{ if(e.nid) nCAF(e.nid); e.nid = 0; }); }
+function pumpOff(){ if(!xrPump) return; xrPump = false; queue.forEach((e,id)=>arm(id, e)); }
+function flush(t){ const list = Array.from(queue.values()); queue.clear(); list.forEach(e=>{ try{ e.cb(t); }catch(err){ setTimeout(()=>{ throw err; }); } }); }
+
+/* ---------- 2 · point sprites: gl_PointSize is in pixels, computed by the page for ITS lens and canvas. A hidden uniform rescales it per eye.
+   The uniform defaults to 0 (= no change), so outside VR every picture is exactly as before. ---------- */
+const PS = 'qaVrPS'; let psK = 0;
+[window.WebGLRenderingContext, window.WebGL2RenderingContext].forEach(C=>{
+  if(!C) return; const P = C.prototype, src = P.shaderSource, use = P.useProgram;
+  P.shaderSource = function(sh, s){
+    if(s.indexOf('gl_PointSize') >= 0 && /void\s+main\s*\(\s*(void)?\s*\)/.test(s))
+      s = s.replace(/void\s+main\s*\(\s*(void)?\s*\)/, 'uniform float '+PS+';\nvoid qaVrMain()') + '\nvoid main(){ qaVrMain(); gl_PointSize *= 1.0 + '+PS+'; }\n';
+    return src.call(this, sh, s);
+  };
+  P.useProgram = function(p){
+    use.call(this, p); if(!p) return;
+    if(p._qaLoc === undefined){ if(!psK) return; p._qaLoc = this.getUniformLocation(p, PS); p._qaK = 0; }
+    if(p._qaLoc && p._qaK !== psK){ this.uniform1f(p._qaLoc, psK); p._qaK = psK; }
+  };
+});
+
+/* ---------- 3 · scenes ---------- */
+const list = []; let A = null, mode = null, starting = false;      // mode: null | 'xr' | 'stereo'
+const T = () => A.THREE;
+function register(o){
+  const r = o.renderer; o.raw = o.raw || r.render.bind(r); o.inner = r.render.bind(r); o.glc = r.getContext && r.getContext();
+  if(!o.glc) return;                                                // page fell back to its no-WebGL stub
+  const size0 = r.getDrawingBufferSize.bind(r); o.size0 = size0;
+  r.getDrawingBufferSize = v => { size0(v); if(mode && o === A && eyePx[0]) v.set(eyePx[0], eyePx[1]); return v; };   // line widths and post-processing buffers follow the eye, not the canvas
+  r.render = function(scene, cam){
+    if(!mode) return o.inner(scene, cam);
+    if(o !== A) return;                                             // hidden behind the VR view: don't spend the GPU on it
+    if(busy || r.getRenderTarget() !== null) return o.inner(scene, cam);
+    if(cam !== o.camera) return;
+    if(loose && !frame){ lastScene = scene; return; }                // emulator: the session draws it in its own frame
+    draw(scene, cam);
+  };
+  list.push(o); refreshButtons();
+}
+const pickActive = () => list.find(o=>o.active()) || null;
+function mute(r){ const f = r.render; r.render = function(s, c){ if(!mode) f.call(r, s, c); }; }     // decorative extra scenes: rest while VR is on
+
+/* ---------- 4 · one VR frame: both eyes ---------- */
+let busy = false, drew = false, eyePx = [0,0], lastScene = null, views = [], B = null, scale = 1, back = 1, M = null;
+function initMath(){
+  if(M) return; const t = T();
+  M = { a:new t.Matrix4(), b:new t.Matrix4(), v:new t.Vector3(), w:new t.Vector3(), q:new t.Quaternion(), one:new t.Vector3(1,1,1), col:new t.Color(), vp:new t.Vector4(), sc:new t.Vector4(),
+    cam:new t.PerspectiveCamera(), ui:new t.PerspectiveCamera(), s2:new t.Vector2() };
+  [M.cam, M.ui].forEach(c=>{ c.matrixAutoUpdate = false; });
+  B = { rot:new t.Quaternion(), pos:new t.Vector3() };
+}
+function setBase(cam){
+  const t = A.target ? A.target() : null; cam.updateMatrixWorld();
+  M.w.set(t ? t[0] : 0, t ? t[1] : 0, t ? t[2] : 0);
+  M.v.setFromMatrixPosition(cam.matrixWorld); B.rot.setFromRotationMatrix(M.a.extractRotation(cam.matrixWorld));
+  const lens = Math.tan(cam.fov*Math.PI/360)/Math.tan(25*Math.PI/180);          // telephoto scenes: walk up to them instead of keeping the narrow lens
+  B.pos.copy(M.v).sub(M.w).multiplyScalar(lens*(back = A.back ? A.back() : 1)).add(M.w);           // back: scenes the page crops on purpose start far enough away to be seen whole
+  scale = Math.max(1e-9, B.pos.distanceTo(M.w)/DIST);
+}
+function lens(cam, tan, near, far){                                             // tan: left, right, bottom, top (positive outwards)
+  const e = cam.projectionMatrix.elements, w = tan[0]+tan[1], h = tan[2]+tan[3];
+  e.fill(0); e[0] = 2/w; e[5] = 2/h; e[8] = (tan[1]-tan[0])/w; e[9] = (tan[3]-tan[2])/h; e[10] = -(far+near)/(far-near); e[11] = -1; e[14] = -2*far*near/(far-near);
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.near = near; cam.far = far;
+}
+function place(cam){ cam.matrix.decompose(cam.position, cam.quaternion, cam.scale); cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true); }
+function draw(scene, cam){
+  if(!views.length) return;
+  busy = true; drew = true; lastScene = scene;
+  const r = A.renderer, pr = r.getPixelRatio(), eps = 0.01/pr;
+  const auto = r.autoClear, al = r.getClearAlpha(), st = r.getScissorTest(); r.getClearColor(M.col); r.getViewport(M.vp); r.getScissor(M.sc);
+  const keep = M.col.clone();
+  try{
+    const own = A; setBase(cam); UI.update(); if(!mode || A !== own) return;
+    A.size0(M.s2); const bufH = M.s2.y || 1, near0 = cam.near, far0 = Math.max(cam.far, scale*20);
+    views.forEach(v=>{
+      eyePx = [v.w, v.h];
+      r.setViewport(v.x/pr+eps, v.y/pr+eps, v.w/pr+eps, v.h/pr+eps); r.setScissor(v.x/pr+eps, v.y/pr+eps, v.w/pr+eps, v.h/pr+eps); r.setScissorTest(true);
+      /* scene eye: head pose in metres × scale, on top of the page's camera */
+      M.cam.fov = cam.fov; M.cam.aspect = v.w/v.h; M.cam.layers.mask = cam.layers.mask;
+      M.cam.matrix.compose(M.v.copy(v.pos).setY(v.pos.y-LIFT).multiplyScalar(scale).applyQuaternion(B.rot).add(B.pos), M.q.copy(B.rot).multiply(v.rot), M.one); place(M.cam);
+      lens(M.cam, v.tan, Math.min(near0, 0.05*scale), far0);
+      psK = (v.h*M.cam.projectionMatrix.elements[5])/(bufH*cam.projectionMatrix.elements[5])*Math.pow(back, -0.5) - 1;
+      r.setRenderTarget(null); r.autoClear = true; r.setClearColor(UI.bg(), 1);
+      A.inner(scene, M.cam);
+      psK = 0;
+      /* controls: in plain metres, always in front */
+      M.ui.matrix.compose(v.pos, v.rot, M.one); place(M.ui); lens(M.ui, v.tan, 0.03, 60);
+      r.setRenderTarget(null); r.autoClear = false; r.clearDepth(); A.raw(UI.scene, M.ui);
+    });
+  } finally {
+    psK = 0; eyePx = [0,0]; r.setScissorTest(st); r.setViewport(M.vp); r.setScissor(M.sc); r.autoClear = auto; r.setClearColor(keep, al); busy = false;
+  }
+}
+
+/* ---------- 5 · in-VR controls: a floating panel, pointer rays, a gaze dot ---------- */
+const UI = (function(){
+  let ph = 560, pw = 1280, py = 0;                                    // the visible card inside the canvas: height, width, top
+  const PW = 1280, PH = 560, W = 1.06, H = W*PH/PW;
+  let scene, panel, ctx, tex, ov, ovTex, ovCv, dot, dotMat, lineMat, rays = [], btns = [], hover = null, sig = '', tSig = 0, bgCol = '#000', shown = true, dwell = 0, dwellOn = null, fired = false, press = 0, inkCol = '', asked = '';
+  let rc, pmat;
+  function build(){
+    if(scene) return; const t = T(); scene = new t.Scene();
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH; ctx = c.getContext('2d');
+    tex = new t.CanvasTexture(c); tex.minFilter = t.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 8;      // small, tilted text stays smooth
+    pmat = new t.MeshBasicMaterial({ map:tex, transparent:true, depthTest:false, depthWrite:false, toneMapped:false, fog:false });
+    panel = new t.Mesh(new t.PlaneGeometry(W, H), pmat); panel.renderOrder = 10; scene.add(panel);
+    /* the deep-dive vacuum is a separate 2-D canvas on the page; in VR it hangs behind the controls as a soft-edged window */
+    ov = new t.Mesh(new t.PlaneGeometry(1, 1), new t.ShaderMaterial({ uniforms:{ m:{value:null}, o:{value:0} }, transparent:true, depthTest:false, depthWrite:false,
+      vertexShader:'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader:'uniform sampler2D m; uniform float o; varying vec2 u; void main(){ vec4 c = texture2D(m,u); float r = length(u-0.5)*2.0; gl_FragColor = vec4(c.rgb, c.a*o*(1.0-smoothstep(0.62,1.0,r))); }' }));
+    ov.position.set(0, LIFT, -2); ov.renderOrder = 1; ov.visible = false; scene.add(ov);
+    const dg = new t.RingGeometry(0.0062, 0.0092, 32); dotMat = new t.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.95, depthTest:false, depthWrite:false, toneMapped:false });
+    lineMat = new t.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:.6, depthTest:false, toneMapped:false });
+    dot = new t.Mesh(dg, dotMat); dot.renderOrder = 30; dot.visible = false; scene.add(dot);
+    rc = new t.Raycaster();
+  }
+  function ray(i){
+    const t = T(); if(rays[i]) return rays[i];
+    const g = new t.BufferGeometry(); g.setAttribute('position', new t.BufferAttribute(new Float32Array([0,0,0, 0,0,-1]), 3));
+    const l = new t.Line(g, lineMat);
+    const d = new t.Mesh(dot.geometry, dotMat); l.renderOrder = 20; d.renderOrder = 30; l.frustumCulled = d.frustumCulled = false; scene.add(l, d); return rays[i] = { l, d };
+  }
+  function pose(){ const a = mode === 'stereo' ? 0.485 : 0.56, d = 1.12, s = mode === 'stereo' ? 0.74 : 1; panel.position.set(0, -Math.sin(a)*d, -Math.cos(a)*d); panel.rotation.set(-a, 0, 0); panel.scale.setScalar(s); }
+  const css = (n, d) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || d;
+  function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  /* the look comes from the page: Ember = squared, capitals, orange gradient; Glass = pills, sentence case, blue; antimatter = magenta in both */
+  let look = null;
+  function theme(){ const g = document.documentElement.getAttribute('data-theme') === 'glass', sys = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', cx = css('--cx', '#ff7300');
+    look = { glass:g, font:css(g ? '--sf' : '--display', sys)+','+sys, a:g ? css('--cx-btn', cx) : cx, b:g ? css('--cx-btn', cx) : shade(cx, .8), soft:css('--cx2', '#ff9944'), r:g ? 99 : 21, R:g ? 55 : 34, sp:g ? 0 : .06, up:!g }; }
+  function shade(h, k){ const m = /^#([0-9a-f]{6})$/i.exec(h); if(!m) return h; const n = parseInt(m[1], 16); return 'rgb('+[n>>16, n>>8&255, n&255].map(v=>Math.round(v*k)).join()+')'; }
+  const say = s => look.up ? String(s).toUpperCase() : String(s);
+  function face(size, weight, sp){ ctx.font = weight+' '+size+'px '+look.font; if('letterSpacing' in ctx) ctx.letterSpacing = (sp*size).toFixed(1)+'px'; }
+  function fitSize(s, size, weight, sp, max){ face(size, weight, sp); while(size > 18 && ctx.measureText(s).width > max) face(--size, weight, sp); return size; }
+  function text(s, x, y, size, weight, col, sp, al){ face(size, weight, sp||0); ctx.fillStyle = col; ctx.textAlign = al||'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x+(al ? 0 : (sp||0)*size/2), y); }
+  function icon(k, x, y, col){ const r = 15; ctx.lineWidth = 7; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.beginPath();
+    if(k === 'prev' || k === 'next'){ const d = k === 'prev' ? 1 : -1; ctx.moveTo(x+d*r*.5, y-r); ctx.lineTo(x-d*r*.5, y); ctx.lineTo(x+d*r*.5, y+r); }
+    else { ctx.moveTo(x-r, y); ctx.lineTo(x+r, y); if(k === 'plus'){ ctx.moveTo(x, y-r); ctx.lineTo(x, y+r); } } ctx.stroke(); }
+  /* ---- settings: each row drives the page's own control, so the page, its saved values and VR never disagree ---- */
+  let view = 'main', pageNo = 0, first = new Map(), sliding = null, slideV = null, slideT = 0;
+  const PER = 3, params = () => (A.params ? A.params() : []).filter(Boolean);
+  const keep = q => { if(!first.has(q.id)) first.set(q.id, { back:q.save(), v:q.val(), pick:q.pick }); };
+  function setRows(all){ const n = Math.ceil(all.length/PER); pageNo = clamp(pageNo, 0, n-1); return all.slice(pageNo*PER, pageNo*PER+PER); }
+  function undo(){ const l = Array.from(first.values()); [0, 1].forEach(k=>l.forEach(f=>{ if(!!f.pick === !!k) try{ f.back(); }catch(e){ console.warn('[VR]', e); } })); }        // sliders first: a preset such as Quality sets several of them itself
+  function slideTo(o, d, last){ if(!sliding) return; panel.updateMatrixWorld(); const t = T(), inv = new t.Matrix4().copy(panel.matrixWorld).invert(), a = o.clone().applyMatrix4(inv), b = o.clone().add(d).applyMatrix4(inv).sub(a); if(Math.abs(b.z) < 1e-6) return; const k = -a.z/b.z; if(k < 0) return;
+    slideV = clamp(((a.x+b.x*k)/W+.5)*PW - sliding.tx, 0, sliding.tw0)/sliding.tw0; const now = performance.now(); if(last || now-slideT > 120){ slideT = now; keep(sliding.q); sliding.q.frac(slideV); } }
+  function slideEnd(){ if(!sliding) return; if(slideV !== null) sliding.q.frac(slideV); sliding.q.done(); sliding = null; slideV = null; refresh(true); }
+  function rows(){
+    const m = (A.menu ? A.menu() : []).filter(r=>r.length), z = [];
+    z.push({ k:'zo', t:tr('zout'), ic:'minus', rep:1, wt:.62, run:()=>A.zoom(1.3) }); if(A.fit) z.push({ k:'fit', t:tr('fit'), wt:.62, run:A.fit }); z.push({ k:'zi', t:tr('zin'), ic:'plus', rep:1, wt:.62, run:()=>A.zoom(1/1.3) });
+    return m.concat([z.concat(params().length ? [{ k:'set', t:tr('set'), wt:1.15, run:()=>{ view = 'set'; pageNo = 0; first.clear(); } }] : [], mode === 'stereo' && !sensor ? [] : [{ k:'rec', t:tr('recentre'), wt:1.15, run:recentre }], [{ k:'hide', t:tr('hide'), wt:.75, run:toggle }, { k:'exit', t:tr('exit'), wt:.95, run:stop, warn:1, slow:1 }])]);
+  }
+  function button(o, size){
+    btns.push(o); const hot = hover === o.k && !o.dis, r = Math.min(o.h/2, look.r); rr(o.x, o.y, o.w, o.h, r);
+    if(o.on){ const g = ctx.createLinearGradient(o.x, o.y, o.x+o.w, o.y+o.h); g.addColorStop(0, look.a); g.addColorStop(1, look.b); ctx.fillStyle = g; } else ctx.fillStyle = hot ? 'rgba(255,255,255,.22)' : o.dis ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.09)';
+    ctx.fill(); rr(o.x+1, o.y+1, o.w-2, o.h-2, r-1); ctx.lineWidth = hot ? 5 : 2; ctx.strokeStyle = hot ? (o.on ? '#fff' : look.soft) : o.on ? look.soft : 'rgba(255,255,255,.14)'; ctx.stroke();
+    const col = o.dis ? 'rgba(255,255,255,.42)' : o.warn ? '#ffb4a8' : '#fff';
+    if(o.ic) icon(o.ic, o.x+o.w/2, o.y+o.h/2, col); else { text(o.s, o.x+o.w/2, o.y+o.h/2+1, size, look.glass ? 600 : 700, col, look.sp); o.size = size; o.tw = ctx.measureText(o.s).width; }
+  }
+  function paintSet(card, all, P, G){
+    const n = Math.ceil(all.length/PER), list = setRows(all), hh = 116, hy = 24, top = hy+hh+8, bh = 92; ph = top+(list.length+1)*(bh+G)-G+26; pw = PW; card(0, PW, ph);
+    const flip = d => () => { pageNo = (pageNo+d+n)%n; };
+    if(n > 1){ button({ k:'pp', t:tr('prev'), ic:'prev', x:P, y:hy, w:116, h:hh-8, run:flip(-1) }); button({ k:'pn', t:tr('next'), ic:'next', x:PW-P-116, y:hy, w:116, h:hh-8, run:flip(1) }); }
+    text(say(tr('set')), PW/2, hy+34, 46, 700, '#fff', look.sp); text((A.what ? A.what()+'  ·  ' : '')+(pageNo+1)+' '+tr('of')+' '+n, PW/2, hy+85, 28, 500, 'rgba(255,255,255,.78)');
+    list.forEach((q,i)=>{ const y = top+i*(bh+G), cy = y+bh/2, LW = 312, B = 92, VW = 214, lab = q.raw ? q.t : say(q.t), ls = fitSize(lab, 30, 700, look.sp, LW-8); text(lab, P, cy, ls, 700, '#fff', look.sp, 'left');
+      const x1 = P+LW, x2 = PW-P-VW-13-B, act = d => () => { keep(q); q.step(d); };
+      if(q.pick){ const x3 = PW-P-B; button({ k:'m'+i, ic:'prev', rep:1, x:x1, y, w:B, h:bh, run:act(-1) }); button({ k:'p'+i, ic:'next', rep:1, x:x3, y, w:B, h:bh, run:act(1) }); const v = q.val(); text(v, (x1+B+x3)/2, cy, fitSize(v, 32, 600, 0, x3-x1-B-34), 600, look.soft); return; }
+      button({ k:'m'+i, ic:'minus', rep:1, x:x1, y, w:B, h:bh, run:act(-1) }); button({ k:'p'+i, ic:'plus', rep:1, x:x2, y, w:B, h:bh, run:act(1) });
+      const tx = x1+B+34, tw0 = x2-34-tx, f = clamp(sliding && sliding.q.id === q.id && slideV !== null ? slideV : q.frac(), 0, 1), o = { k:'s'+i, q, tx, tw0, x:x1+B+8, y, w:x2-x1-B-16, h:bh }, hot = hover === o.k || (sliding && sliding.k === o.k); btns.push(o);
+      rr(tx, cy-7, tw0, 14, 7); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); if(f > .02){ rr(tx, cy-7, Math.max(14, tw0*f), 14, 7); ctx.fillStyle = look.a; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(tx+tw0*f, cy, hot ? 26 : 21, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = hot ? 8 : 6; ctx.strokeStyle = look.a; ctx.stroke();
+      const v = q.val(); o.size = Math.min(ls, fitSize(v, 32, 600, 0, VW-10)); text(v, PW-P-VW/2+4, cy, fitSize(v, 32, 600, 0, VW-10), 600, look.soft); });
+    const y = top+list.length*(bh+G), r = [{ k:'back', t:tr('back'), run:()=>{ view = 'main'; } }, { k:'undo', t:tr('undo'), wt:1.6, dis:!all.some(q=>first.get(q.id).v !== q.val()), run:undo }, { k:'hide', t:tr('hide'), run:toggle }, { k:'exit', t:tr('exit'), run:stop, warn:1, slow:1 }], u = (PW-2*P-G*3)/4.6; let x = P;
+    r.forEach(b=>{ b.s = say(b.t); b.w = u*(b.wt||1); button(Object.assign(b, { x, y, h:bh }), 32); x += b.w+G; });
+  }
+  function paint(info, rs){
+    theme(); if(look.font !== asked && document.fonts && document.fonts.load){ asked = look.font; ['700','600','500'].forEach(w=>document.fonts.load(w+' 32px '+look.font).then(f=>{ if(f.length) sig = ''; }).catch(()=>{})); }      // redraw once the page's own font has arrived
+    ctx.clearRect(0,0,PW,PH); btns = []; py = 0; const P = 34, G = 13;
+    const card = (x, w, h) => { rr(x+3, py+3, w-6, h-6, look.R); ctx.fillStyle = look.glass ? 'rgba(20,20,23,.95)' : 'rgba(12,12,13,.95)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.stroke(); };
+    if(!shown){ const w = 420, h = 118, s = say(tr('show')); py = PH-h; ph = h; pw = w; card((PW-w)/2, w, h); button({ k:'show', t:tr('show'), s, x:(PW-w)/2+13, y:py+13, w:w-26, h:h-26, run:toggle }, fitSize(s, 32, 700, look.sp, w-74)); tex.needsUpdate = true; return; }
+    if(view === 'set' && rs.set){ paintSet(card, rs.set, P, G); tex.needsUpdate = true; return; }
+    const hh = 116, hy = 24, top = hy+hh+8, bh = Math.min(92, (PH-top-26-G*(rs.length-1))/rs.length); ph = top+rs.length*(bh+G)-G+26; pw = PW; card(0, PW, ph);      // the card is as tall as its rows
+    if(A.step){ button({ k:'prev', t:tr('prev'), ic:'prev', rep:1, x:P, y:hy, w:116, h:hh-8, run:()=>A.step(-1) }); button({ k:'next', t:tr('next'), ic:'next', rep:1, x:PW-P-116, y:hy, w:116, h:hh-8, run:()=>A.step(1) }); }
+    const tw = PW-2*P-2*116-2*21, h1 = say(info[0]||''), h2 = info[1]||''; text(h1, PW/2, hy+34, fitSize(h1, 46, 700, look.sp, tw), 700, '#fff', look.sp); text(h2, PW/2, hy+85, fitSize(h2, 28, 500, 0, tw), 500, 'rgba(255,255,255,.78)');
+    rs.forEach((r,i)=>{ const sum = r.reduce((n,b)=>n+(b.wt||1), 0), u = (PW-2*P-G*(r.length-1))/sum; let x = P; r.forEach(b=>{ b.s = say(b.t); b.w = u*(b.wt||1); });
+      const size = Math.min(...r.map(b=>b.ic ? 32 : fitSize(b.s, 32, look.glass ? 600 : 700, look.sp, b.w-26)));      // one text size per row
+      r.forEach(b=>{ button(Object.assign(b, { x, y:top+i*(bh+G), h:bh }), size); x += b.w+G; }); });
+    tex.needsUpdate = true;
+  }
+  function refresh(force){
+    const now = performance.now(); if(!force && now-tSig < 200) return; tSig = now;
+    const rs = rows(), all = view === 'set' ? params() : []; if(view === 'set' && !all.length) view = 'main'; if(view === 'set') { rs.set = all; all.forEach(keep); } const info = A.info ? A.info() : ['',''], s = shown+view+pageNo+first.size+(sliding ? slideV : '')+(rs.set ? setRows(all).map(q=>q.t+q.val()+(q.pick ? '' : q.frac())).join() : '')+info.join('|')+hover+css('--cx','')+document.documentElement.className+document.documentElement.getAttribute('data-theme')+rs.map(r=>r.map(b=>b.t+(b.on?1:0)+(b.dis?1:0)).join()).join();
+    if(s !== sig){ sig = s; paint(info, rs); }
+    const h = document.documentElement.classList; let c = getComputedStyle(document.body).backgroundColor; if(!c || /rgba\(.*, ?0\)|transparent/.test(c)) c = '#000';
+    bgCol = h.contains('hyper') ? (h.contains('ir') ? '#000' : '#f4f4f4') : c;
+    const k = bgCol === '#f4f4f4' && look ? look.b : '#fff'; if(inkCol !== k){ inkCol = k; dotMat.color.set(k); lineMat.color.set(k); }          // the pointer must show on white paper too
+  }
+  /* ray in head-space metres -> { b:button|null, p:hit point, d:distance } or null when it misses the panel */
+  function hit(o, d){ panel.updateMatrixWorld(); rc.ray.origin.copy(o); rc.ray.direction.copy(d); const h = rc.intersectObject(panel)[0]; if(!h) return null;
+    const x = h.uv.x*PW, y = (1-h.uv.y)*PH; if(y < py || y > py+ph || Math.abs(x-PW/2) > pw/2) return null; return { p:h.point, d:h.distance, b:btns.find(q=>x>=q.x && x<=q.x+q.w && y>=q.y && y<=q.y+q.h && !q.dis) || null }; }
+  function setHover(k){ if(k === hover) return false; hover = k; refresh(true); return !!k; }
+  function click(b){ if(!b || b.q || performance.now()-press < 250) return; press = performance.now(); try{ b.run(); }catch(e){ console.warn('[VR]', e); } if(mode && scene) refresh(true); }
+  function toggle(){ shown = !shown; hover = null; refresh(true); }
+  return {
+    build, hit, click, toggle, setHover, get scene(){ return scene; }, bg:()=>bgCol, get shown(){ return shown; }, show(v){ if(shown !== v) toggle(); }, get buttons(){ return btns; },
+    reset(){ if(tex.encoding !== A.renderer.outputEncoding){ tex.encoding = A.renderer.outputEncoding; tex.needsUpdate = true; pmat.needsUpdate = true; } sig = ''; hover = null; shown = true; dwellOn = null; sliding = null; pageNo = 0; }, fresh(){ view = 'main'; first.clear(); },
+    slideStart(b, o, d){ if(!b || !b.q) return false; sliding = b; slideV = null; slideTo(o, d); return true; }, slide:slideTo, slideEnd, get sliding(){ return !!sliding; },
+    update(){
+      pose(); refresh();
+      const o = (A.overlay && !document.documentElement.classList.contains('hyper')) ? A.overlay() : null;
+      ov.visible = !!(o && o.opacity > 0.003 && o.canvas.width > 1);
+      if(ov.visible){ if(ovCv !== o.canvas){ if(ovTex) ovTex.dispose(); ovCv = o.canvas; ovTex = new (T().CanvasTexture)(o.canvas); ovTex.minFilter = T().LinearFilter; ovTex.generateMipmaps = false; ov.material.uniforms.m.value = ovTex; }
+        ovTex.needsUpdate = true; ov.material.uniforms.o.value = o.opacity; const a = o.canvas.width/o.canvas.height; ov.scale.set(Math.max(4.4, 4.4*a), Math.max(4.4, 4.4/a), 1); }
+      Input.frame();
+    },
+    rays(arr){                                                     // [{o,d,line}]
+      let any = null; arr.forEach((r,i)=>{ const v = ray(i), h = hit(r.o, r.d); r.hit = h; if(h && h.b) any = h.b.k;
+        v.l.visible = !!r.line; if(r.line){ const e = h ? h.d : 1.5, p = v.l.geometry.attributes.position; p.setXYZ(0, r.o.x, r.o.y, r.o.z); p.setXYZ(1, r.o.x+r.d.x*e, r.o.y+r.d.y*e, r.o.z+r.d.z*e); p.needsUpdate = true; }
+        v.d.visible = !!(h || r.gaze); const e = h ? h.d : DIST; v.d.position.set(r.o.x+r.d.x*e, r.o.y+r.d.y*e, r.o.z+r.d.z*e); if(h) v.d.quaternion.copy(panel.quaternion); else v.d.quaternion.copy(r.q); v.d.scale.setScalar(r.gaze ? 0.75 : 1); });
+      for(let i = arr.length; i < rays.length; i++) if(rays[i]) rays[i].l.visible = rays[i].d.visible = false;
+      return setHover(any);
+    },
+    /* no button on the viewer? Looking at a control for 1.4 s presses it; the dot swells while it counts. Arrows and zoom repeat, Exit takes longer, and after a press the next control waits until you look at it on purpose */
+    dwell(r, dt){ const b = r.hit && r.hit.b; if(!b || b.q){ dwellOn = null; dwell = 0; fired = false; return; }
+      if(dwellOn !== b.k){ dwellOn = b.k; dwell = fired ? -0.8 : 0; fired = false; } if(fired) return; dwell += dt; const need = b.slow ? 2.6 : 1.4; rays[0].d.scale.setScalar(0.75 + 1.6*clamp(dwell/need, 0, 1));
+      if(dwell > need){ if(b.rep) dwell = need-0.8; else { fired = true; dwell = 0; } setTimeout(()=>{ if(mode) click(b); }, 0); } }      // after this frame: Exit and mode changes must not pull the scene away mid-draw
+  };
+})();
+
+/* ---------- 6 · input ---------- */
+let head = null, sensor = false, mouse = null, frame = null, space = null, lastT = 0;
+const Input = {
+  grabs:new Map(), pads:new Map(), span:0,
+  frame(){
+    const now = performance.now(), dt = Math.min(0.1, (now-lastT)/1000); lastT = now; const t = T(), arr = [];
+    if(mode === 'stereo'){
+      if(!sensor && mouse){ const v = eyeAt(mouse[0], mouse[1]); if(v) arr.push(Object.assign(v, { line:false })); }
+      else if(sensor){ const q = head.q; arr.push({ o:head.p.clone(), d:new t.Vector3(0,0,-1).applyQuaternion(q), q, gaze:true }); }
+      UI.rays(arr); if(sensor && arr[0]) UI.dwell(arr[0], dt);
+      return;
+    }
+    if(!frame || !xr) return;
+    const src = Array.from(xr.inputSources);
+    src.forEach(s=>{ const p = s.targetRaySpace && frame.getPose(s.targetRaySpace, space); if(!p) return;
+      const q = new t.Quaternion().copy(p.transform.orientation), o = new t.Vector3().copy(p.transform.position), g = s.gripSpace && frame.getPose(s.gripSpace, space);
+      arr.push({ s, o, d:new t.Vector3(0,0,-1).applyQuaternion(q), q, line:s.targetRayMode === 'tracked-pointer', gaze:s.targetRayMode === 'gaze', hand:g ? new t.Vector3().copy(g.transform.position) : o }); });
+    const buzz = UI.rays(arr); if(buzz) arr.forEach(r=>{ if(r.hit && r.hit.b) pulse(r.s, .25, 12); });
+    Input.now = arr; if(Input.sl){ const r = arr.find(r=>r.s === Input.sl); if(r) UI.slide(r.o, r.d); }
+    /* one hand holding: turn the model. Both hands holding: pull apart / push together to scale it */
+    const held = arr.filter(r=>Input.grabs.has(r.s));
+    if(held.length >= 2){ const d = held[0].hand.distanceTo(held[1].hand); if(Input.span > 0.02 && d > 0.02) A.zoom(clamp(Math.pow(Input.span/d, 1.6), 0.8, 1.25)); Input.span = d; held.forEach(r=>{ const g = Input.grabs.get(r.s); g.p.copy(r.hand); g.moved = 1; }); }
+    else { Input.span = 0; held.forEach(r=>{ const g = Input.grabs.get(r.s), dx = r.hand.x-g.p.x, dy = r.hand.y-g.p.y; g.moved += Math.hypot(dx, dy); if(g.moved > 0.012) A.rotate(dx*6, -dy*6); g.p.copy(r.hand); }); }
+    src.forEach(s=>{ const g = s.gamepad; if(!g || !g.axes) return; const x = g.axes.length > 3 ? g.axes[2] : g.axes[0]||0, y = g.axes.length > 3 ? g.axes[3] : g.axes[1]||0, dz = v => Math.abs(v) < 0.18 ? 0 : v;
+      if(dz(x)) A.rotate(dz(x)*dt*2.2, 0); if(dz(y)) A.zoom(Math.exp(dz(y)*dt*1.5));
+      const old = Input.pads.get(s) || [], cur = g.buttons.map(b=>b.pressed), hit = i => cur[i] && !old[i]; Input.pads.set(s, cur);
+      if(s.handedness === 'left'){ if(hit(4)) UI.toggle(); if(hit(5)) recentre(); } else if(A.step){ if(hit(4)) A.step(1); if(hit(5)) A.step(-1); } });
+  },
+  start(e){ const s = e.inputSource, r = rayOf(e); if(!r) return; const h = UI.hit(r.o, r.d); if(h){ if(UI.slideStart(h.b, r.o, r.d)){ Input.sl = s; pulse(s, .4, 15); return; } if(h.b){ pulse(s, .6, 25); UI.click(h.b); } return; }
+    Input.grabs.set(s, { p:r.hand.clone(), moved:0, t:performance.now() }); },
+  end(e){ if(Input.sl === e.inputSource){ Input.sl = null; UI.slideEnd(); return; } const s = e.inputSource, g = Input.grabs.get(s); Input.grabs.delete(s); if(g && g.moved < 0.012 && performance.now()-g.t < 600){ const r = rayOf(e); if(r) tap(r); } }
+};
+function rayOf(e){ const t = T(), s = e.inputSource, p = e.frame.getPose(s.targetRaySpace, space); if(!p) return null; const q = new t.Quaternion().copy(p.transform.orientation), o = new t.Vector3().copy(p.transform.position), g = s.gripSpace && e.frame.getPose(s.gripSpace, space);
+  return { o, q, d:new t.Vector3(0,0,-1).applyQuaternion(q), hand:g ? new t.Vector3().copy(g.transform.position) : o }; }
+function pulse(s, k, ms){ try{ const h = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0]; if(h) h.pulse(k, ms); }catch(e){} }
+function tap(r){                                                   // pull the trigger on empty space: the scene may want it (a proton, say); otherwise it brings a hidden panel back
+  if(A.pick){ const t = T(), ray = new t.Ray(r.o.clone().setY(r.o.y-LIFT).multiplyScalar(scale).applyQuaternion(B.rot).add(B.pos), r.d.clone().applyQuaternion(B.rot)); if(A.pick(ray)) return; }
+  if(!UI.shown) UI.show(true);
+}
+
+/* ---------- 7 · headset session (WebXR) ---------- */
+let xr = null, layer = null, ref0 = null, needHome = true, xrOk = false, vpScale = 1, slow = 0;
+if(navigator.xr && navigator.xr.isSessionSupported){
+  const probe = () => navigator.xr.isSessionSupported('immersive-vr').then(v=>{ xrOk = v; if($('qa-vr-dlg') && $('qa-vr-dlg').open) syncDlg(); }).catch(()=>{});
+  probe(); if(navigator.xr.addEventListener) navigator.xr.addEventListener('devicechange', probe);
+}
+async function bindLayer(o){
+  const gl = o.glc; if(gl.makeXRCompatible) await gl.makeXRCompatible();
+  if(!xr) return; const l = new XRWebGLLayer(xr, gl, { antialias:true, alpha:false, depth:true, stencil:false, ignoreDepthValues:true });
+  try{ if(l.fixedFoveation !== undefined && l.fixedFoveation !== null) l.fixedFoveation = 0.6; }catch(e){}
+  await xr.updateRenderState({ baseLayer:l, depthNear:0.05, depthFar:100 });
+  if(A && A !== o) A.renderer.state.bindXRFramebuffer(null);
+  layer = l; A = o; M = null; initMath(); UI.build(); UI.reset();
+}
+async function startXR(){
+  const o = pickActive(); if(!o) throw new Error(tr('errGone'));
+  const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures:['local-floor','hand-tracking'] });
+  try{
+    homes = list.map(x=>{ const c = x.renderer.domElement; return { c, p:c.parentNode, n:c.nextSibling }; });
+    xr = s; A = o; lastT = performance.now(); needHome = true; vpScale = 1; slow = 0; Input.grabs.clear(); Input.pads.clear();
+    s.addEventListener('end', endXR); s.addEventListener('selectstart', e=>{ if(mode === 'xr') Input.start(e); }); s.addEventListener('selectend', e=>{ if(mode === 'xr') Input.end(e); });
+    s.addEventListener('squeezestart', e=>{ if(mode !== 'xr') return; const r = rayOf(e); if(r) Input.grabs.set(e.inputSource, { p:r.hand.clone(), moved:1, t:0 }); }); s.addEventListener('squeezeend', e=>Input.grabs.delete(e.inputSource));
+    await bindLayer(o); UI.fresh();
+    ref0 = await s.requestReferenceSpace('local'); space = ref0; ref0.addEventListener('reset', ()=>{ needHome = true; });
+    mode = 'xr'; document.documentElement.classList.add('qa-vr-on'); loose = !/\[native code\]/.test(Function.prototype.toString.call(s.requestAnimationFrame)); if(!loose) pumpOn(); s.requestAnimationFrame(xrFrame);
+  }catch(e){ try{ await s.end(); }catch(_){} endXR(); throw e; }
+}
+let swapping = false, prevT = 0, homes = [];                       // homes: where each canvas lives in the page; emulators move them about
+function xrFrame(t, f){
+  if(!xr || mode !== 'xr') return; xr.requestAnimationFrame(xrFrame);
+  const want = pickActive();
+  if(want && want !== A && !swapping){ swapping = true; bindLayer(want).catch(e=>console.warn('[VR]', e)).then(()=>{ swapping = false; }); }
+  if(needHome){ const p = f.getViewerPose(ref0); if(p){ const q = p.transform.orientation, yaw = Math.atan2(2*(q.w*q.y+q.x*q.z), 1-2*(q.y*q.y+q.x*q.x)), o = p.transform.position;
+      space = ref0.getOffsetReferenceSpace(new XRRigidTransform({ x:o.x, y:o.y, z:o.z }, { x:0, y:Math.sin(yaw/2), z:0, w:Math.cos(yaw/2) })); needHome = false; } }
+  const vp = needHome ? null : f.getViewerPose(space); frame = f; views = []; drew = false;
+  if(vp && layer && !swapping){
+    /* too slow for the headset? Draw fewer pixels per eye (where the browser offers it) before anything stutters */
+    const gapMs = t-prevT, goal = 1000/(xr.frameRate || 72); if(gapMs > 0 && gapMs < 200){ slow += ((gapMs > goal*1.4 ? 1 : 0) - slow)*0.02; if(slow > 0.5 && vpScale > 0.6){ vpScale -= 0.1; slow = 0.25; } else if(slow < 0.02 && vpScale < 1){ vpScale = Math.min(1, vpScale+0.05); slow = 0.12; } }
+    A.renderer.state.bindXRFramebuffer(layer.framebuffer);
+    vp.views.forEach(v=>{ if(v.requestViewportScale) v.requestViewportScale(vpScale); const r = layer.getViewport(v); if(!r || !r.width) return; const P = v.projectionMatrix, w = 1/P[0], h = 1/P[5], q = v.transform.orientation, p = v.transform.position, C = T();
+      views.push({ x:r.x, y:r.y, w:r.width, h:r.height, tan:[w*(1-P[8]), w*(1+P[8]), h*(1-P[9]), h*(1+P[9])], pos:new C.Vector3(p.x,p.y,p.z), rot:new C.Quaternion(q.x,q.y,q.z,q.w) }); });
+  }
+  prevT = t; if(!loose) flush(t);
+  if(mode === 'xr' && !drew && lastScene && views.length && !swapping && A.active()) draw(lastScene, A.camera);       // page skipped a frame: keep the world steady while the head moves
+  frame = null;
+}
+function endXR(){
+  if(!xr) return; const o = A; xr = null; layer = null; frame = null; views = []; mode = null; lastScene = null; loose = false;
+  list.forEach(x=>{ try{ x.renderer.state.bindXRFramebuffer(null); x.renderer.setRenderTarget(null); x.renderer.state.reset(); }catch(e){} });
+  document.documentElement.classList.remove('qa-vr-on'); pumpOff(); A = null;
+  setTimeout(()=>{ homes.forEach(h=>{ if(h.p && h.c.parentNode !== h.p) h.p.insertBefore(h.c, h.n && h.n.parentNode === h.p ? h.n : h.p.firstChild); }); homes = []; window.dispatchEvent(new Event('resize')); }, 50);
+}
+
+/* ---------- 8 · split-screen stereo ---------- */
+let hud = null, promoted = null, wake = null, idle = 0, orient = null, raf = 0, ptr = new Map(), pinch = 0, downAt = null, yaw0 = null;
+const phone = () => matchMedia('(pointer:coarse)').matches;
+const cssMM = () => 1/0.159;                                       // phones: 1 CSS px is close to 1/160 inch
+let gapMM = clamp(store.get('qa-vr-gap', 62), 48, 76);
+async function startStereo(){
+  const o = pickActive(); if(!o) throw new Error(tr('errGone'));
+  if(phone() && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission){ try{ await DeviceOrientationEvent.requestPermission(); }catch(e){} }       // iPhone asks once
+  const soon = f => Promise.race([Promise.resolve().then(f).catch(()=>{}), new Promise(r=>setTimeout(r, 900))]);                                                     // none of these may block the start
+  await soon(()=>document.documentElement.requestFullscreen({ navigationUI:'hide' })); await soon(()=>screen.orientation.lock('landscape'));
+  soon(()=>navigator.wakeLock.request('screen').then(w=>{ if(mode === 'stereo') wake = w; else w.release(); }));
+  A = o; M = null; initMath(); UI.build(); UI.fresh(); UI.reset(); lastT = performance.now(); sensor = false; orient = null; yaw0 = null; mouse = null; ptr.clear();
+  head = { q:new (T().Quaternion)(), p:new (T().Vector3)() };
+  mode = 'stereo'; document.documentElement.classList.add('qa-vr-on'); buildHud(); promote(o);
+  window.addEventListener('deviceorientation', onOrient); EV.forEach(n=>window.addEventListener(n, onPtr, { capture:true, passive:false })); window.addEventListener('keydown', onKey, true);
+  document.addEventListener('fullscreenchange', onFs); onStereoFrame(); poke();
+}
+const PROPS = { position:'fixed', inset:'0', top:'0', left:'0', right:'0', bottom:'0', width:'100vw', height:'100dvh', 'max-width':'none', 'max-height':'none', margin:'0', padding:'0', border:'0', transform:'none', transition:'none', opacity:'1', visibility:'visible', filter:'none', 'mask-image':'none', '-webkit-mask-image':'none', 'border-radius':'0', background:'#000', 'pointer-events':'auto', 'touch-action':'none', 'z-index':'2147483646', overflow:'hidden' };
+function promote(o){                                               // lift the canvas above everything else on the page, without moving it in the document
+  demote(); const el = o.el; promoted = { el, css:el.getAttribute('style'), pop:!!el.showPopover };
+  Object.keys(PROPS).forEach(k=>el.style.setProperty(k, PROPS[k], 'important'));
+  if(el.showPopover){ el.popover = 'manual'; try{ el.showPopover(); }catch(e){} if(hud){ try{ hud.hidePopover(); }catch(e){} try{ hud.showPopover(); }catch(e){} } }
+  window.dispatchEvent(new Event('resize'));
+}
+function demote(){ const p = promoted; if(!p) return; promoted = null; if(p.pop){ try{ p.el.hidePopover(); }catch(e){} p.el.removeAttribute('popover'); } if(p.css === null) p.el.removeAttribute('style'); else p.el.setAttribute('style', p.css); }
+function buildHud(){
+  if(!hud){ hud = document.createElement('div'); hud.id = 'qa-vr-hud';
+    hud.innerHTML = '<div class="qv-bar"><span class="qv-turn" hidden></span><span class="qv-gap"><button type="button" data-g="-1">−</button><span></span><button type="button" data-g="1">+</button></span><button type="button" data-x="1"></button></div>';
+    hud.querySelector('[data-g="-1"]').setAttribute('aria-label', tr('less')); hud.querySelector('[data-g="1"]').setAttribute('aria-label', tr('more')); hud.querySelector('.qv-gap span').textContent = tr('gap'); hud.querySelector('[data-x]').textContent = tr('exit'); hud.querySelector('.qv-turn').textContent = tr('turn');
+    hud.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; if(b.dataset.x) stop(); else { gapMM = clamp(gapMM + 1*(+b.dataset.g), 48, 76); store.set('qa-vr-gap', gapMM); poke(); } });
+    if(hud.showPopover) hud.popover = 'manual'; document.body.appendChild(hud); }
+  hud.style.display = ''; if(hud.showPopover){ try{ hud.showPopover(); }catch(e){} }
+}
+function poke(){ if(!hud) return; hud.classList.remove('quiet'); clearTimeout(idle); idle = setTimeout(()=>{ if(hud) hud.classList.add('quiet'); }, 4000); }
+const upright = () => phone() && innerHeight > innerWidth;             // phone held upright: one full picture, because two halves would be too narrow for the scene and the controls
+function stereoViews(){
+  const c = A.renderer.domElement, W = c.width, H = c.height, cw = c.clientWidth || innerWidth, ch = c.clientHeight || innerHeight, C = T(), mm = cssMM(), hw = Math.floor(W/2);
+  if(upright()){ const f1 = Math.min((ch/2)/Math.tan(37.5*Math.PI/180), (cw/2)/0.5), a = (cw/2)/f1, b = (ch/2)/f1; return [{ x:0, y:0, w:W, h:H, tan:[a,a,b,b], rot:head.q, pos:head.p.clone() }]; }
+  let f, sep; if(phone() && cw > ch){ f = 39*mm; sep = Math.min(cw/2*1.12, gapMM*mm); } else { f = (ch/2)/Math.tan(37.5*Math.PI/180); sep = cw/2; }
+  const inn = (sep/2)/f, out = (cw/2-sep/2)/f, v = (ch/2)/f;
+  return [-1,1].map(s=>({ x:s<0 ? 0 : W-hw, y:0, w:hw, h:H, tan:s<0 ? [out,inn,v,v] : [inn,out,v,v], rot:head.q, pos:new C.Vector3(s*IPD/2,0,0).applyQuaternion(head.q).add(head.p) }));
+}
+function onStereoFrame(){
+  if(mode !== 'stereo') return; raf = requestAnimationFrame(onStereoFrame);
+  const want = pickActive(); if(want && want !== A){ A = want; UI.reset(); lastScene = null; promote(A); }
+  if(orient){ const t = T(), D = Math.PI/180, e = new t.Euler(orient.beta*D, orient.alpha*D, -orient.gamma*D, 'YXZ'), q = new t.Quaternion().setFromEuler(e).multiply(new t.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2)), sa = ((screen.orientation && screen.orientation.angle) || window.orientation || 0)*D;
+    q.multiply(new t.Quaternion().setFromAxisAngle(new t.Vector3(0,0,1), -sa));
+    if(yaw0 === null){ const d = new t.Vector3(0,0,-1).applyQuaternion(q); yaw0 = Math.atan2(-d.x, -d.z); head.q.setFromAxisAngle(new t.Vector3(0,1,0), -yaw0).multiply(q); }
+    head.q.slerp(new t.Quaternion().setFromAxisAngle(new t.Vector3(0,1,0), -yaw0).multiply(q), 0.6);
+    head.p.set(0,0.075,-0.08).applyQuaternion(head.q); head.p.y -= 0.075; head.p.z += 0.08; }          // eyes swing around the neck: the small shift that makes depth believable
+  { const up = upright(); hud.querySelector('.qv-turn').hidden = !up; hud.querySelector('.qv-gap').style.display = phone() && !up ? '' : 'none'; }
+  views = stereoViews();
+}
+function onOrient(e){ if(e.alpha === null && e.beta === null) return; orient = e; sensor = true; }
+function eyeAt(cx, cy){                                            // a screen point -> the ray that eye sees through it
+  const b = A.renderer.domElement.getBoundingClientRect(), vs = views; if(!vs.length || !b.width) return null; const t = T(), n = vs.length, w = b.width/n, i = clamp(Math.floor((cx-b.left)/w), 0, n-1), v = vs[i], x = (cx-b.left-i*w)/w, y = 1-(cy-b.top)/b.height, k = v.tan;
+  const d = new t.Vector3(-k[0]+x*(k[0]+k[1]), -k[2]+y*(k[2]+k[3]), -1).normalize().applyQuaternion(v.rot); return { o:v.pos.clone(), d, q:v.rot };
+}
+const EV = ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','mousedown','mousemove','mouseup','touchstart','touchmove','touchend','wheel','contextmenu'];
+function onPtr(e){
+  if(mode !== 'stereo' || !promoted || !(e.target instanceof Node) || !promoted.el.contains(e.target)) return;
+  e.stopImmediatePropagation(); if(e.cancelable && e.type !== 'pointerdown') e.preventDefault();
+  if(e.type === 'wheel'){ A.zoom(Math.exp(clamp(e.deltaY*(e.deltaMode === 1 ? 32 : 1), -300, 300)*0.0012)); return; }
+  if(e.type === 'pointerdown'){ poke(); ptr.set(e.pointerId, [e.clientX, e.clientY]); { const r = eyeAt(e.clientX, e.clientY), h = r && ptr.size === 1 && UI.hit(r.o, r.d); if(h && UI.slideStart(h.b, r.o, r.d)){ downAt = null; return; } }
+    downAt = ptr.size === 1 ? { x:e.clientX, y:e.clientY, t:e.timeStamp, m:0 } : null; pinch = 0; }
+  else if(e.type === 'pointermove'){ if(e.pointerType === 'mouse'){ mouse = [e.clientX, e.clientY]; poke(); } const p = ptr.get(e.pointerId); if(!p) return; if(UI.sliding){ const r = eyeAt(e.clientX, e.clientY); if(r) UI.slide(r.o, r.d); return; } const dx = e.clientX-p[0], dy = e.clientY-p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if(ptr.size === 1){ if(downAt) downAt.m += Math.hypot(dx, dy); if(!downAt || downAt.m > 6) A.rotate(dx*0.006, dy*0.006); }
+    else if(ptr.size === 2){ const q = Array.from(ptr.values()), d = Math.hypot(q[0][0]-q[1][0], q[0][1]-q[1][1]); if(pinch && d) A.zoom(pinch/d); pinch = d; } }
+  else if(e.type === 'pointerup' || e.type === 'pointercancel'){ ptr.delete(e.pointerId); pinch = 0; if(UI.sliding){ UI.slideEnd(); return; } if(e.type === 'pointerup' && downAt && downAt.m <= 6) press(e.clientX, e.clientY, e.timeStamp-downAt.t > 600); downAt = null; }
+}
+function press(x, y, slow){                                        // slow: a long steady press still works on a panel button, but is not a tap on the scene
+  const r = eyeAt(x, y), g = sensor ? { o:head.p.clone(), d:new (T().Vector3)(0,0,-1).applyQuaternion(head.q), q:head.q } : null;
+  for(const c of [r, g]){ const h = c && UI.hit(c.o, c.d); if(h && h.b){ UI.click(h.b); return; } if(h) return; } if(!slow) tap(g || r || { o:head.p, d:new (T().Vector3)(0,0,-1) }); }
+function onKey(e){ const k = e.key, f = { Escape:stop, ArrowLeft:()=>A.step && A.step(-1), ArrowRight:()=>A.step && A.step(1), ArrowUp:()=>A.zoom(1/1.12), ArrowDown:()=>A.zoom(1.12), '+':()=>A.zoom(1/1.12), '-':()=>A.zoom(1.12) }[k];
+  if(e.target && e.target.closest && e.target.closest('#qa-vr-hud') && k !== 'Escape'){ e.stopImmediatePropagation(); return; }
+  e.stopImmediatePropagation(); if(k === 'Enter' || k === ' '){ e.preventDefault(); press(mouse ? mouse[0] : innerWidth/(upright() ? 2 : 4), mouse ? mouse[1] : innerHeight/2); } else if(f){ e.preventDefault(); f(); } }
+let hadFs = false; function onFs(){ if(document.fullscreenElement) hadFs = true; else if(mode === 'stereo') stop(); }
+function endStereo(){
+  mode = null; views = []; lastScene = null; cancelAnimationFrame(raf); clearTimeout(idle); demote(); if(hud){ if(hud.hidePopover){ try{ hud.hidePopover(); }catch(e){} } hud.style.display = 'none'; }
+  window.removeEventListener('deviceorientation', onOrient); EV.forEach(n=>window.removeEventListener(n, onPtr, { capture:true })); window.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFs);
+  try{ if(wake) wake.release(); }catch(e){} wake = null; try{ screen.orientation.unlock(); }catch(e){} if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  document.documentElement.classList.remove('qa-vr-on'); A = null; window.dispatchEvent(new Event('resize')); setTimeout(()=>window.dispatchEvent(new Event('resize')), 350);
+}
+
+/* ---------- 9 · start / stop / dialog ---------- */
+function recentre(){ needHome = true; yaw0 = null; }
+function stop(){ if(mode === 'xr' && xr) xr.end(); else if(mode === 'stereo') endStereo(); }
+const IC = '<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4.2a2 2 0 0 1-1.7-1l-.9-1.500a1.400 1.400 0 0 0-2.400 0L9.900 17a2 2 0 0 1-1.700 1H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="7.500" cy="12" r="1.800"/><circle cx="16.500" cy="12" r="1.800"/></svg>';
+const IC2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.500"/><path d="M12 6v12"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></svg>';
+let dlg = null;
+function open(){
+  if(mode || starting || (window.QALicense && !QALicense.accepted)) return;
+  if(!dlg){ dlg = document.createElement('dialog'); dlg.id = 'qa-vr-dlg'; dlg.setAttribute('aria-labelledby', 'qa-vr-h');
+    dlg.innerHTML = '<div class="qv-top"><h2 id="qa-vr-h">'+tr('title')+'</h2><button type="button" class="qv-x" aria-label="'+tr('close')+'">✕</button></div><p>'+tr('lead')+'</p>'
+      + '<button type="button" class="qv-opt" data-m="xr">'+IC+'<b>'+tr('hs')+'</b><span></span></button><button type="button" class="qv-opt" data-m="stereo">'+IC2+'<b></b><span></span></button><p class="qv-err" role="alert"></p>'
+      + '<details><summary>'+tr('how')+'</summary><dl><dt>Point + trigger</dt><dd>Press a button on the panel</dd><dt>Hold + move hand</dt><dd>Turn the model</dd><dt>Hold with both hands</dt><dd>Pull apart to enlarge</dd><dt>Thumbstick</dt><dd>Turn and zoom</dd><dt>A / B, right hand</dt><dd>Next or previous</dd><dt>X / Y, left hand</dt><dd>Hide panel, recentre</dd><dt>Settings</dt><dd>Drag a slider, or use − and +</dd><dt>Phone viewer</dt><dd>Look at a button to press it, or tap the screen</dd><dt>Preview</dt><dd>Drag, scroll, click. Esc leaves</dd></dl></details>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e=>{ if(e.target === dlg || e.target.closest('.qv-x')){ dlg.close(); return; } const b = e.target.closest('.qv-opt'); if(b && !b.disabled) go(b.dataset.m); });
+    dlg.addEventListener('keydown', e=>e.stopPropagation()); }
+  dlg.querySelector('.qv-err').textContent = ''; syncDlg(); dlg.showModal(); const f = dlg.querySelector('.qv-opt:not(:disabled)'); if(f) f.focus({ focusVisible:false });
+}
+function syncDlg(){ const a = dlg.querySelector('[data-m="xr"]'), b = dlg.querySelector('[data-m="stereo"]'), p = phone(); a.disabled = !xrOk; a.classList.toggle('go', xrOk); b.classList.toggle('go', !xrOk); a.querySelector('span').textContent = xrOk ? tr('hsOk') : window.isSecureContext && location.protocol !== 'file:' ? tr('hsNo') : tr('hsSec');
+  b.querySelector('b').textContent = p ? tr('ph') : tr('pv'); b.querySelector('span').textContent = p ? tr('phSub') : tr('pvSub'); b.style.order = ''; if(p && !xrOk) dlg.insertBefore(b, a); else dlg.insertBefore(a, b); }
+async function go(m){ if(starting || mode) return; starting = true;
+  try{ await (m === 'xr' ? startXR() : startStereo()); if(dlg) dlg.close(); }
+  catch(e){ console.warn('[VR]', e); if(dlg) dlg.querySelector('.qv-err').textContent = e && e.message === tr('errGone') ? e.message : tr('errStart'); }
+  starting = false; }
+function refreshButtons(){ document.querySelectorAll('[data-qa-vr]').forEach(b=>{ if(b._qv) return; b._qv = 1; b.addEventListener('click', e=>{ e.preventDefault(); open(); }); }); }
+document.addEventListener('DOMContentLoaded', refreshButtons);
+
+/* helper for page menus: mirror a button that already exists on the page */
+function mirror(id, label){ const b = $(id); if(!b || b.hidden || b.style.display === 'none') return null; return { k:id, t:label, on:b.classList.contains('on') || b.classList.contains('active'), dis:b.classList.contains('disabled') || b.disabled, run:()=>b.click() }; }
+/* settings rows for page menus.  range(control, label): any <input type=range>;  pick(label, buttons): one of several buttons;  flip(label, id): an on / off button */
+const fire = (el, n) => el.dispatchEvent(new Event(n, { bubbles:true }));
+function shownValue(el){ const l = (el.closest('.cline') || el).previousElementSibling, b = l && l.classList.contains('clabel') && l.querySelector('b,.cval'); if(b && b.textContent.trim()) return b.textContent.trim();
+  const c = el.closest('.ctl'), n = c && c.querySelector('input[type=number]'), u = c && c.querySelector('.un'); return n ? n.value+(u && u.textContent.trim() ? ' '+u.textContent.trim() : '') : el.value; }
+function range(el, t, o){ el = typeof el === 'string' ? $(el) || document.querySelector(el) : el; if(!el || el.disabled || !(+el.max > +el.min)) return null; o = o||{}; const lo = +el.min, hi = +el.max, set = v => { el.value = clamp(v, lo, hi); fire(el, 'input'); };
+  return { id:el, t, raw:o.raw, val:()=>o.val ? o.val(el) : shownValue(el), frac(f){ if(f === undefined) return (el.value-lo)/(hi-lo); const v = String(lo+f*(hi-lo)), was = el.value; el.value = v; if(el.value !== was) fire(el, 'input'); },
+    step(d){ const s = o.st || Math.max(+el.step||0, (hi-lo)/25), v = el.value; set(Math.round((+el.value+d*s)/s*1e6)/1e6*s); if(el.value === v) set(+v+d*(+el.step||s)); fire(el, 'change'); }, done(){ fire(el, 'change'); },
+    save(){ const v = el.value; return ()=>{ if(el.value !== v){ el.value = v; fire(el, 'input'); fire(el, 'change'); } }; } }; }
+function pick(t, sel, o){ o = o||{}; const all = () => [].slice.call(document.querySelectorAll(sel)).filter(b=>!b.hidden && b.style.display !== 'none' && !b.disabled), on = l => l.findIndex(b=>b.classList.contains('on') || b.classList.contains('active') || b.getAttribute('aria-pressed') === 'true'); if(!all().length) return null; let last = memo[sel];
+  return { id:sel, t, pick:1, raw:o.raw, val(){ const l = all(), i = on(l), k = i < 0 ? l.indexOf(last) : i; return k < 0 ? (o.none || '–') : (o.fmt ? o.fmt(l[k]) : l[k].textContent.trim().replace(/\s+/g, ' ')); },
+    step(d){ const l = all(), i = on(l), k = i < 0 ? l.indexOf(last) : i, b = l[k < 0 ? (d > 0 ? 0 : l.length-1) : (k+d+l.length)%l.length]; memo[sel] = last = b; b.click(); }, save(){ const l = all(), i = on(l); return ()=>{ const b = l[i]; memo[sel] = null; if(b && b.isConnected && !b.classList.contains('on') && !b.classList.contains('active')) b.click(); }; } }; }
+const memo = {};
+function flip(t, id){ const b = $(id); if(!b || b.disabled || b.classList.contains('disabled')) return null; const on = () => b.classList.contains('on'); return { id:'f:'+id, t, pick:1, val:()=>on() ? 'On' : 'Off', step:()=>b.click(), save(){ const v = on(); return ()=>{ if(on() !== v) b.click(); }; } }; }
+const cap = s => String(s||'').toLowerCase().replace(/^\p{L}/u, c=>c.toUpperCase());
+window.QAVR = { register, mute, open, stop, start:go, mirror, cap, range, pick, flip, get mode(){ return mode; }, get buttons(){ return mode ? UI.buttons : []; }, get scene(){ return A; } };
+})();
+</script>
 <script id="qa-fatal">
 /* Replaces the loading screen with a readable reason instead of leaving a blank or endless page. */
 function qaFatal(msg){
@@ -14856,6 +15393,7 @@ const RINGS = (function(){
     return sc;
   };
 })();
+const RAW_RENDER = renderer.render.bind(renderer);   // plain draw without the Hyper realistic passes: VR uses it for its own controls
 const HYPER = QAHyper.create(THREE, renderer, {
   getRings: RINGS,
   getZoom:()=>{
@@ -14896,6 +15434,34 @@ toggleBtn('btn-ir', on=>{ HYPER.ir(on); syncIR(); });
 if(/[?&]hyper=1\b/.test(location.search)){ document.getElementById('btn-hyper').classList.add('on'); HYPER.set(true); }
 if(HYPER.enabled && /[?&]ir=1\b/.test(location.search)){ HYPER.ir(true); IR_BTN.classList.add('on'); }
 syncIR();
+
+/* VR (#qa-vr): the atom scene. Photon and Paths register their own scenes in their modules. */
+const VR_MODES = () => [['mode-atoms','Atom'],['mode-4d','4D'],['mode-photon','Photon'],['mode-ent','Entangle'],['mode-paths','Paths']].map(b=>QAVR.mirror(b[0], b[1])).filter(Boolean);
+window.__qaVrModes = VR_MODES;
+QAVR.register({
+  THREE, renderer, raw:RAW_RENDER, camera, el:canvas, back:()=>1 + 2.8*Math.max(0, Math.min(1, Math.log10(camera.position.z/fitZ) + 1)),   // whole atom in view at the start; the extra distance is gone by the time you reach the nucleus
+ 
+  active:()=>!document.body.classList.contains('mph') && !document.body.classList.contains('mpa'),
+  rotate:(dx, dy)=>{ drag.rot.y += dx; drag.rot.x = Math.max(-1.4, Math.min(1.4, drag.rot.x + dy)); },
+  zoom:f=>zoomBy(f), fit:()=>{ deepActive = false; diveAnim = null; camZ = fitZ; },
+  step:d=>{ const n = state.Z + d; selectElement(ELEMENT_BY_Z[n] ? n : d > 0 ? 1 : 118); },
+  info:()=>{ const e = ELEMENT_BY_Z[state.Z]; return [(state.antimatter ? 'Anti-'+e.name.toLowerCase() : e.name), e.symbol+'  ·  Z = '+state.Z+'  ·  '+$('sh-val').textContent+'  ·  '+QAVR.cap($('sh-name').textContent)]; },
+  menu:()=>[
+    [['btn-true','True'],['btn-surface','Surface'],['btn-hard','Hard'],['btn-ultra','Ultra'],['btn-volumetric','Volume']].map(b=>QAVR.mirror(b[0], b[1])).filter(Boolean),
+    [['btn-realimage','Real image'],['btn-hyper','Hyper'],['btn-ir','IR'],['btn-antimatter','Antimatter'],['btn-dive','Dive']].map(b=>QAVR.mirror(b[0], b[1])).filter(Boolean),
+    VR_MODES()],
+  what:()=>state.fourD ? 'Spacetime' : 'Atom',
+  params:()=>{ const cloud = !(state.hard || state.ultra || state.surface), R = QAVR.range, C = QAVR.pick, D4 = l => R('#fd-ctrl input[aria-label="'+l+'"]', l);
+    return [
+      state.fourD && $('mode-nd').classList.contains('active') && R('nd-range', 'Dimensions', { st:1, val:e=>e.value+'D' }),
+      state.fourD && D4('Time speed'), state.fourD && C('Time', '#fd-switch button', { fmt:b=>QAVR.cap(b.textContent) }), state.fourD && D4('Slice spacing'), state.fourD && D4('History fade'), state.fourD && D4('Shell motion'),
+      R('br', 'Brightness'), cloud && R('dens', 'Cloud density'), R('jit', 'Jitter'),
+      state.hard && R('hard-peel', 'Shells shown', { st:1 }), state.trueMode && R('true-exp', 'True light', { val:e=>(+e.value).toFixed(2) }), state.trueMode && R('true-gamma', 'Contrast', { val:e=>(+e.value).toFixed(2) }),
+      R('brgl', 'Glare limit'), cloud && C('Quality', '#q-btns button', { none:'Custom', fmt:b=>QAVR.cap(b.textContent) }),
+      !state.fourD && QAVR.flip('Excited atom', 'btn-excited'), !state.fourD && state.excited && C('Excited to', '#ex-chips button', { raw:1 })
+    ]; },
+  overlay:()=> deepCanvas.style.visibility==='visible' ? { canvas:deepCanvas, opacity:parseFloat(deepCanvas.style.opacity)||0 } : null
+});
 
 /* -- jitter intensity: 0 (off) → 100 (super high), eased so the low end stays subtle -- */
 const jitEl = $('jit'), jitVal = $('jit-val');
@@ -19155,6 +19721,18 @@ QA.renderLoop.push(dt=>{
 });
 camera.position.set(0,0,fitD);
 sync();
+QAVR.register({                                              // VR (#qa-vr)
+  THREE, renderer, camera, el:canvas, active:()=>active, back:()=>1.35,
+  rotate:(dx, dy)=>{ drag.rot.y += dx; drag.rot.x = Math.max(-1.4, Math.min(1.4, drag.rot.x + dy)); },
+  zoom:f=>{ zoom = clampZoom(zoom*f); }, fit:()=>{ zoom = 1; },
+  step:d=>{ const ids = MODES.map((m, i)=>i).filter(i=>!!MODES[i].qm === !!S.qm), k = ids.indexOf(S.mode); setMode(ids[(k + d + ids.length) % ids.length]); },
+  info:()=>{ const m = MODES[S.mode], x = document.createElement('i'); x.innerHTML = m.name; const a = x.textContent; x.innerHTML = m.tag||''; return [a, x.textContent]; },
+  menu:()=>[window.__qaVrModes ? window.__qaVrModes() : []],
+  what:()=>S.qm ? 'Entangled photons' : 'Photon',
+  params:()=>{ const R = QAVR.range, sec = document.getElementById('ph-ell-sec');
+    return [ R('ph-nm', 'Wavelength', { st:10, val:e=>(+e.value).toFixed(1)+' nm' }), R('ph-sp', 'Time speed', { st:.1 }), R('ph-br', 'Brightness', { st:.1 }),
+      sec && getComputedStyle(sec).display !== 'none' && R('ph-ell', 'Orbital number', { st:1 }), QAVR.pick('Spin', '#photon-panel [data-h]'), R('ph-dm', 'Cloud density', { st:.1 }), R('ph-sh', 'Sharpness', { st:.1 }), QAVR.pick('Quality', '#photon-panel [data-d]') ]; }
+});
 }catch(err){ console.error('[photon] init failed', err); chip.style.display='none'; }
 })();
 
@@ -20012,6 +20590,18 @@ if(SI.on)applySI();else{paintReal();paintUnits()}
 setMode(mode);paintPlay();applySheet();resize();resetView();
 derive0();genP0();buildPaths();updGeo();updCol();
 window.__paFrame=function(){frame(performance.now())};
+QAVR.register({                                              // VR (#qa-vr)
+ THREE:T3,renderer:renderer,camera:camera,el:stage,active:function(){return !!window.__paOn},target:function(){return mode===0?[2,0,0]:[0,0,0]},
+ rotate:function(dx,dy){var v=views[mode];interact=performance.now();v.th-=dx;v.ph=Math.max(.12,Math.min(3.02,v.ph-dy))},
+ zoom:function(f){var v=views[mode];v.rad=Math.max(5,Math.min(150,v.rad*f))},fit:resetView,
+ step:function(){setMode(mode?0:1)},
+ info:function(){return [TITLES[mode][0],TITLES[mode][1]]},
+ menu:function(){return [[{k:'pl',t:playing?'Pause':'Play',run:function(){$('bPlay').click()}},{k:'nw',t:mode===0?'New dots':'New paths',run:function(){$('bNew').click()}}],window.__qaVrModes?window.__qaVrModes():[]]},
+ what:function(){return TITLES[mode][0]},
+ params:function(){var R=function(i,t,o){return QAVR.range(i,t,o)};return mode===0?[
+  R('p0k0','Wavenumber'),R('p0m','Mass'),R('p0hb','ħ scale',{raw:1}),R('p0sx','Packet length'),R('p0sy','Packet width'),R('p0spd','Playback'),R('p0w','Trap'),R('p0F','Force'),R('p0N','Dots'),R('p0ps','Dot size'),R('p0ex','Exposure'),R('p0pn','Paths')
+ ]:[R('p1hb','ħ scale',{raw:1}),R('p1m','Mass'),R('p1T','Travel time'),R('p1dx','Distance x',{raw:1}),R('p1dy','Distance y',{raw:1}),R('p1w','Trap'),R('p1n','Sample paths'),R('p1sp','Spread'),R('p1spd','Playback'),R('p1lo','Line opacity'),R('p1ps','Dot size')]}
+});
 }
 var booted=0;window.__paBoot=function(){if(booted)return;booted=1;window.__paKatex();loadThree(0,function(ok){if(!ok){msg('The 3D library could not be loaded. Check your connection.',true);return}main()})};
 })();
@@ -23383,6 +23973,7 @@ html .qai-root .qai-row .qai-form .qai-status:empty{display:none}
     "- Compute backend and excited-state method (True mode, off by default; the person's own server, never ours): it takes over the heavy many-body stage. With an excited state shown, one method can be chosen: MP2, Delta-SCF, Delta-CCSD, CASSCF or TDDFT; the choice is sent with the state and each choice is a separate cached calculation. The backend must say which method it really used, and the app refuses replies that are malformed, physically implausible, or that solved the wrong state (for example the ground state for an excited request); a reply that does not name its state is accepted but marked unconfirmed. If the backend fails or times out the app falls back to its local second-order theory and says so. Each state in the report has a Calculation row (backend, in-browser or local fallback; method asked for versus method reported), total and correlation energy, the spin S and M_S if the backend reported them, selected-CI details (determinants, share captured, converged or not), the share of each subshell drawn from the correlated density, and, when the ground and excited state both came from the backend, an excitation energy from the two total energies (a negative value means the excited calculation collapsed below the ground state: do not trust it). Take the live facts from APP STATE, never guess which method or source was used, and never ask for or repeat the person's key or server address (the report contains neither).",
     "- EM field (Scene toggle) and the report: options are E and/or B, source (total, nucleus, electrons), colour scale (absolute or auto), line brightness (lift weak lines or exact strength), line spacing (equal flux or even), field map (off or a slice x–z, y–z, x–y showing |E| or |B|), electron spin (auto, high, low), spin axis (auto, ±z, +x, +y) and an applied outside field in tesla. The field is drawn from the state on screen only, from the same orbitals as the cloud (backend-correlated when the backend answered). Spin comes from the backend when it reported one, from the occupations when the backend only derived it, or is assumed Hund high spin; nuclear moments and the diamagnetic current are included when they exist. The report lists these options and the description of the state the field was drawn from.",
     "- Hypothetical elements 119–172 (their own dashed section after oganesson in the element grid; APP STATE element.Z > 118): NONE has been made; ununennium (119) and unbinilium (120) are the current targets of synthesis attempts, nothing beyond. Names and symbols are IUPAC systematic placeholders (119 ununennium Uue, 120 unbinilium Ubn, 126 unbihexium Ubh, 172 unseptbium Usb). Configurations follow Pyykkö's 2011 extended periodic table: the idealised filling order after oganesson is 8s, 8p½, 5g, 6f, 7d, 9s, 9p½, 8p3/2 (172 = [Og] 8s² 8p⁶ 5g¹⁸ 6f¹⁴ 7d¹⁰ 9s² 9p², noble-gas-like); 121–154 are superactinides, 155–164 7d transition metals, 165/166 alkali/alkaline-like, 167–171 p-block, 172 noble-like; period 8 up to 164, period 9 from 165. Single-element Dirac–Fock ground states (Fricke 1971, Nefedov 2006, Pyykkö 2011) differ for several of them because 5g, 6f, 7d and 8p are nearly degenerate: say so when asked about a specific one, and never present the app's configuration as measured. True mode solves them live (scalar-relativistic Hartree–Fock, CI, second order; g orbitals included) and shows real physics of the model, e.g. the 5g orbital collapse: diffuse at Z ≈ 123, pulled inside the atom (⟨r⟩ ≈ 0.8 a₀) by Z ≈ 125. Limits to state plainly: ZORA scalar relativity with a point nucleus overbinds the deepest core above Z ≈ 137 (the Dirac 1s level of a point nucleus breaks down at Z ≈ 137; with a real finite nucleus the 1s dives into the negative continuum near Z ≈ 172–173, the end of the periodic table in QED); the mass number is a β-stability (Green formula) estimate; the island of stability near Z ≈ 114–126, N ≈ 184 is a prediction; no measured data exist (the Atlas shows none). A compute backend usually has no basis sets past Z = 118, so the app falls back to its own solver and says so.",
+    "- VR (both pages and the landing page): View in VR in TOOLS, VR in the phone dock, VR in the top bar on wide screens. Two ways in: a VR headset (WebXR, https only, the headset's own browser or a headset connected to the computer) or a split screen for a phone in a Cardboard-style viewer; on a computer the split screen is a preview. The scene on screen is drawn once per eye with real depth, in every render style and in Photon, Entangle and Paths too. The camera distance always equals 1.6 m, so zooming makes the atom grow around the viewer; sizes in VR are not physical. A floating panel changes element, style, mode and zoom, and its Settings page changes parameters with sliders: brightness, cloud density, jitter, glare, quality, excited states, 4D time speed and slice spacing; wavelength, time speed, spin and sharpness for photons; wavenumber, mass, ħ, trap, force and more in Paths; cloud density, jitter and motion for the nucleus. Undo changes puts them back. Controllers: point and trigger to press; hold and move the hand to turn; hold with both hands and pull apart to enlarge; thumbstick turns and zooms; A/B next or previous element; X hides the panel; Y recentres. Phone viewer: look at a button for a moment or tap the screen. In the Nucleus Explorer, pointing at a proton or neutron and pressing the trigger zooms onto it.",
     "- Deep dive below 10⁻¹⁸ m (both pages): a BEYOND-THE-COLLIDERS card under the scale readout shows, computed live from the view width Δx: probe energy E = ħc/Δx, the temperature E/k_B, the age of the universe when it was that hot (radiation era, t = 0.301 g*^-1/2 ħ M_P/T²), the virtual-pair lifetime ħ/2E, how close a fluctuation is to a black hole (r_s/Δx = 2(l_P/Δx)²), and a one-loop running-coupling chart (α₁, α₂, α₃ with SM or SUSY slopes; SM lines nearly but not exactly meet, SUSY meets near 2×10¹⁶ GeV) with landmarks: electroweak scale, LHC 13.6 TeV, the Oh-My-God cosmic ray, Higgs instability near 10¹⁰ GeV, seesaw scale (hypothesis), grand unification (hypothesis), Planck scale. Near the Planck length virtual black holes (dark shadow, photon ring, Hawking flash) appear. A GPU shader draws the vacuum as self-similar layers of fluctuations: a layer showing structure of size Δx_k has energy E_k = ħc/Δx_k, its brightness per force follows g_i = √(4πα_i(E_k)), it flickers faster the smaller it is (Δt = ħ/2E), space warps by l_P/Δx_k (only near the Planck length), a faint Higgs condensate melts past the electroweak crossover (T_c ≈ 160 GeV), and virtual black holes really lens the field behind them (point-mass lensing, shadow 2.6 r_s, photon ring). In 3D vacuum mode the layers have parallax (big, near layers shift more when you drag). Hyper realistic draws the very same physics as a bubble-chamber photograph (dark tracks on white paper, black-hole shadows and lensing); with True mode on it keeps the classic blurred photographic vacuum (soft black/white pair blobs, QCD flux network, Planck interference lattice), shaded where the coupling-driven layers are strong, with virtual black holes that lens the whole picture, and IR mode shows it as glowing red-orange tracks with dark shadows. The look changes with depth by physics: below ~160 GeV the weak field is screened droplets, above it filaments (electroweak symmetry restored); past the Higgs instability (~10¹⁰ GeV) bright bubbles (in the theme's Higgs tint) of the other vacuum form and collapse; as the couplings converge the three fields share filaments; near l_P structures stretch into streaks (spectral dimension → 2 in CDT / asymptotic safety, a hypothesis); fluctuations run faster the deeper you go (Δt = ħ/2E). Above ~10⁻¹⁹ m this is measured physics; below, extrapolation, and the card says so.",
     "- One Physicist AI across the whole app: the Atom Simulator and the Nucleus Explorer share the same you, the same knowledge, the same settings and (when the person keeps history) the same chats. APP STATE may contain otherPages: the last known state of the other page (element or nucleus, modes, and in the simulator the calculation, backend and EM facts) with how many seconds ago it was seen. Use it to keep context when the person moves between pages (they were on Fe in the simulator and now open the nucleus), say it may be outdated when it matters, and offer buttons only for the page that is open now, with [[go:simulator]] or [[go:nucleus]] to move. The Atom report, the compute backend and its excited-state methods, and the EM field belong to the Atom Simulator: on the Nucleus Explorer explain them from this knowledge and offer [[go:simulator]] to use them.",
     "- TOOLS panel, Scene: Antimatter (mirror palette; antimatter has the same orbital physics), Radioactive mode (radioactive elements only; decay data from ENSDF, with a decay chain that can hand the view over to the daughter nucleus), Excited state (an electron jumps; pickers for the excited state and the landing orbital), EM field (electric and magnetic field lines, a strength map slice, electron spin and an applied outside field), Cartesian grid. In 4D and N-D there are also Time flowing, Motion blur and Time speed.",
