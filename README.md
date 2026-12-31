@@ -164,6 +164,7 @@ The two tools share the same element selection, so you can move between them wit
 - **Six lenses:** Atoms, **4D** spacetime (discrete snapshots or a continuous worldtube), **N-D** (3D up to 10D), **Photon** (thirteen scenes on what light is), **Entangle** (SPDC rings and Bell pairs with the CHSH test) and the **Nucleus Explorer**.
 - **Zoom into the core.** Scroll in past the electrons and the same live nucleus as in the Nucleus Explorer appears inside the simulator, quarks and gluons included.
 - **Dive to Planck.** One click flies you down to the Planck length (1.6 × 10⁻³⁵ m), where virtual particle pairs flicker and spacetime foam churns, with a live scale ruler.
+- **VR added to Quantum Atom 2.0.**
 - **Shareable links** to any element, for example `simulation.html#el=Fe`.
 - **Runs on a phone.** Panels become a bottom sheet on small screens.
 - **Smart quality.** The app probes your device, picks a quality level, and steps it up or down as the frame rate allows. You can also pick Eco, Low, Medium, High or Ultra yourself.
@@ -627,7 +628,6 @@ Fonts fall back to system fonts if Google Fonts cannot be reached.
 - **Molecules.** The landing page describes 52 molecules, but the simulator’s Molecules mode is currently switched off (`MOLECULES_ENABLED = false` in `simulation.html`, and its chip is hidden). The code and `#mol=` deep-link handling remain. To bring it back, set the flag to `true` **and** remove the `hidden` / `style="display:none"` attributes from the `#mode-molecules` chip. Until then, either re-enable it or adjust the landing-page copy so the two agree.
 - **Missing generated files.** `elements.html` is referenced by the sitemap and the element pages but is produced by `tools/build_seo.py`; run the generator (section 24) if it is absent from your checkout.
 - **CDN dependency.** Without access to cdnjs the 3D scenes will not load.
-- **Not a measurement.** Nucleon, quark and Planck-scale views are illustrative. Quark and gluon depictions are simplified, and nothing in the Planck-scale view is an observed structure. N-D mode is an exploratory visualisation.
 - **Superheavy elements.** Configurations for the heaviest elements are predictions.
 - **Single-electron sampling model.** Clouds show hydrogen-like orbital shapes per subshell; they do not model electron-electron correlation.
 - **Very high density settings** can overwhelm integrated GPUs. Smart quality helps but is not a guarantee.
